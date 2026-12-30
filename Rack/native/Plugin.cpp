@@ -4,12 +4,13 @@
 namespace dr {
 using namespace juce;
 class Instrument final:public AudioProcessor {
+    std::atomic<bool> rendered{false};
 public:
     rack::Stream engine;
     Instrument():AudioProcessor(BusesProperties().withOutput("Output",AudioChannelSet::stereo(),true)),
         engine(resources().getFullPathName().toStdString()){}
     const String getName()const override{return "Studio Rack";}
-    void prepareToPlay(double sr,int n)override {setLatencySamples(engine.prepare(sr,n));}
+    void prepareToPlay(double sr,int n)override {rendered=false;setLatencySamples(engine.prepare(sr,n));}
     void releaseResources()override{}
     void reset()override{engine.reset();}
     bool isBusesLayoutSupported(const BusesLayout& b)const override{
@@ -28,6 +29,7 @@ public:
     void changeProgramName(int,const String&)override{}
     void processBlock(AudioBuffer<float>& channels,MidiBuffer& midi)override{
         ScopedNoDenormals quiet;
+        if(!rendered.load(std::memory_order_relaxed))rendered.store(true);
         bool play=false;
         float bpm=0;
         if(auto* ph=getPlayHead())if(auto pos=ph->getPosition()){
@@ -66,7 +68,12 @@ public:
             object->removeProperty("view");
             key=JSON::toString(data,true,17).toStdString();
         }
-        engine.apply(text.toStdString(),state,recall,std::move(key));
+        bool loading=false;
+        if(recall&&!rendered.load()){
+            if(auto* messages=MessageManager::getInstanceWithoutCreating())
+                loading=messages->isThisTheMessageThread();
+        }
+        engine.apply(text.toStdString(),state,recall,std::move(key),loading);
         if(!recall)updateHostDisplay(ChangeDetails{}.withNonParameterStateChanged(true));
     }
     void setStateInformation(const void* d,int n)override{

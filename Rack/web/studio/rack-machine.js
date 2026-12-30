@@ -44,14 +44,19 @@ const linkChannels=[0,3,5]
 function trackMix(s,a,n,b){
  const v=s.macLamps,c=s.circuit,p=s.p,links=s.id==='links'
  const count=links||s.id==='shades'?3:4
- const scale=s.id==='shades'?1:loaded(p,links?51:s.id==='veils'?510:402)
+ const peaks=!c.recordHistory&&!c.engine.contact&&c.bank?.lampPeaks
  if(!b)a.fill(0,n,n+16)
- for(let j=0;j<count;j++){
-  const ch=links?linkChannels[j]:j,k=n+j*2
-  v[0]=a[k];v[1]=a[k+1]
-  v[2]=links&&p.extras?.[11]?1/linksGain(p,ch,c.io.patched,c.engine.receivers):c.io.patched?.[ch]?1/scale:1
-  if(!track(5,v,c.raw[ch],null))return false
-  a[k]=v[0];a[k+1]=v[1]
+ if(peaks){
+  for(let j=0;j<2*count;j++)if(peaks[j]>a[n+j])a[n+j]=peaks[j]
+ }else{
+  const scale=s.id==='shades'?1:loaded(p,links?51:s.id==='veils'?510:402)
+  for(let j=0;j<count;j++){
+   const ch=links?linkChannels[j]:j,k=n+j*2
+   v[0]=a[k];v[1]=a[k+1]
+   v[2]=links&&p.extras?.[11]?1/linksGain(p,ch,c.io.patched?.[ch],c.engine.receivers):c.io.patched?.[ch]?1/scale:1
+   if(!track(5,v,c.raw[ch],null))return false
+   a[k]=v[0];a[k+1]=v[1]
+  }
  }
  const g=c.engine.gainPeak
  if(g)for(let j=0;j<8;j++)if(g[j]>a[n+8+j])a[n+8+j]=g[j]
@@ -281,7 +286,9 @@ export const makeRackProcessor=Base=>class RackWorklet extends Base{
   rack.block()
   this.sink=rack.nodes.get(this.master)
   // Neither graph taps nor downstream inputs may read the listening filters.
-  this.audition=this.listener.process(this.sink)
+  // A different worker may own Listen. Leave the old listener once,
+  // but keep rendering this worker's cables and instrument lamps.
+  this.audition=this.listener.process(this.sink?.remote?null:this.sink)
   if(!this.sources)return
   const step=this.frames%24,b=this.frames%48
   this.renderFrame+=48
@@ -343,7 +350,12 @@ export const makeRackProcessor=Base=>class RackWorklet extends Base{
    if(this.index===48){this.next();this.index=0}
    const end=Math.min(a.length,offset+48-this.index),s=this.audition,volume=this.volume
    let i=this.index,gain=this.gain,peak=this.peak
-   const mix=globalThis.rackBus&&(this.outputMix??=globalThis.rackBus())
+   // Match the complete smoothing recurrence so moving Listen between
+   // workers mid-ramp is sample-exact. Only the playing owner mixes.
+   if(!s&&this.sink?.remote){
+    for(;offset<end;offset++,i++)gain+=.003*(volume-gain)
+   }
+   const mix=s&&globalThis.rackBus&&(this.outputMix??=globalThis.rackBus())
    if(mix&&i===0&&end-offset===48&&s?.left?.length===48&&s?.right?.length===48){
     mix.x.set(s.left);mix.y.set(s.right)
     mix.p[0]=gain;mix.p[1]=volume;mix.p[2]=peak

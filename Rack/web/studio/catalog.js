@@ -57,7 +57,7 @@ export function modeChoices(id,modes){
  if(id==='rings')choices.splice(3,0,choices.splice(12,1)[0])
  return choices
 }
-export const isCore=id=>['rings','marbles'].includes(id)
+export const isCore=id=>id==='rings'||id==='marbles'
 export const type=id=>id==='volts'?'Reference study':models[id]?'Circuit model':['edges','grids','branches'].includes(id)?'AVR source port':'Firmware DSP'
 export const modulePath=id=>id==='inflection'?null:isCore(id)?'../engine/core.wasm':type(id).endsWith('model')||id==='volts'?null:id+'.wasm'
 const settingsVersion=3

@@ -45,6 +45,8 @@ function instantiate(mod){
  return {dsp,jacks:dsp.jacks?.()/4,outGates:dsp.gateOut?.()/4,controlPtr:dsp.controls?.()/4,bufferPtr:dsp.buffer?.()/4,mem:new Float32Array(dsp.memory.buffer),inputPtr:dsp.init(33)/4}
 }
 // Phase increments are positive. Avoid remainder while still within one turn.
+const gridPeriods=[4,8,24]
+const externalInput=['elements','plaits','marbles','frames','tides2','braids']
 const wrapTurn=a=>a>=0&&a<1?a:a%1
 export class Instrument{
  // Conditional fields are declared once so switching from one instrument
@@ -225,7 +227,7 @@ export class Instrument{
  const params=p.v,a=params[0],b=params[1],c=params[2],d=params[3],ext=params[4],x=p.original?0:ext,mode=p.mode,note=p.note,ms=this.ms
  if(note!==this.lastNote){this.lastNote=note;this.lastHz=hz(note)}
  const f=this.lastHz
- const period=60000/p.bpm/(id==='grids'?[4,8,24][p.extras[11]]:id==='branches'?2:1)*(this.gridSwing||1)
+ const period=60000/p.bpm/(id==='grids'?gridPeriods[p.extras[11]]:id==='branches'?2:1)*(this.gridSwing||1)
  const jack=id==='rings'&&this.ringsStrum
  if(id==='peaks')this.peaksStrike=this.forced&&this.ms>0
  if(id==='branches')this.branchesStrike=this.forced&&this.ms>0
@@ -264,7 +266,7 @@ export class Instrument{
  // A disconnected Slack audio jack must not synthesize the Studio test
  // signal: its noise could strike the fitting without a real excitation.
  if(id==='rings'&&p.mode===12&&p.extras[5]===2&&!extAudio){I[0].fill(0);I[1].fill(0)}
- else if(extAudio&&['elements','plaits','marbles','frames','tides2','braids'].includes(id)||id==='rings'&&p.extras?.[5]===2)this.input(note,0,f)
+ else if(extAudio&&externalInput.includes(id)||id==='rings'&&p.extras?.[5]===2)this.input(note,0,f)
  if(id==='rings'&&p.extras?.[5]===2)for(let i=0;i<48;i++)m[this.bufferPtr+i]=I[0][i]
  if(id==='plaits'){
   const travel=p.plaitsTravel

@@ -35,7 +35,7 @@ struct Bank {
     Vec<13*48> jack{};
     Vec<7*48> raw{};
     Vec<13> input{},source{},dc{},trim{},occupied{},connected{};
-    Vec<8> peaks{};
+    Vec<8> peaks{},lampPeaks{};
     Vec<7> out{},patched{};
     Vec<10> volts{};
     Vec<4> info{},moving{},last{{-1,-1,-1,-1}},target{};
@@ -306,6 +306,23 @@ struct Bank {
         info={out[0],out[1],out[2],double(rect>vcc*5/6)};
     }
 
+    // One voltage scan per local channel, using the load already selected
+    // by this board. The JS packet retains its own 48-block history.
+    void mixerLamps(){
+        const int count=type==1||type==3?3:4;
+        constexpr int linksChannels[]={0,3,5};
+        for(int j=0;j<count;j++){
+            const int k=type==3?linksChannels[j]:j;
+            const double inverse=type==3?1/linkLoad[k]:(type!=1&&patched[k]?1/load:1);
+            double pos=0,neg=0;
+            for(int i=0;i<48;i++){
+                const double x=raw[48*k+i]*inverse;
+                if(x>pos)pos=x;
+                if(-x>neg)neg=-x;
+            }
+            lampPeaks[2*j]=pos;lampPeaks[2*j+1]=neg;
+        }
+    }
     uint32_t random=73331;
     double osc=0,lfo=0;
     bool process(){
@@ -356,6 +373,7 @@ struct Bank {
             }
             left[i]=out[ml]*.2;right[i]=out[mr]*.2;
         }
+        if(type<=3)mixerLamps();
         status={osc,lfo,double(random),double(tracking)};
         return true;
     }
@@ -392,6 +410,7 @@ inline JSValueRef make(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t count,con
         expose("connected",b->connected);expose("patched",b->patched);expose("peaks",b->peaks);
         expose("info",b->info);expose("volts",b->volts);expose("receivers",b->receivers);
         expose("v",b->v);expose("e",b->e);expose("control",b->control);expose("status",b->status);
+        if(b->type<=3)expose("lampPeaks",b->lampPeaks);
         if(b->type==8){
             expose("freq",b->shelves.freq);expose("db",b->shelves.db);expose("q",b->shelves.q);
             expose("detector",b->shelves.detector.history);

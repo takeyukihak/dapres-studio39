@@ -263,6 +263,9 @@ jobs:
             for hz in 44100 48000 96000; do
               checks/build/DapresProbe "$unit" "$hz" || status=1
             done
+            for hz in 48000 96000; do
+              RACK_RECALL_PATCH="$PWD/checks/test-29-active.json" checks/build/DapresProbe "$unit" "$hz" || status=1
+            done
           done
           exit "$status"
       - name: Compare real-time and serial playback after installation

@@ -13,7 +13,8 @@ if source.count(anchor) != 1 or source.count(layout) != 1:
 
 extra = r'''// Studio Rack stores a patch rather than an Output parameter. Edit only
 // the JSON in a host-owned copy, keeping any trailing private state intact.
-MemoryBlock rackState (const MemoryBlock& saved, bool vst, bool change, bool edited)
+MemoryBlock rackState (const MemoryBlock& saved, bool vst, bool change, bool edited,
+                       const String& scene = {})
 {
     auto inspect = [=] (const void* bytes, size_t count)
     {
@@ -23,16 +24,53 @@ MemoryBlock rackState (const MemoryBlock& saved, bool vst, bool change, bool edi
         auto* root = patch.getDynamicObject();
         require (root && patch["nodes"].isArray() && patch["edges"].isArray(),
                  "rack state missing");
-        require (patch["nodes"].size() == 3 && patch["edges"].size() == 4,
-                 "unexpected starter graph");
-        require (patch["view"].toString() == (edited ? "imprint" : "hardware")
-                 && patch["muted"].isBool() && bool (patch["muted"]) == edited,
-                 "rack view or mute not recalled");
-        if (! change)
-            return MemoryBlock (bytes, count);
-        root->setProperty ("view", "imprint");
-        root->setProperty ("muted", true);
-        root->setProperty ("running", true);
+        if (scene.isNotEmpty())
+        {
+            if (! change)
+            {
+                require (patch["nodes"].size() == 29 && patch["edges"].size() == 28
+                         && patch["listen"].toString() == "n29"
+                         && patch["view"].toString() == (edited ? "imprint" : "hardware")
+                         && bool (patch["running"]) && patch["midi"].toString() == "off",
+                         "wide rack did not survive restore");
+                const auto expected = JSON::parse (scene);
+                for (int i = 0; i < 29; ++i)
+                {
+                    auto node = patch["nodes"][i], source = expected["nodes"][i];
+                    require (node["key"].toString() == source["key"].toString()
+                             && node["p"]["id"].toString() == source["p"]["id"].toString(),
+                             "restored module mismatch");
+                }
+                for (int i = 0; i < 28; ++i)
+                {
+                    auto edge = patch["edges"][i], source = expected["edges"][i];
+                    for (auto field : { "id", "from", "out", "to", "input", "amount" })
+                        require (edge[field].toString() == source[field].toString(),
+                                 "restored wire mismatch");
+                }
+                return MemoryBlock (bytes, count);
+            }
+            patch = JSON::parse (scene);
+            root = patch.getDynamicObject();
+            require (root && patch["nodes"].size() == 29 && patch["edges"].size() == 28,
+                     "invalid wide playback fixture");
+            root->setProperty ("view", edited ? "imprint" : "hardware");
+            root->setProperty ("midi", "off");
+            root->setProperty ("running", true);
+        }
+        else
+        {
+            require (patch["nodes"].size() == 3 && patch["edges"].size() == 4,
+                     "unexpected starter graph");
+            require (patch["view"].toString() == (edited ? "imprint" : "hardware")
+                     && patch["muted"].isBool() && bool (patch["muted"]) == edited,
+                     "rack view or mute not recalled");
+            if (! change)
+                return MemoryBlock (bytes, count);
+            root->setProperty ("view", "imprint");
+            root->setProperty ("muted", true);
+            root->setProperty ("running", true);
+        }
         const auto text = JSON::toString (patch, true, 17);
         MemoryBlock result (text.toRawUTF8(), text.getNumBytesAsUTF8());
         if (end != start + count)
@@ -87,20 +125,38 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
                   const std::function<void()>& checkRender)
 {
     using Clock = std::chrono::steady_clock;
-    const int blocks = (2 * rate + block - 1) / block;
-    const int frames = blocks * block;
-    juce::AudioBuffer<float> audio (2, block), takes (4, frames);
+    String scene;
+    if (const auto* path = std::getenv ("RACK_RECALL_PATCH"))
+    {
+        scene = File (String::fromUTF8 (path)).loadFileAsString();
+        require (scene.isNotEmpty(), "missing rack recall fixture");
+    }
+    const bool wide = scene.isNotEmpty(), vst = bundle.hasFileExtension ("vst3");
+    const int hostBlock = wide ? 1024 : block;
+    long long loadMs = 0;
+    auto state = [&] {
+        MemoryBlock saved;
+        instance.getStateInformation (saved);
+        require (! saved.isEmpty(), "empty rack state");
+        return saved;
+    };
+    const int blocks = (2 * rate + hostBlock - 1) / hostBlock;
+    const int frames = blocks * hostBlock;
+    juce::AudioBuffer<float> audio (2, hostBlock), takes (4, frames);
     takes.clear();
     MidiBuffer midi;
     midi.ensureSize (512);
     int latency[2] {};
     long long late = 0, longest = 0;
-    for (int pass = 0; pass < 2; ++pass)
+    for (int run = 0; run < 2; ++run)
     {
+        // Capture live playback first on a new instance. Rendering an
+        // offline pass first would mask the cost of the initial recall.
+        const int pass = wide ? 1 - run : run;
         const bool offline = pass == 0;
         instance.setNonRealtime (offline);
-        instance.setRateAndBufferSizeDetails (rate, block);
-        instance.prepareToPlay (rate, block);
+        instance.setRateAndBufferSizeDetails (rate, hostBlock);
+        instance.prepareToPlay (rate, hostBlock);
        #if JUCE_MAC
         if (bundle.hasFileExtension ("component"))
         {
@@ -121,17 +177,25 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
         }
        #endif
         instance.reset();
+        if (wide)
+        {
+            const auto saved = rackState (state(), vst, true, ! offline, scene);
+            const auto when = Clock::now();
+            instance.setStateInformation (saved.getData(), int (saved.getSize()));
+            if (! offline)
+                loadMs = std::chrono::duration_cast<std::chrono::milliseconds> (Clock::now() - when).count();
+        }
         latency[pass] = instance.getLatencySamples();
         const auto start = Clock::now();
         for (int b = 0; b < blocks; ++b)
         {
-            const int offset = b * block;
+            const int offset = b * hostBlock;
             audio.clear();
             midi.clear();
-            for (int j = 0; j < 4; ++j)
+            for (int j = 0; ! wide && j < 4; ++j)
             {
                 const int at = rate / 16 + j * rate / 2 - offset;
-                if (at < 0 || at >= block) continue;
+                if (at < 0 || at >= hostBlock) continue;
                 const int note = j < 2 ? 52 : 67;
                 midi.addEvent (j % 2 == 0 ? MidiMessage::noteOn (1, note, .88f)
                                           : MidiMessage::noteOff (1, note), at);
@@ -152,8 +216,9 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
             }
             if (checkRender) checkRender();
             for (int c = 0; c < 2; ++c)
-                takes.copyFrom (2 * pass + c, offset, audio, c, 0, block);
+                takes.copyFrom (2 * pass + c, offset, audio, c, 0, hostBlock);
         }
+        if (wide) rackState (state(), vst, false, ! offline, scene);
         instance.releaseResources();
     }
     int first = -1, differences = 0, silent = 0, gap = 0, longestGap = 0;
@@ -182,7 +247,7 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
         else gap = 0;
     }
     std::cout << "Rack playback " << bundle.getFileName() << " rate=" << rate
-              << " block=" << block << " frames=" << frames << " differences=" << differences
+              << " block=" << hostBlock << " load_ms=" << loadMs << " frames=" << frames << " differences=" << differences
               << " silent=" << silent << " longest_gap=" << longestGap
               << " first=" << first << " latency=" << latency[0] << "/" << latency[1]
               << " late_us=" << late << " process_us=" << longest << std::endl;

@@ -263,8 +263,39 @@ static int partialInterval(const char* path){
     std::cout<<"Partial interval recovery: "<<frames<<" exact stereo frames across live and bounce"<<std::endl;
     return 0;
 }
+// Load on the control thread. No host audio is submitted until this call
+// returns. Exercise a superseding recall while the worker is unavailable.
+static int loadProject(const char* path){
+    using namespace std::chrono;
+    auto s=std::make_unique<rack::Stream>(path);
+    s->prepare(48000,127);
+    const auto patch=s->patch();
+    const auto at=patch.find("\"hardware\"");
+    if(at==std::string::npos)return 51;
+    auto imprint=patch;
+    imprint.replace(at,10,"\"imprint\"");
+    hold=true;s->snapshot();
+    for(int n=0;!waiting&&n<4000;n++)std::this_thread::sleep_for(milliseconds(1));
+    if(!waiting){hold=false;return 52;}
+    std::atomic<bool> returned{false};
+    const auto version=s->version();
+    std::thread first([&]{s->apply(imprint,imprint,true,{},true);returned=true;});
+    for(int n=0;s->patch()!=imprint&&n<2000;n++)std::this_thread::sleep_for(milliseconds(1));
+    const bool submitted=s->patch()==imprint&&!returned;
+    s->apply(patch,patch,true);
+    for(int n=0;!returned&&n<2000;n++)std::this_thread::sleep_for(milliseconds(1));
+    const bool superseded=returned&&s->version()==version;
+    hold=false;first.join();
+    if(!submitted||!superseded)return 53;
+    for(int n=0;s->version()==version&&n<4000;n++)std::this_thread::sleep_for(milliseconds(1));
+    s->apply(imprint,imprint,true,{},true);
+    if(s->version()!=version+2||s->patch()!=imprint||!s->status().empty())return 54;
+    std::cout<<"Project restore before playback: superseded recall released and latest patch ready"<<std::endl;
+    return 0;
+}
 int main(int argc,char** argv){
  if(argc<2)return 2;
+ if(int e=loadProject(argv[1]))return e;
  if(int e=partialInterval(argv[1]))return e;
  if(int e=strikeDuringEdits(argv[1]))return e;
  if(int e=interruption(argv[1],false,true))return e;

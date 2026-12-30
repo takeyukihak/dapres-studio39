@@ -63,7 +63,11 @@ export class Circuit{
   const type=blockModels.indexOf(id)
   const bank=this.bank=type>=0&&typeof nativeCircuitBank==='function'?nativeCircuitBank(type,info instanceof Float32Array):null
   this.raw=Array.from({length:m},(_,j)=>bank?bank.raw.subarray(j*48,j*48+48):new Float64Array(48))
-  this.io={input:bank?bank.input.subarray(0,n):new Float64Array(n),connected:new Uint8Array(n),patched:new Uint8Array(m),
+  // Connection flags are binary and the bank only reads them.
+  // Publish them directly in the native arrays alongside the raw jacks.
+  this.io={input:bank?bank.input.subarray(0,n):new Float64Array(n),
+   connected:bank?bank.connected.subarray(0,n):new Uint8Array(n),
+   patched:bank?bank.patched.subarray(0,m):new Uint8Array(m),
    out:bank?bank.out.subarray(0,m):new Float64Array(m),info,ms:0,hit:false,gate:false,extension:0}
   // A worklet may publish a packet before the end of this 48-sample
   // block. Preserve the values the circuit actually used at each offset.
@@ -73,7 +77,8 @@ export class Circuit{
   this.infoHistory=Array.from({length:48},()=>new Float32Array(4))
   this.inputHistory=Array.from({length:48},()=>new Float32Array(n))
   this.eqHistory=id==='shelves'?Array.from({length:48},()=>new Float64Array(10)):null
-  this.jack=bank?bank.jack.subarray(0,48*n):new Float64Array(48*n);this.occupied=new Uint8Array(n)
+  this.jack=bank?bank.jack.subarray(0,48*n):new Float64Array(48*n)
+  this.occupied=bank?bank.occupied.subarray(0,n):new Uint8Array(n)
   this.taps=new Uint8Array(m)
   this.moving=new Uint8Array(n);this.active=new Uint8Array(n);this.count=0
   this.volts=bank?bank.volts:new Float64Array(inputs.length)
@@ -131,7 +136,6 @@ export class Circuit{
   b.inL.set(il);b.inR.set(ir)
   b.v.set(p.v);b.e.set(p.extras)
   b.source.set(w.inputs);b.trim.set(w.trim);b.dc.set(w.dc)
-  b.connected.set(io.connected);b.occupied.set(this.occupied);b.patched.set(io.patched)
   if(engine.receivers)b.receivers.set(engine.receivers)
   c[0]=p.mode;c[1]=+!!p.original;c[2]=io.extension;c[3]=this.inc;c[4]=this.lfoInc
   c[5]=w.monitor[0];c[6]=w.monitor[1];c[7]=+io.gate;c[8]=+this.constantControls

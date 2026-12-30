@@ -131,7 +131,9 @@ class Stream {
         std::string raw;
         bool recall;
         unsigned generation;
+        unsigned long long ticket;
     };
+    unsigned long long requestedRecall=0,finishedRecall=0;
     std::deque<Edit> updates;
     std::string pendingKey;
     bool editsFull=false;
@@ -199,6 +201,11 @@ class Stream {
                 vm.reset();vm.patch(current);
                 std::lock_guard<std::mutex> lock(mutex);
                 error=e.what();display=current;++revision;
+            }
+            if(item.ticket){
+                std::lock_guard<std::mutex> lock(mutex);
+                finishedRecall=item.ticket;
+                ready.notify_all();
             }
         }
     }
@@ -373,8 +380,9 @@ public:
     std::string patch(){
         std::lock_guard<std::mutex> lock(mutex);return display;
     }
-    void apply(const std::string& raw,const std::string& persistent,bool recall,std::string key={}){
-        std::lock_guard<std::mutex> lock(mutex);
+    void apply(const std::string& raw,const std::string& persistent,bool recall,std::string key={},bool loading=false){
+        std::unique_lock<std::mutex> lock(mutex);
+        const auto ticket=recall?++requestedRecall:0;
         const auto generation=desired.load();
         if(recall){updates.clear();key.clear();editsFull=false;}
         // No audio can be rendered between two pending edits in the same
@@ -386,8 +394,16 @@ public:
             // Never evict an already accepted recall or a pending Strike.
             // Restore the accepted patch in the editor and report overload.
             editsFull=true;++revision;return;
-        }else updates.push_back({raw,recall,generation});
+        }else updates.push_back({raw,recall,generation,ticket});
         pendingKey=std::move(key);display=persistent;change=true;wake.signal();
+        // The host can submit its first live block as soon as a project
+        // restore returns. Only an idle message-thread restore waits.
+        // A newer recall supersedes this one, even in the same generation.
+        if(ticket)ready.notify_all();
+        if(ticket&&loading)
+            ready.wait_for(lock,std::chrono::seconds(5),[&]{
+                return finishedRecall>=ticket||requestedRecall!=ticket||fatal||exiting;
+            });
     }
     std::string snapshot(){
         needFrame=true;wake.signal();std::lock_guard<std::mutex> lock(mutex);

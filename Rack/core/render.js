@@ -22,7 +22,10 @@ const Rack=makeRackProcessor(class {
   this.directMeters=true
   this.port={postMessage:d=>{
    if(d.error)throw Error(d.error)
-   if(d.values)this.snapshot=d.values.slice()
+   if(d.values){
+    this.cablePacket.set(d.values)
+    this.snapshot=this.cablePacket
+   }
   }}
  }
 })
@@ -133,6 +136,9 @@ function rackSet(json){
   for(const n of p.nodes)prepare(n.p.id)
   rack.port.onmessage({data:{rack:p,modules,serial:++serial}})
   rack.update();signature=sig;rack.snapshot=null;slots=plan=null
+  // Direct panel packets are consumed synchronously by rackFrame().
+  // Preserve the final meter values when process() clears the live taps.
+  if(rack.cablePacket?.length!==rack.values.length)rack.cablePacket=new Float32Array(rack.values.length)
   if(group)bind()
  }
  const k=choose(p),s=rack.graph.nodes.get(k)
@@ -305,10 +311,14 @@ function rackRender(){
  if(tail>0)--tail
  rack.volume=patch.muted?0:patch.volume*fade
  rack.process(null,output)
- peak*=.985
- for(let i=0;i<48;i++){
-  io[i*2]=left[i];io[i*2+1]=right[i]
-  peak=Math.max(peak,Math.abs(left[i]),Math.abs(right[i]))
+ // The output peak moves with Listen between workers. Local panel
+ // histories still advance on every worker.
+ if(!rack.sink?.remote){
+  peak*=.985
+  for(let i=0;i<48;i++){
+   io[i*2]=left[i];io[i*2+1]=right[i]
+   peak=Math.max(peak,Math.abs(left[i]),Math.abs(right[i]))
+  }
  }
  sample()
 }
