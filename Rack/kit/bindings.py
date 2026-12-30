@@ -26,6 +26,10 @@ for key in modules:
     code = (gen / (key + ".c")).read_text()
     if "wasm_rt_grow_memory(" in code or "wasm_rt_grow_memory_shared(" in code:
         raise ValueError("Rack requires fixed-size memory: " + key)
+    offsets = re.findall(r"LOAD_DATA\(instance->w2c_memory, (\d+)u, ",code)
+    if (not offsets or len(offsets) != code.count("LOAD_DATA(instance->w2c_memory")
+            or min(map(int, offsets)) < 16777216 or "instance->w2c_g0 = 16777216u;" not in code):
+        raise ValueError("Unexpected initial stack layout: " + key)
     includes.append(f'#include "gen/{key}.h"')
     unit = "w2c_" + key
     declarations = re.findall(r"/\* export: '(\w+)' \*/\n(void|u32|f32) (w2c_\w+)\(w2c_\w+\*([^)]*)\);",h)
@@ -58,6 +62,8 @@ template = r'''// SPDX-License-Identifier: AGPL-3.0-only
 #include <limits>
 #include <memory>
 #include <stdexcept>
+#include <sys/mman.h>
+#include <unistd.h>
 #ifndef WASM_RT_USE_MMAP
  #define WASM_RT_USE_MMAP 0
 #endif
@@ -139,6 +145,17 @@ JSValueRef create(JSContextRef ctx,unsigned first,unsigned end,JSValueRef* error
     auto* m=Memory(instance.get());
     if(!m || !m->data || !m->size || m->size>64ull*1024*1024 || m->size%sizeof(float))
         return fail(ctx,error,"Invalid DSP buffer");
+    // Every generated instance starts with an empty 16 MiB stack before
+    // the first data segment. calloc can physically clear every recycled
+    // page on a patch recall. Return only full, initially zero stack pages
+    // to the OS, without changing allocator policy for the host application.
+    constexpr size_t stack=16777216;
+    const long page=sysconf(_SC_PAGESIZE);
+    if(page>0 && m->size>=stack){
+        auto n=static_cast<uintptr_t>(page), addr=reinterpret_cast<uintptr_t>(m->data);
+        auto lo=(addr+n-1)/n*n, hi=(addr+stack)/n*n;
+        if(hi>lo)(void)madvise(reinterpret_cast<void*>(lo),size_t(hi-lo),MADV_DONTNEED);
+    }
     auto buffer=JSObjectMakeArrayBufferWithBytesNoCopy(ctx,m->data,size_t(m->size),
                   disposeBuffer,new Owner(instance),error);
     if(!buffer || *error)return fail(ctx,error,"Cannot expose DSP buffer");

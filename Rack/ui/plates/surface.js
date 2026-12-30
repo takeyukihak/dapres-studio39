@@ -142,4 +142,3 @@ export function drawPartial(c,w,h,s,cx,cy,proof=false){
  }
  c.restore()
 }
-

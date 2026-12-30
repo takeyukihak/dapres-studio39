@@ -40,7 +40,7 @@ struct Screen::Impl {
     }
     static void restart(id obj,SEL,WKWebView* view){if(instance(obj))[view reload];}
     static Class proxyClass(){
-        // Reuse a single ABI-independent Objective-C forwarding object 
+        // Reuse a single ABI-independent Objective-C forwarding object
         // when a plug-in is unloaded and reloaded at a different address.
         static Class type=[]() -> Class {
             NSString* name=[@"DaprPanel_" stringByAppendingString:[NSUUID.UUID.UUIDString stringByReplacingOccurrencesOfString:@"-" withString:@""]];
