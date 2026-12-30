@@ -1,0 +1,43 @@
+name: Studio Rack / macOS
+on:
+  push:
+    branches: [studio-rack]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify the system JavaScriptCore runtime
+        run: |
+          cat > "$RUNNER_TEMP/test.cpp" <<'CPP'
+          #include <JavaScriptCore/JavaScript.h>
+          #include <cstdio>
+          int main(){
+            auto ctx=JSGlobalContextCreate(nullptr);
+            auto s=JSStringCreateWithUTF8CString("new WebAssembly.Module(new Uint8Array([0,97,115,109,1,0,0,0]))");
+            JSValueRef ex=nullptr;
+            auto val=JSEvaluateScript(ctx,s,nullptr,nullptr,1,&ex);
+            bool ok=val && !ex && JSValueIsObject(ctx,val);
+            JSStringRelease(s); JSGlobalContextRelease(ctx);
+            std::printf("WebAssembly %s\\n",ok?"supported":"unavailable");
+            return ok?0:1;
+          }
+          xcrun clang++ -std=c++17 -framework JavaScriptCore "$RUNNER_TEMP/test.cpp" -o "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check"
+      - name: Build universal AU and VST3, check both formats
+        if: hashFiles('Rack/kit/test-mac.sh') != ''
+        run: bash Rack/kit/test-mac.sh
+      - name: Keep the checked test build
+        if: hashFiles('out/Studio-Rack*.zip') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Studio-Rack-macOS
+          path: out/
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
