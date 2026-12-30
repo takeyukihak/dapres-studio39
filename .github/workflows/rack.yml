@@ -29,22 +29,69 @@ jobs:
           }
           xcrun clang++ -std=c++17 -framework JavaScriptCore "$RUNNER_TEMP/test.cpp" -o "$RUNNER_TEMP/check"
           "$RUNNER_TEMP/check"
-      - name: Build universal AU and VST3, check both formats
-        if: hashFiles('Rack/kit/test-mac.sh') != ''
+      - name: Configure universal builds
+        run: bash Rack/kit/setup.sh
+      - name: Build universal AU and VST3, validate and package
         run: bash Rack/kit/test-mac.sh
-      - name: Keep the checked test build
-        if: hashFiles('out/Studio-Rack*.zip') != ''
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: Studio-Rack-macOS
           path: out/
           retention-days: 14
           compression-level: 0
           if-no-files-found: error
+      - name: Check native editor and plug-in audio in both hosts
+        run: bash Rack/kit/validate.sh rack
+      - name: Check routings and independent engines
+        if: ${{ !cancelled() && hashFiles('Derived/Resources/core.js') != '' }}
+        run: bash Rack/kit/stress.sh
+  panels:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1, 2]
+    env:
+      PANEL_GROUP: ${{ matrix.group }}
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Configure universal builds
+        run: bash Rack/kit/setup.sh
       - name: Build the individual instruments and effects
         run: bash Rack/kit/singles.sh
-      - name: Keep the individual test builds
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Panels-${{ matrix.group }}
+          path: singles/
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+      - name: Exercise individual editors, parameter round trips and plug-in audio
+        run: bash Rack/kit/validate.sh singles
+  installer:
+    needs: panels
+    if: ${{ !cancelled() }}
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: Panels-*
+          merge-multiple: true
+          path: slices/
+      - name: Assemble and verify all 58 bundles
+        run: |
+          mkdir -p Packages/Studio-Hardware singles
+          for x in slices/*.tar.gz; do tar -xzf "$x" -C Packages/Studio-Hardware; done
+          for p in Packages/Studio-Hardware/*; do codesign --verify --strict "$p"; done
+          python3 Rack/kit/installer.py singles
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: Studio-Hardware-macOS
           path: singles/

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-import sys,subprocess,shutil,plistlib,hashlib
+import os,sys,subprocess,shutil,plistlib,hashlib
 from pathlib import Path
 def run(*args,**kw):subprocess.run(args,check=True,**kw)
 rack=sys.argv[1]=="rack"
@@ -13,14 +13,14 @@ components.mkdir(parents=True,exist_ok=True)
 targets=[]
 for fmt,ext in (("AU","component"),("VST3","vst3")):
     files=sorted(f for f in Path("build").glob("*_artefacts/Release/"+fmt+"/*."+ext) if (f.stem=="Studio Rack")==rack)
-    assert len(files)==(1 if rack else 29),files
+    assert len(files)==(1 if rack else (29 if "PANEL_GROUP" not in os.environ else (9 if os.environ["PANEL_GROUP"]=="2" else 10))),files
     for f in files:
         bundle=root/f.name
         shutil.copytree(f,bundle,symlinks=True)
         contents=bundle/"Contents"
         info=plistlib.loads((contents/"Info.plist").read_bytes())
         binary=contents/"MacOS"/info["CFBundleExecutable"]
-        run("lipo","-verify_arch","x86_64","arm64",binary)
+        run("lipo",binary,"-verify_arch","x86_64","arm64")
         def skip(path,files):
             if rack:return []
             omitted={"index.html","rack-app.js","core.js","wasm","skin.css"}
@@ -42,8 +42,11 @@ run("auval","-a",stdout=subprocess.DEVNULL)
 for args in targets:
     print("Checking",args,flush=True)
     run("auval","-v",*args,timeout=90)
-dest=(folder/(name+"-0.8.0-macOS.zip")).absolute()
-run("ditto","-c","-k","--keepParent",root,dest)
-with open(dest,'rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
-print(digest,dest)
-dest.with_suffix(".sha256").write_text(digest+"  "+dest.name+"\n")
+if rack:
+    dest=(folder/(name+"-0.8.0-macOS.zip")).absolute()
+    run("ditto","-c","-k","--keepParent",root,dest)
+    with open(dest,'rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+    print(digest,dest)
+    dest.with_suffix(".sha256").write_text(digest+"  "+dest.name+"\n")
+else:
+    run("tar","-czf",folder/("Panels-"+os.getenv("PANEL_GROUP","all")+".tar.gz"),"-C",root,".")

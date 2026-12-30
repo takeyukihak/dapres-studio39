@@ -106,6 +106,7 @@ function addField(c){
  const items=choices(c)
  const bool=['bypass','sync','freeze'].includes(id)
  if(bool){
+  entry.classList.add('toggle')
   const b=element(entry,'button',c.name,'switch')
   b.onclick=()=>set(c,+(p.value<.5))
   views.push(()=>{b.setAttribute('aria-pressed',String(p.value>=.5))})

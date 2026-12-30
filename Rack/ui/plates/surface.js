@@ -1,7 +1,7 @@
 // D’APRÈS / Imprint. GPL-3.0-or-later.
 const yellow='#f5ed59',red='#fe021e',silver='#e1e1e1'
 const unit=x=>Math.min(1,Math.max(0,x))
-export function page(c,w,h,label){
+export function page(c,w,h,label,attack=1){
  const small=w<500
  function txt(str,x,y,color=silver,align='left',size=small?11:13){
   str=label(str)
@@ -14,6 +14,12 @@ export function page(c,w,h,label){
   c.closePath();c.fillStyle=color;c.fill()
  }
  function line(x,y,u,v,color=silver,width=1){
+  // Accord's four red note marks follow the measured attack. Scale around
+  // their own centres so the note positions remain at the original pitches.
+  if(attack!==1&&color===red){
+   const dx=(x-u)*(attack-1)*.5,dy=(y-v)*(attack-1)*.5
+   x+=dx;y+=dy;u-=dx;v-=dy
+  }
   c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=color;c.lineWidth=width;c.stroke()
  }
  return {c,w,h,S:silver,R:red,Y:yellow,B:'#0048bd',small,unit,txt,rect,line,dot,poly}

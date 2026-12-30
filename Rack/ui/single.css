@@ -38,7 +38,7 @@ main{display:grid;grid-template-columns:46% minmax(0,1fr);min-height:0}
 .field output,.field button:not(.switch){font-weight:700;color:var(--blue);text-align:right;padding:0}
 .field button:not(.switch){text-decoration:underline;text-underline-offset:3px}
 .field select{background:white;color:var(--ink);grid-column:2/-1;padding:4px}
-.field:has(.switch){display:flex;min-height:34px;border:none}
+.field.toggle{display:flex;min-height:34px;border:none}
 .switch,.score-tools button{background:var(--ink);color:var(--paper);font-weight:700;padding:6px 10px}
 .switch:before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;background:#757575;border-radius:50%}
 .switch[aria-pressed=true]:before{background:var(--yellow)}
@@ -51,9 +51,16 @@ footer{justify-content:space-between;min-height:30px;font-size:12px;color:var(--
 .score-tools{display:flex;gap:8px;justify-content:space-between}
 .score-tools select,.score-tools button{background:var(--yellow);color:var(--ink);font-weight:700;padding:6px 12px}
 .score-tools select{flex:1}
-.score-box{position:relative;height:min(46vh,78cqh);margin-top:10px;background:repeating-linear-gradient(to right,transparent 0 calc(12.5% - 1px),#ffffff30 calc(12.5% - 1px) 12.5%) var(--blue)}
+.score-box{position:relative;height:46vh;height:min(46vh,78cqh);margin-top:10px;background:repeating-linear-gradient(to right,transparent 0 calc(12.5% - 1px),#ffffff30 calc(12.5% - 1px) 12.5%) var(--blue)}
 .score-box canvas{position:absolute;width:100%;height:100%}
 .point{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:var(--yellow);color:var(--ink);width:22px;height:22px;padding:0;font-weight:700;cursor:grab;touch-action:none}
 .point:is(:active,:hover){background:var(--red);color:white;z-index:2}
 @media(max-height:470px){header{padding-block:6px}#bank{padding-block:5px}h1{font-size:26px}.field{min-height:32px}footer{min-height:24px}}
 @media(max-width:670px){body{font-size:12px}header{gap:9px}#subtitle{display:none}.program{padding:0 9px}.field{grid-template-columns:38% minmax(0,1fr) 45px;gap:5px}#bank select{font-size:12px}main{grid-template-columns:42% minmax(0,1fr)}}
+
+/* The first Monterey WebKit has no container-relative lengths. */
+@supports not (width:1cqw){
+ #surface .rack-instrument{width:calc(var(--rp-w) * var(--unit))}
+ #surface .rp-plate :is(.rp-piece,.rp-blank,.rp-port){font-size:var(--unit)}
+ #surface .rp-plate .rp-legend{font-size:calc(10.6 * var(--unit))}
+}

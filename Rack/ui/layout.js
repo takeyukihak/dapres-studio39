@@ -6,7 +6,7 @@ import {face} from '../web/studio/hw-map.js'
 const viewport=$('viewport'),panel=$('nodes'),desk=$('desk'),extent=$('extent')
 const px=n=>Math.round(n)+'px',gap=21
 export function layout({rack,commit,draw,focus}){
- let boxes=new Map(),drag,width,height,z=1
+ let boxes=new Map(),drag,width,height,z=1,scrollFrame
  const fitZoom=()=>clamp(Math.min(viewport.clientWidth/width,viewport.clientHeight/height,1.3),.08,2.4)
  const fitted=()=>Math.abs(z-fitZoom())<.001
  const observer=new ResizeObserver(()=>{if(!drag&&boxes.size)place()})
@@ -16,7 +16,7 @@ export function layout({rack,commit,draw,focus}){
  }
  function attach(){
   observer.disconnect()
-  drag=null
+  drag=null;cancelAnimationFrame(scrollFrame)
   boxes=new Map([...panel.querySelectorAll('[data-rack-node]')].map(e=>[e.dataset.rackNode,e]))
   for(const n of rack().nodes){
    const box=boxes.get(n.key)
@@ -81,6 +81,13 @@ export function layout({rack,commit,draw,focus}){
  $('minus').onclick=()=>zoom(1/1.2);$('plus').onclick=()=>zoom(1.2)
  $('scale').onclick=()=>zoom(0)
  $('arrange').onclick=()=>{arrange();commit()}
+ panel.addEventListener('dblclick',e=>{
+  const head=e.target.closest('.rp-head')
+  if(!head)return
+  const box=head.closest('[data-rack-node]')
+  const next=Math.min(1.45,(viewport.clientWidth-2*gap)/box.offsetWidth,(viewport.clientHeight-2*gap)/box.offsetHeight)
+  zoom(Math.abs(z-next)<.01?0:next/z)
+ })
  window.addEventListener('resize',()=>{if(boxes.size)place()})
  panel.addEventListener('pointerdown',e=>{
   if(e.button!==0)return
@@ -90,22 +97,38 @@ export function layout({rack,commit,draw,focus}){
   const head=e.target.closest('.rp-head')
   if(!head)return
   const n=rack().nodes.find(o=>o.key===key)
-  drag={head,n,x:n.x,y:n.y,s:e.clientX,t:e.clientY,id:e.pointerId}
+  drag={head,n,x:n.x,y:n.y,s:e.clientX,t:e.clientY,id:e.pointerId,
+   sx:viewport.scrollLeft,sy:viewport.scrollTop}
   head.setPointerCapture(e.pointerId)
  },true)
  panel.addEventListener('click',e=>{
   if(!e.detail&&e.target.closest('.rp-head'))focus(e.target.closest('[data-rack-node]').dataset.rackNode)
  })
+ function move(){
+  if(!drag)return
+  const {n,x,y,s,t,mx,my,sx,sy}=drag,r=viewport.getBoundingClientRect()
+  const dx=mx>r.right-24?10:mx<r.left+24?-10:0,dy=my>r.bottom-24?10:my<r.top+24?-10:0
+  if(dx>0&&viewport.scrollLeft+viewport.clientWidth>=viewport.scrollWidth-1)
+   extent.style.width=px(viewport.scrollWidth+dx)
+  if(dy>0&&viewport.scrollTop+viewport.clientHeight>=viewport.scrollHeight-1)
+   extent.style.height=px(viewport.scrollHeight+dy)
+  if(dx||dy){
+   viewport.scrollBy(dx,dy);scrollFrame=requestAnimationFrame(move)
+  }
+  n.x=clamp(Math.round(x+(mx-s+viewport.scrollLeft-sx)/z),0,99000)
+  n.y=clamp(Math.round(y+(my-t+viewport.scrollTop-sy)/z),0,99000)
+  position(n);draw()
+ }
  panel.addEventListener('pointermove',e=>{
   if(e.pointerId!==drag?.id)return
-  const {n,x,y,s,t}=drag
-  n.x=clamp(Math.round(x+(e.clientX-s)/z),0,99000)
-  n.y=clamp(Math.round(y+(e.clientY-t)/z),0,99000)
-  position(n);draw()
+  drag.mx=e.clientX;drag.my=e.clientY
+  if(Math.hypot(drag.mx-drag.s,drag.my-drag.t)<3&&!drag.moved)return
+  drag.moved=true
+  cancelAnimationFrame(scrollFrame);move()
  })
  function release(e){
   if(e.pointerId!==drag?.id)return
-  const {x,y,n}=drag;drag=null
+  const {x,y,n}=drag;drag=null;cancelAnimationFrame(scrollFrame)
   place()
   if(x!==n.x||y!==n.y){reveal(n.key);commit()}
   else commit('focus')

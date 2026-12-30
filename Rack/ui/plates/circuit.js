@@ -72,9 +72,8 @@ export function circuitMeter(n,s){
  }
  if(n===23){
   return m=>{
-   // Inputs I and III share the left bus in the native patch. Compare
-   // the matrix sum ahead of the analogue poles to the monitored output.
-   const a=m.il*m.info[0],b=m.ir*m.info[1],c=m.il*m.info[2]
+   // Each patch input contributes independently before the summing poles.
+   const a=m.channels[0]*m.info[0],b=m.channels[1]*m.info[1],c=m.channels[2]*m.info[2]
    record(.3828*a,.3828*b,.3828*c,m.r)
    f[2]=1140*limit(m.p[4])
   }
@@ -83,10 +82,9 @@ export function circuitMeter(n,s){
   let top=0
   const weight=new Float64Array(4)
   return m=>{
-   // One left pair, one right pair. The displayed shares use branch
-   // magnitudes before clipping, the sum pole and common output trim.
+   // Use each input and its measured gain before clipping and summing.
    for(let i=0;i<4;i++){
-    const v=Math.abs(m.info[i]*(i<2?m.il:m.ir))
+    const v=Math.abs(m.info[i]*m.channels[i])
     weight[i]=Math.max(v,.96*weight[i])
     if(weight[i]>weight[top])top=i
    }

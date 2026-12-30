@@ -196,5 +196,13 @@ export function surface(root,model,api){
   })
  }
  const sync=()=>syncs.forEach(f=>f())
- return {sync}
+ let observer
+ if(!CSS.supports('width','1cqw')){
+  const resize=()=>{
+   const unit=Math.min((root.clientWidth-20)/g.w,(root.clientHeight-20)/g.h)
+   box.style.setProperty('--unit',Math.max(.01,unit)+'px')
+  }
+  observer=new ResizeObserver(resize);observer.observe(root);resize()
+ }
+ return {sync,dispose:()=>observer?.disconnect()}
 }

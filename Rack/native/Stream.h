@@ -7,6 +7,9 @@
 #include <deque>
 #include <chrono>
 #include <condition_variable>
+#if defined(__APPLE__)
+#include <pthread/qos.h>
+#endif
 namespace rack {
 // The audio callback never calls the VM. One worker owns the entire graph,
 // even while no editor is alive. A host bounce waits for exact sample order.
@@ -60,6 +63,9 @@ class Stream {
     Result next{},window[3]{};
     bool panic=false;
     void startup(){
+        #if defined(__APPLE__)
+        pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE,0);
+        #endif
         try {
             auto init=vm.open();
             // Exercise cold code paths away from the DAW callback.
@@ -82,7 +88,7 @@ class Stream {
                 auto j=vm.patch(item.first);
                 std::lock_guard<std::mutex> lock(mutex);
                 current=j;
-                if(updates.empty())display=j;
+                if(updates.empty() && &item==&batch.back())display=j;
                 if(item.second)++revision;
                 error.clear();
             } catch(const std::exception& e){

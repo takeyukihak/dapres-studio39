@@ -41,8 +41,8 @@ export function describe({kind,params,freshDuet}){
 }
 // Only bind the physical parts driven by the plug-in. Unavailable jacks,
 // CV attenuators and unused switches are not event targets.
-export function binding({kind:n,p,ix,route:r,controls},part,blend=0){
- const key=part.key||'',k=Number(key.at(-1))
+export function binding({kind:n,p,ix,route:r},part,blend=0){
+ const key=part.key||'',k=Number(key.slice(-1))
  const normalized=i=>p.main0?'main'+i:['control_a','control_b','control_c','control_d','extension'][i]
  const choice=p.model?'model':'mode'
  if(n===4)return ({freeze:'freeze',note:'pitch',v0:'position',v1:'size',v2:'density',v3:'texture',blend:['mix','spread','feedback','reverb'][blend]})[key]

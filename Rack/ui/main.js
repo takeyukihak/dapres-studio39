@@ -15,7 +15,11 @@ import {setFrameDisplay} from '../web/studio/frames-animation.js'
 import displayWasm from '../web/studio/frames.wasm'
 
 setFrameDisplay(displayWasm)
-if(!window.structuredClone)window.structuredClone=v=>JSON.parse(JSON.stringify(v))
+if(!window.structuredClone)window.structuredClone=v=>v==null?v:JSON.parse(JSON.stringify(v))
+if(!Object.hasOwn)Object.hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key)
+for(const type of [String,Array])if(!type.prototype.at)Object.defineProperty(type.prototype,'at',{
+ value:function(index){const i=Math.trunc(index)||0;return this[i<0?this.length+i:i]}
+})
 let rack,plates,tiles=[],packet,picked,last='',past=[],future=[],group,stamp,modalFocus
 const node=key=>rack.nodes.find(n=>n.key===key)
 const title=n=>pad(rack.nodes.indexOf(n)+1)+' '+rows.get(n.p.id)[1]
@@ -285,8 +289,8 @@ $('help').onclick=()=>{
  const root=open('Studio')
  for(const [head,body] of [
   ['Listen','Listen sends one module to the host. Its name carries a red dot. Play auditions the rack while the transport is stopped. Sync follows host tempo. MIDI sets the note destination.'],
-  ['Place','Add a module or duplicate the selected one. Drag its title to move it. Arrange lays out the rack in rows. Click the zoom percentage to fit everything. The module menu below the rack jumps to a panel.'],
-  ['Patch','Drag between sockets or select two ends in either order. Cables lists every available socket, including the studio connections below each face. Select a cable to scale or invert its signal, or remove it. Double-click the amount slider for unity.'],
+  ['Place','Add a module or duplicate the selected one. Drag its title to move it. Double-click the title to zoom in. Arrange lays out the rack in rows. Click the zoom percentage to fit everything. The module menu below the rack jumps to a panel.'],
+  ['Patch','Drag between sockets or select two ends in either order. Hold Option to reach controls under a cable. Cables lists every socket. Select a cable to scale or invert its signal, or remove it. Double-click the amount slider for unity.'],
   ['Play','Hardware and Imprint share one patch. Settings exposes additional parameters. An Imprint marked Preview shows a still until its first reading. All changes are stored with the plug-in instance.']
  ]){el(root,'h2',head);el(root,'p',body)}
 }
@@ -316,6 +320,10 @@ function meters(f){
  if(f?.keys&&f.keys.join()!==rack.nodes.map(n=>n.key).join())return
  $('peak').value=f?.peak||0
  $('midiLED').classList.toggle('hot',f?.midiNote>=0)
+ const auto=$('midi').options[0]
+ const destination=f?.target&&node(f.target)
+ const label=destination&&rack.midi==='auto'?'Auto · '+pad(rack.nodes.indexOf(destination)+1):'Auto'
+ if(auto.textContent!==label)auto.textContent=label
  $('midi').title=f?.target&&node(f.target)?title(node(f.target))+(f.midiNote>=0?' · Note '+f.midiNote:''):'MIDI destination'
  $('sync').title=f?.bpm?'Host · '+Math.round(f.bpm)+' BPM':'Follow host tempo'
  if(f?.lamps)plates.light(f.lamps)

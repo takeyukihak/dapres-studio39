@@ -9,6 +9,20 @@ import {circuitMeter} from './plates/circuit.js'
 const clamp=x=>Math.max(0,Math.min(1,x))
 const finite=x=>Number.isFinite(x)?x:0
 const zero=new Float32Array(4)
+const controls=['0','1','2','3']
+
+// Sample the same second 24-frame pitch that closes the resonator block.
+// The pitch jack, FM trim and optional front-panel acquisition are separate.
+function resonatorNote(s,note){
+ const path=s.p.extras[10],input=s.ringInput
+ const cv=s.ringsPitch?Math.max(-96,Math.min(96,12*s.ringsPitch[24])):0
+ if(path===2)note+=input.acquisition.tonic-36+input.acquisition.note
+ else{
+  if(cv)note=Math.max(12,Math.min(105,note+cv))
+  if(path===1)note+=input.scaler.tonic-36
+ }
+ return note+finite(s.mem[s.controlPtr+6])
+}
 
 // Same pair of complex poles as Studio 39's native Imprint meter.
 // Filter odd and even channels independently before combining their power.
@@ -19,12 +33,13 @@ class Harmonics {
   this.top=new Float32Array(16)
   this.prior=new Float32Array(16)
   this.note=NaN
-  this.count=0
+  this.count=0;this.struck=false
  }
- read(s,l,r,note){
+ read(s,l,r,note,peak){
   const bank=this.poles
-  if(s.info?.[2]>0||s.age===1){
-   this.prior.set(this.top)
+  if(s.info?.[2]>0){
+   if(this.struck)this.prior.set(this.top)
+   this.struck=true
    this.top.fill(0);this.live.fill(0)
    bank.fill(0);this.note=NaN
   }
@@ -35,7 +50,7 @@ class Harmonics {
    let count=0
    while(count<16&&(count+1)*f<24000){
     const hz=(count+1)*f,k=count*11
-    const q=Math.exp(-unit*Math.min(width,24000-hz))
+    const q=Math.exp(-unit*Math.min(width,.15*(24000-hz)))
     bank[k]=q*Math.cos(unit*hz);bank[k+1]=q*Math.sin(unit*hz);bank[k+2]=1-q
     count++
    }
@@ -57,8 +72,9 @@ class Harmonics {
     bank[j]=a;bank[j+1]=b;bank[j+2]=c;bank[j+3]=d
     energy+=c*c+d*d
    }
-   this.live[k]=Math.sqrt(2*energy)
-   this.top[k]=Math.max(this.live[k],this.top[k])
+   const level=Math.sqrt(2*energy)
+   this.live[k]=peak>1e-9&&level>1e-8?level:0
+   if(this.struck)this.top[k]=Math.max(this.live[k],this.top[k])
   }
  }
  expose(state){
@@ -77,15 +93,15 @@ class Harmonics {
 
 class Record {
  constructor(n,mode){
-  this.n=n;this.mode=mode
+  this.n=n;this.mode=mode;this.patched=new Float64Array(5)
   this.state={frame:new Float32Array(256),ink:new Float32Array(32),trace:new Float32Array(32),time:0,index:0,value:0,rhythmAlt:false}
-  this.m={time:0,mode,hit:0,note:52,bpm:112,info:new Float32Array(4),voltages:zero,p:zero,l:0,r:0,il:0,ir:0,a:0,b:0,pl:0,pr:0,peak:0,z:0,corr:0,rough:0}
+  this.m={time:0,mode,hit:0,note:52,bpm:112,info:new Float32Array(4),channels:new Float32Array(4),voltages:zero,p:zero,l:0,r:0,il:0,ir:0,a:0,b:0,pl:0,pr:0,peak:0,z:0,corr:0,rough:0}
   this.follow=0;this.hold=0;this.quiet=0;this.running=false;this.last=0
   this.held=null
   if(n===17)this.spectrum=new Harmonics()
   else this.observe=(n<8?voiceMeter:n<19?rhythmMeter:circuitMeter)(n,this.state)
  }
- sample(s){
+ sample(s,row){
   const n=this.n,m=this.m,l=s.left,r=s.right
   let pl=0,pr=0,aa=0,bb=0,ab=0,dd=0,z=0,last=this.last
   for(let i=0;i<48;i++){
@@ -107,6 +123,12 @@ class Record {
   if(m.hit)this.hold=24
   this.follow=Math.max(peak,this.follow*.96)
   m.p=s.p.v;m.note=Number.isFinite(s.lastNote)?s.lastNote:s.p.note
+  if(row?.knobs){
+   // The graph restores host knob values after rendering. The terminal
+   // sample still holds the exact CV that was added for this millisecond.
+   for(let j=0;j<4;j++)this.patched[j]=clamp(m.p[j]+.1*(row.ports.get(controls[j])?.samples[47]||0))
+   this.patched[4]=m.p[4];m.p=this.patched
+  }
   m.bpm=s.p.bpm;m.l=l[47];m.r=r[47];m.a=Math.sqrt(aa/48);m.b=Math.sqrt(bb/48)
   m.pl=pl;m.pr=pr;m.peak=peak
   m.z=z;m.rough=Math.sqrt(dd/48)
@@ -116,6 +138,15 @@ class Record {
   if(io){
    const a=n===26?1:0,b=n===23?1:2
    m.il=finite(io[a])*.2;m.ir=finite(io[b])*.2
+   // Rack jacks can carry independent sources, including a connected zero.
+   if(n===23||n===24)for(let i=0;i<(n===23?3:4);i++){
+    const normal=n===23?5*s.p.extras[i+3]:0
+    m.channels[i]=(s.circuit.io.connected[i]?finite(io[i]):normal)*.2
+   }
+   if(n===22){
+    if(!s.circuit.io.connected[a])m.il=1
+    if(!s.circuit.io.connected[b])m.ir=1
+   }
   }
   if(s.info)for(let j=0;j<4;j++)m.info[j]=finite(s.info[j])
   if(n===8&&s.gridState){
@@ -129,7 +160,7 @@ class Record {
   if(state.index!==ix)state.trace[ix]=0
   state.trace[ix]=Math.max(state.trace[ix],clamp(peak))
   state.index=ix;state.time=m.time
-  if(n===17)this.spectrum.read(s,l,r,m.note)
+  if(n===17)this.spectrum.read(s,l,r,resonatorNote(s,m.note),peak)
   else this.observe(m)
  }
  snapshot(){
@@ -141,12 +172,12 @@ class Record {
 export class Imprint{
  constructor(){this.records=new WeakMap()}
  sample(rack){
-  for(const s of rack.nodes.values()){
+  for(const [key,s] of rack.nodes){
    const n=numbers[s.id],mode=s.p.mode
    if(!n||n===29||n===17&&mode===12){this.records.delete(s);continue}
    let d=this.records.get(s)
    if(!d||d.mode!==mode){d=new Record(n,mode);this.records.set(s,d)}
-   d.sample(s)
+   d.sample(s,rack.rows?.get(key))
   }
  }
  read(m,s){

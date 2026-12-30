@@ -40,7 +40,7 @@ export function drawPrint(canvas,node,frame){
  const pw=Math.round(w*ratio),ph=Math.round(h*ratio)
  const m=frame?.meters?.find(x=>x.key===node.key&&(!x.id||x.id===id))
  const slack=n===17&&model.mode===12
- const live=slack?m?.slack?.length:n===29?Number.isFinite(m?.phase):m?.print
+ const live=slack?m?.slack?.length:n===29?Number.isFinite(m?.phase)&&m.ms>0:m?.print
  const status=live?m.held||frame?.playing===false?'Hold':'Live':'Preview'
  let s=cache.get(canvas)
  if(!s){s={};cache.set(canvas,s)}
@@ -58,7 +58,7 @@ export function drawPrint(canvas,node,frame){
  try{
   c.setTransform(pw/w,0,0,ph/h,0,0)
   c.fillStyle=paper;c.fillRect(0,0,w,h)
-  if(n===29)return score(c,w,h,model.curve||preset(),m?.phase,s,m?.info?.[1])
+  if(n===29)return score(c,w,h,model.curve||preset(),live?m.phase:undefined,s,m?.info?.[1])
   c.translate(8,3)
   const W=w-16,H=h-6
   if(slack){
@@ -72,6 +72,7 @@ export function drawPrint(canvas,node,frame){
   if(n===17)return drawPartial(c,W,H,data,0,0)
   const plate=n<8?voices:n<19?rhythm:circuit
   const label=n<8?voiceLabel:n<19?rhythmLabel:circuitLabel
-  plate(page(c,W,H,str=>live?label(n,str,data):str),data)
+  const attack=n===14&&data.frame[85] ? .4 + data.frame[84]:1
+  plate(page(c,W,H,str=>live?label(n,str,data):str,attack),data)
  }finally{c.restore()}
 }
