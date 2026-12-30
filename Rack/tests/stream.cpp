@@ -293,8 +293,48 @@ static int loadProject(const char* path){
     std::cout<<"Project restore before playback: superseded recall released and latest patch ready"<<std::endl;
     return 0;
 }
+// Delay only the worker until the first large host callback has returned.
+// Every input interval must still be in the queue when the worker resumes.
+static int largeBlock(const char* path){
+    using namespace std::chrono;
+    constexpr int block=8192;
+    int frames=0;
+    auto s=std::make_unique<rack::Stream>(path);
+    for(int rate:{44100,48000,96000}){
+        const int delay=s->prepare(rate,block);
+        hold=true;s->snapshot();
+        for(int k=0;!waiting&&k<4000;++k)std::this_thread::sleep_for(milliseconds(1));
+        if(!waiting){hold=false;return 55;}
+        bool silent=true;
+        for(int k=0;k<block;++k){
+            float l,r;
+            if(k==240)s->event(144,52,115);
+            s->sample(l,r,110,true,false);
+            if(l||r)silent=false;
+        }
+        hold=false;
+        if(!silent||s->misses()||delay<block+int(std::ceil(rate*.016))||delay>=rate*.256)return 56;
+        auto ref=std::make_unique<rack::Stream>(path,rack::Ensemble::Scheduling::serial);
+        if(delay!=ref->prepare(rate,block))return 57;
+        double energy=0;
+        for(int k=0;k<delay+block;++k){
+            if(k==240)ref->event(144,52,115);
+            float a,b,l,r;
+            ref->sample(a,b,110,true,true);
+            if(k<block)continue;
+            s->sample(l,r,110,true,true);
+            if(l!=a||r!=b)return 58;
+            if(k>=delay){energy+=l*l+r*r;++frames;}
+        }
+        s->finishOfflineBlock();
+        if(!s->status().empty()||!ref->status().empty()||energy<.001)return 59;
+    }
+    std::cout<<"Large host blocks: "<<frames<<" exact stereo frames after first callback"<<std::endl;
+    return 0;
+}
 int main(int argc,char** argv){
  if(argc<2)return 2;
+ if(int e=largeBlock(argv[1]))return e;
  if(int e=loadProject(argv[1]))return e;
  if(int e=partialInterval(argv[1]))return e;
  if(int e=strikeDuringEdits(argv[1]))return e;

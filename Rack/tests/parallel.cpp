@@ -74,9 +74,13 @@ static int delivery(const char* path,const std::string& patch){
 // While assembling a parallel batch, the host mutes the rack immediately
 // before sending interval 97. Compare both sides of the edit with a serial
 // render, including the following 100 intervals of envelope release.
-static int muteInBatch(const char* path,const std::string& patch){
+// Repeat before interval 104 with the first eight still queued.
+// A pair of level edits around the same span must remain distinct.
+static int muteInBatch(const char* path,const std::string& patch,bool queued=false,bool levels=false){
     using namespace std::chrono;
     if(patch.empty()||patch.front()!='{'||patch.find("\"muted\"")!=std::string::npos)return 25;
+    const auto low="{\"volume\":0.05,"+patch.substr(1);
+    const auto normal="{\"volume\":0.5,"+patch.substr(1);
     auto muted="{\"muted\":true,"+patch.substr(1);
     auto s=std::make_unique<rack::Stream>(path);
     int delay=s->prepare(48000,192);
@@ -91,27 +95,38 @@ static int muteInBatch(const char* path,const std::string& patch){
         }
     };
     send(96*48,true);s->finishOfflineBlock();
-    blockPeek=true;send(48,false);
-    for(int k=0;!atPeek&&k<4000;++k)std::this_thread::sleep_for(milliseconds(1));
-    if(!atPeek){blockPeek=false;return 27;}
-    s->apply(muted,muted,false);
-    send(48,false);blockPeek=false;
+    if(queued){
+        holdWorker=true;s->snapshot();
+        for(int k=0;!waiting&&k<4000;++k)std::this_thread::sleep_for(milliseconds(1));
+        if(!waiting){holdWorker=false;return 36;}
+        if(levels)s->apply(low,low,false,patch);
+        send(8*48,false);
+    }else{
+        blockPeek=true;send(48,false);
+        for(int k=0;!atPeek&&k<4000;++k)std::this_thread::sleep_for(milliseconds(1));
+        if(!atPeek){blockPeek=false;return 27;}
+    }
+    if(levels)s->apply(normal,normal,false,patch);
+    else s->apply(muted,muted,false);
+    send(48,false);blockPeek=false;holdWorker=false;
+    const int changed=queued?104:97;
     send(4800+delay,true);s->finishOfflineBlock();
     if(s->misses()||!s->status().empty())return 28;
     s.reset();
     rack::Machine ref(path);ref.open();ref.patch(patch);
     double energy=0;
-    for(int i=0;i<198;i++){
-        if(i==97)ref.patch(muted);
-        ref.io.fill(0);ref.io[96]=110;ref.io[97]=1;ref.io[291]=(i==96||i==97)?2:0;
+    for(int i=0;i<changed+101;i++){
+        if(levels&&i==96)ref.patch(low);
+        if(i==changed)ref.patch(levels?normal:muted);
+        ref.io.fill(0);ref.io[96]=110;ref.io[97]=1;ref.io[291]=(i>=96&&i<=changed)?2:0;
         ref.render();
         for(int j=0;j<96;j++){
             if(audio[2*delay+i*96+j]!=ref.io[j])return 29;
-            if(i==96)energy+=ref.io[j]*ref.io[j];
+            if(i==changed-1)energy+=ref.io[j]*ref.io[j];
         }
     }
     if(!(energy>0))return 30;
-    std::cout<<"Mute between live intervals: 9504 stereo frames matched"<<std::endl;
+    std::cout<<(levels?"Level restored after ":"Mute after ")<<(changed-96)<<" live intervals: "<<(changed+101)*48<<" stereo frames matched"<<std::endl;
     return 0;
 }
 // A failed drawing update can never replace a valid loaded instrument.
@@ -152,6 +167,8 @@ int main(int argc,char** argv){
     if(int result=previewFailure(argv[1],rack::Machine::read(argv[2])))return result;
     if(int result=delivery(argv[1],rack::Machine::read(argv[2])))return result;
     if(int result=muteInBatch(argv[1],rack::Machine::read(argv[2])))return result;
+    if(int result=muteInBatch(argv[1],rack::Machine::read(argv[2]),true))return result;
+    if(int result=muteInBatch(argv[1],rack::Machine::read(argv[2]),true,true))return result;
     rack::Machine reference(argv[1]);
     rack::Ensemble live(argv[1]);
     live.open();reference.open();

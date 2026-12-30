@@ -74,7 +74,11 @@ struct Machine {
     Machine(const Machine&)=delete;Machine& operator=(const Machine&)=delete;
     ~Machine(){if(ctx)JSGlobalContextRelease(ctx);}
     std::string open(){
-        auto src=read(root+"/core.js");ctx=JSGlobalContextCreate(nullptr);
+        auto src=read(root+"/core.js");
+        // A plug-in host may not link the runtime itself. The legacy
+        // constructor can then serialize every lane on a single VM lock.
+        // Each lane must be able to run while another waits for voltages.
+        ctx=JSGlobalContextCreateInGroup(nullptr,nullptr);
         if(!ctx)throw std::runtime_error("Unable to start the audio engine");
         auto g=JSContextGetGlobalObject(ctx); JSValueRef exc=nullptr;
         JSClassDefinition def=kJSClassDefinitionEmpty;

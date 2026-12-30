@@ -22,6 +22,12 @@ template<class T, unsigned capacity> class Pipe {
     alignas(64) std::atomic<unsigned> rd{0},wr{0};
 public:
     unsigned queued()const{return wr.load(std::memory_order_acquire)-rd.load(std::memory_order_relaxed);}
+    unsigned published()const{return wr.load(std::memory_order_acquire);}
+    unsigned before(unsigned boundary)const{
+        // Both cursors wrap. A future position is at most one pipe away.
+        const unsigned distance=boundary-rd.load(std::memory_order_relaxed);
+        return distance<=capacity?distance:0;
+    }
     bool push(const T& t){
         auto w=wr.load(std::memory_order_relaxed);
         if(w-rd.load(std::memory_order_acquire)>=capacity)return false;
@@ -131,6 +137,7 @@ class Stream {
         std::string raw;
         bool recall;
         unsigned generation;
+        unsigned boundary;
         unsigned long long ticket;
     };
     unsigned long long requestedRecall=0,finishedRecall=0;
@@ -176,12 +183,22 @@ class Stream {
             ready.notify_all();
         }
     }
-    void accept(){
+    unsigned accept(){
         #if defined(RACK_TIME_SCOPE)
         RACK_TIME_SCOPE(edit);
         #endif
         std::deque<Edit> batch;
-        {std::lock_guard<std::mutex> lock(mutex);updates.swap(batch);pendingKey.clear();change=false;}
+        unsigned available=0;
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            while(!updates.empty()){
+                available=input.before(updates.front().boundary);
+                if(available)break;
+                batch.push_back(std::move(updates.front()));
+                updates.pop_front();
+            }
+            if(updates.empty()){pendingKey.clear();change=false;}
+        }
         for(auto& item:batch){
             try {
                 // Honor the host reset that preceded this edit. A Strike
@@ -209,6 +226,7 @@ class Stream {
                 ready.notify_all();
             }
         }
+        return available;
     }
     void work(){
         Request deferred{};Recovery recovery;Ensemble::Batch data{};
@@ -221,7 +239,7 @@ class Stream {
             // before the request must reach this interval. Keep the head
             // visible to the warm-up guard while applying the patch.
             const bool live=input.queued()!=0;
-            if(change.load())accept();
+            const unsigned beforeEdit=change.load()?accept():0;
 #if defined(RACK_AFTER_EDITS)
             RACK_AFTER_EDITS(exiting);
 #endif
@@ -293,7 +311,7 @@ class Stream {
                         // Never wait for a span to fill or predict future input.
                         pack(q,data[0]);
                         Request more;
-                        while(count<Ensemble::span&&input.peek(more)&&!change.load()&&
+                        while(count<Ensemble::span&&input.peek(more)&&(count<beforeEdit||!change.load())&&
                               !more.offline&&more.generation==q.generation&&more.tick==q.tick+count&&
                               (q.tick>frontier||more.tick<=frontier)){
                             input.pop(more);pack(more,data[count++]);
@@ -383,20 +401,27 @@ public:
     }
     void apply(const std::string& raw,const std::string& persistent,bool recall,std::string key={},bool loading=false){
         std::unique_lock<std::mutex> lock(mutex);
-        const auto ticket=recall?++requestedRecall:0;
         const auto generation=desired.load();
-        if(recall){updates.clear();key.clear();editsFull=false;}
-        // No audio can be rendered between two pending edits in the same
-        // batch. Collapse only adjacent level/page updates of the same
-        // patch. Commands, recalls and host resets are always boundaries.
-        if(!key.empty()&&key==pendingKey&&!updates.empty()&&updates.back().generation==generation)
-            updates.back().raw=raw;
-        else if(updates.size()>=129){
+        // Publish the edit gate before reading the producer cursor. A
+        // worker acquiring a later request will also see this gate.
+        change=true;
+        const unsigned boundary=input.published();
+        if(recall){
+            while(!updates.empty()&&updates.back().boundary==boundary)updates.pop_back();
+            key.clear();editsFull=false;
+        }
+        // Never merge page or level changes across submitted sound.
+        const bool merge=!key.empty()&&key==pendingKey&&!updates.empty()&&
+            updates.back().generation==generation&&updates.back().boundary==boundary;
+        if(!merge&&updates.size()>=129){
             // Never evict an already accepted recall or a pending Strike.
             // Restore the accepted patch in the editor and report overload.
             editsFull=true;++revision;return;
-        }else updates.push_back({raw,recall,generation,ticket});
-        pendingKey=std::move(key);display=persistent;change=true;wake.signal();
+        }
+        const auto ticket=recall?++requestedRecall:0;
+        if(merge)updates.back().raw=raw;
+        else updates.push_back({raw,recall,generation,boundary,ticket});
+        pendingKey=std::move(key);display=persistent;wake.signal();
         // The host can submit its first live block as soon as a project
         // restore returns. Only an idle message-thread restore waits.
         // A newer recall supersedes this one, even in the same generation.
@@ -429,6 +454,9 @@ public:
         // A 127-frame callback adds 127 samples, never a large-block delay.
         delay+=std::clamp(maxBlock,1,int(rate*.02));
         #endif
+        // A large host callback must not need its own still-pending
+        // samples. Preserve the existing delay for normal block sizes.
+        delay=std::max(delay,int(std::ceil(rate*.016))+std::clamp(maxBlock,1,int(rate*.20)));
         margin=std::max(10u,5u+unsigned(std::ceil(std::clamp(maxBlock,1,int(rate*.052))*1000./rate)));
         reset();return delay;
     }
