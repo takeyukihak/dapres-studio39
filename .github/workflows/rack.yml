@@ -178,7 +178,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(startsWith(github.event.head_commit.message, 'Timing check · paired outputs') && '["macos-26","macos-26-intel"]' || '["macos-15","macos-26","macos-26-intel"]') }}
+        os: ${{ fromJSON((startsWith(github.event.head_commit.message, 'Timing check · paired outputs') || startsWith(github.event.head_commit.message, 'Timing check · paired clocks')) && '["macos-26","macos-26-intel"]' || '["macos-15","macos-26","macos-26-intel"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ startsWith(github.event.head_commit.message, 'Timing check · paired outputs') && 25 || 15 }}
     steps:
@@ -191,8 +191,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test -z "$(git diff --name-only HEAD^ HEAD -- . ':!.github/workflows/rack.yml')"
           parent=$(git rev-parse HEAD^)
+          if [[ "$(git log -1 --format=%s)" == 'Timing check · paired clocks'* ]]; then
+            parent=$(git log -1 --first-parent --format=%H --grep='^Rack package' HEAD^)
+            [[ "$parent" =~ ^[0-9a-f]{40}$ ]]
+          fi
+          test -z "$(git diff --name-only "$parent" HEAD -- . ':!.github/workflows/rack.yml')"
           run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$parent&branch=studio-rack&event=push" --jq '.workflow_runs[] | select(.path == ".github/workflows/rack.yml") | .id')
           [[ "$run" =~ ^[0-9]+$ ]]
           echo "Source $parent, package and test run $run"
@@ -268,8 +272,54 @@ jobs:
           print('Listening points: failures', failed, 'of 58')
           raise SystemExit(int(failed != 0))
           PY
+      - name: Separate host wake timing from host priority on unchanged plug-ins
+        if: startsWith(github.event.head_commit.message, 'Timing check · paired clocks')
+        env:
+          RACK_COMPARE_PLAYBACK: '1'
+        run: |
+          set -euo pipefail
+          sw_vers
+          uname -m
+          python3 -u - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          wide = Path('checks/test-29-active.json').resolve()
+          alternate = Path('alternate.json').resolve()
+          patch = json.loads(wide.read_text())
+          nodes = patch['nodes']
+          if [n['key'] for n in nodes] != ['n' + str(i) for i in range(1, 30)]:
+              raise ValueError('Unexpected fixture')
+          nodes[3], nodes[-1] = nodes[-1], nodes[3]
+          nodes[3]['key'], nodes[-1]['key'] = 'n4', 'n29'
+          alternate.write_text(json.dumps(patch, separators=(',', ':')))
+          failed = 0
+          for index, fixture in enumerate((None, wide, alternate)):
+              for j, suffix in enumerate(('component', 'vst3')):
+                  unit = Path('Packages/Studio-Rack/Studio Rack.' + suffix).resolve()
+                  modes = ['ordinary', 'priority', 'timer', 'combined']
+                  shift = (2 * index + j) % 4
+                  modes = modes[shift:] + modes[:shift]
+                  for number, mode in enumerate(modes + modes[::-1], 1):
+                      env = os.environ.copy()
+                      for key in ('RACK_RECALL_PATCH', 'RACK_HOST_CLOCK', 'RACK_HOST_PRIORITY'):
+                          env.pop(key, None)
+                      if fixture:
+                          env['RACK_RECALL_PATCH'] = str(fixture)
+                      if mode in ('timer', 'combined'):
+                          env['RACK_HOST_CLOCK'] = '1'
+                      if mode in ('priority', 'combined'):
+                          env['RACK_HOST_PRIORITY'] = 'interactive'
+                      elif mode == 'timer':
+                          env['RACK_HOST_PRIORITY'] = 'inherit'
+                      print('Deadline trial', index, suffix, number, mode)
+                      result = subprocess.run(['checks/build/DapresProbe', str(unit), '48000'], env=env)
+                      print('Deadline result', index, suffix, number, mode, result.returncode)
+                      failed += int(result.returncode != 0)
+          print('Deadline comparisons: failures', failed, 'of 48')
+          raise SystemExit(int(failed != 0))
+          PY
       - name: Compare the same sound on two host clocks with identical deadlines
-        if: "!startsWith(github.event.head_commit.message, 'Timing check · paired outputs')"
+        if: "!startsWith(github.event.head_commit.message, 'Timing check · paired outputs') && !startsWith(github.event.head_commit.message, 'Timing check · paired clocks')"
         env:
           RACK_COMPARE_PLAYBACK: '1'
         run: |
