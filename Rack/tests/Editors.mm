@@ -43,6 +43,7 @@ static int test(){
     juce::ScopedJuceInitialiser_GUI gui;
     auto unit=std::unique_ptr<juce::AudioProcessor>(createPluginFilter());
     const bool rack=unit->getName()=="Studio Rack";
+    std::cout<<"Opening "<<unit->getName()<<std::endl;
     unit->setRateAndBufferSizeDetails(48000.,256);
     unit->prepareToPlay(48000.,256);
     auto editor=std::unique_ptr<juce::AudioProcessorEditor>(unit->createEditorIfNeeded());

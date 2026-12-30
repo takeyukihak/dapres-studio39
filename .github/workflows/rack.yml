@@ -7,7 +7,7 @@ permissions:
 jobs:
   mac:
     if: "!startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Individual packages')"
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -61,7 +61,7 @@ jobs:
         group: [0, 1, 2]
     env:
       PANEL_GROUP: ${{ matrix.group }}
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -89,8 +89,8 @@ jobs:
   installer:
     needs: panels
     if: ${{ !cancelled() && needs.panels.result != 'skipped' }}
-    runs-on: macos-26-intel
-    timeout-minutes: 12
+    runs-on: macos-26
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -106,6 +106,15 @@ jobs:
           for x in slices/*.tar.gz; do tar -xzf "$x" -C Packages/Studio-Hardware; done
           for p in Packages/Studio-Hardware/*; do codesign --verify --strict "$p"; done
           python3 Rack/kit/installer.py singles
+      - name: Pack the same signed bundles with shared compression
+        run: python3 Rack/kit/compact.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Hardware-Compact
+          path: compact/
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: Studio-Hardware-macOS
@@ -116,7 +125,7 @@ jobs:
 
   playback:
     if: "startsWith(github.event.head_commit.message, 'Timing check')"
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

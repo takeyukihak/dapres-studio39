@@ -50,6 +50,10 @@ class DualEditor final:public AudioProcessorEditor,private Timer {
         const auto m=JSON::parse(message);
         auto id=m["id"].toString(),g=m["gesture"].toString();
         for(auto* p:controls)if(p->paramID==id){
+            // A local move changes the WebKit control immediately. A host
+            // restore can return it to the old value before the next poll.
+            // Invalidate the sent frame even when the numbers compare equal.
+            last.clear();
             if(!gestures.count(p)){p->beginChangeGesture();gestures.insert(p);}
             auto v=m["value"];
             if(v.isInt()||v.isInt64()||v.isDouble()||v.isBool()){
@@ -73,7 +77,7 @@ class DualEditor final:public AudioProcessorEditor,private Timer {
         a.setToggleState(!hw,dontSendNotification);b.setToggleState(hw,dontSendNotification);
         front->setVisible(!hw);resized();if(hw)send(true);
     }
-    void timerCallback()override{if(isShowing()&&ready&&b.getToggleState())send(false);}
+    void timerCallback()override{if(ready&&b.getToggleState())send(false);}
 public:
     DualEditor(AudioProcessor& p,AudioProcessorEditor* f,int k,std::atomic<float>& sig,bool d):
        AudioProcessorEditor(p),front(f),signal(sig),kind(k),fresh(d){
