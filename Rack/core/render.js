@@ -97,8 +97,21 @@ function rackWide(){return wide(rack.graph,rack.master)}
 function rackPeak(v){if(v!==undefined)peak=v;return peak}
 function rackOwner(){return rack.graph.nodes.get(rack.master).owner||0}
 let viewKey=null,pristine=false
+const pages=new Map()
+function rememberPage(json){
+ const state=group?.rank?undefined:JSON.stringify(patch)
+ if(viewKey!==null&&json.length<=131072)pages.set(json,{view:patch.view,state})
+ return state
+}
 function rackSet(json){
  pristine=false
+ // An exact repeat of either validated page can reuse its saved state.
+ // Never cache a command or carry an entry across a changed patch.
+ if(signature&&patch&&pages.has(json)){
+  const page=pages.get(json)
+  patch.view=page.view
+  return page.state
+ }
  const raw=JSON.parse(json)
  // Bypass patch restoration only when every property except the page
  // matches the last accepted edit. Commands must always be consumed.
@@ -106,8 +119,10 @@ function rackSet(json){
   JSON.stringify({...raw,view:undefined}):null
  if(key!==null&&key===viewKey&&signature&&patch){
   patch.view=raw.view
-  return group?.rank?undefined:JSON.stringify(patch)
+  if(pages.size>=2)pages.clear()
+  return rememberPage(json)
  }
+ pages.clear()
  const p={volume:.5,view:'hardware',midi:'auto',running:false,muted:false,sync:true,zoom:1,...readRack(raw)}
  p.active??=p.listen
  // Position, zoom, selection and page changes never rewire or retrigger.
@@ -130,7 +145,7 @@ function rackSet(json){
   rack.enqueue(a);tail=Math.max(tail,1600)
  }
  viewKey=key
- return group?.rank?undefined:JSON.stringify(patch)
+ return rememberPage(json)
 }
 function rackReset(){
  // A cold recall finishes by restoring the graph. A host can immediately

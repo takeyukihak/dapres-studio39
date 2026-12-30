@@ -53,8 +53,84 @@ static int interruption(const char* path,bool overflow){
     std::cout<<(overflow?"Input overflow: bounce completed":"85 ms interruption: 4800 recovered stereo frames matched")<<std::endl;
     return 0;
 }
+// A strike issued immediately after prepare must be audible even when
+// the worker has not yet processed the host reset. No transport or MIDI.
+static int strikeAfterPrepare(const char* path){
+    auto s=std::make_unique<rack::Stream>(path);
+    auto p=s->patch();
+    if(p.empty()||p.back()!='}')return 27;
+    const auto strike=p.substr(0,p.size()-1)+",\"actions\":[{\"strike\":\"n2\"}]}";
+    std::vector<float> reference;
+    for(int pass=0;pass<3;++pass){
+        float l,r;
+        if(pass==0){
+            s->prepare(48000,127);
+            // Process one silent interval to observe the reset first.
+            for(int i=0;i<48;++i)s->sample(l,r,110,false,true);
+            s->finishOfflineBlock();
+        }
+        hold=true;s->snapshot();
+        for(int k=0;!waiting&&k<4000;++k)std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        if(!waiting){hold=false;return 28;}
+        if(pass==1)s->prepare(48000,127);
+        s->apply(strike,p,false);
+        if(pass==2)s->prepare(48000,127);
+        hold=false;
+        double energy=0;
+        for(int i=0;i<9600;++i){
+            s->sample(l,r,110,false,true);
+            if(!pass){reference.push_back(l);reference.push_back(r);}
+            else if(pass==1&&(l!=reference[i*2]||r!=reference[i*2+1]))return 29;
+            energy+=l*l+r*r;
+        }
+        s->finishOfflineBlock();
+        if((pass==2?energy!=0:!(energy>.0001))||!s->status().empty()||s->patch()!=p)return 30;
+    }
+    std::cout<<"Strike after prepare: 9600 stereo frames matched, prior strike cleared"<<std::endl;
+    return 0;
+}
+// A full request pipe must not turn off every MIDI channel. Compare
+// the first playable interval with a normal attack. No host transport.
+static int noteAfterOverflow(const char* path){
+    auto s=std::make_unique<rack::Stream>(path);
+    std::vector<float> reference;
+    for(int pass=0;pass<5;++pass){
+        int delay=s->prepare(48000,192);
+        if(pass){
+            hold=true;s->snapshot();
+            for(int k=0;!waiting&&k<4000;++k)std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            if(!waiting){hold=false;return 31;}
+            const int end=delay+300*48;
+            for(int k=0;k<end;k++){
+                if((pass==1&&k==240)||(pass==2&&k==end-96))s->event(144,52,115);
+                // A real MIDI overflow still requires the emergency release.
+                if(pass==4&&k==end-96)for(int i=0;i<65;i++)s->event(144,52,115);
+                float l,r;s->sample(l,r,110,false,false);
+            }
+            hold=false;
+            if(s->misses()<=300)return 32;
+        }
+        double energy=0;
+        for(int k=0;k<delay+4800;k++){
+            if(!k&&(!pass||pass==3))s->event(144,52,115);
+            float l,r;s->sample(l,r,110,false,true);
+            if(k<delay)continue;
+            if(!pass){reference.push_back(l);reference.push_back(r);}
+            else if(pass<4&&(l!=reference[2*(k-delay)]||r!=reference[2*(k-delay)+1]))return 33;
+            energy+=l*l+r*r;
+        }
+        s->finishOfflineBlock();
+        if(pass==4?energy!=0:!(energy>.0001))return 34;
+        auto status=s->status();
+        if(pass?status.find("overrun")==std::string::npos:!status.empty())return 35;
+    }
+    std::cout<<"MIDI before, during and after overflow: 14400 stereo frames matched, panic verified"<<std::endl;
+    return 0;
+}
 int main(int argc,char** argv){
  if(argc<2)return 2;
+ if(int e=noteAfterOverflow(argv[1]))return e;
+ if(int e=strikeAfterPrepare(argv[1]))return e;
  if(int e=interruption(argv[1],false))return e;
  if(int e=interruption(argv[1],true))return e;
  // Replay a transient miss followed by a sustained stall. A drop

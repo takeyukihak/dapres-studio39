@@ -49,6 +49,8 @@ int main(int argc,char** argv){
     };
     const int delay=load(*u),frames=rate*12;
     std::vector<float> audio(frames*2);
+    std::vector<steady_clock::time_point> arrivals((frames+block-1)/block);
+    std::vector<unsigned> lost(arrivals.size());
     #if defined(__APPLE__)
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE,0);
     mach_timebase_info_data_t info{};
@@ -78,16 +80,19 @@ int main(int argc,char** argv){
         #else
         std::this_thread::sleep_until(base);
         #endif
-        const auto wait=steady_clock::now()-base;
+        arrivals[k/block]=steady_clock::now();
+        const auto wait=arrivals[k/block]-base;
         if(wait>milliseconds(6))late++;
         worst=std::max<long long>(worst,duration_cast<microseconds>(wait).count());
         double atEntry=energy;
+        const unsigned prior=u->misses();
         for(int i=k;i<std::min(k+block,frames);i++){
             float &l=audio[2*i],&r=audio[2*i+1];
             events(*u,i);u->sample(l,r,110,true,false);
             if(!std::isfinite(l)||!std::isfinite(r))return 3;
             energy+=l*l+r*r;
         }
+        lost[k/block]=u->misses()-prior;
         if(k>=3*rate){post+=energy-atEntry;++blocks;if(energy>atEntry)++audible;}
         if(k*24>=snaps*rate){
             if(gestures&&snaps%6==0){
@@ -117,6 +122,30 @@ int main(int argc,char** argv){
     if(gestures&&swaps!=48)failed=true;
     const double seconds=duration<double>(steady_clock::now()-start).count();
     if(seconds<double(frames-block)/rate-0.001)failed=true;
+    // Compare actual callback arrivals after playback. Even a long nominal
+    // lead can collapse if the driver delivers adjacent buffers in a burst.
+    // This describes the timing, never excuses a missing interval.
+    unsigned affected=0,tight=0,tightMissed=0,run=0,longest=0;
+    long long minimum=1000000;
+    for(int k=0;k<frames;k+=block){
+        int last=std::min(k+block,frames)-1-delay;
+        if(last<0)continue;
+        const double pos=double(last)*48000./rate;
+        auto n=(long long)pos;
+        auto tick=(n+(pos==n?0:2))/48;
+        auto source=((tick+1)*rate-1)/1000;
+        auto gap=duration_cast<microseconds>(arrivals[k/block]-arrivals[source/block]).count();
+        minimum=std::min<long long>(minimum,gap);
+        if(gap<1000)++tight;
+        if(lost[k/block]){
+            ++affected;if(gap<1000)++tightMissed;
+            run+=lost[k/block];longest=std::max(longest,run);
+        }else run=0;
+    }
+    std::cout<<"Callback timing: minimum lead (us)="<<minimum
+             <<" blocks below 1 ms="<<tight<<" affected blocks="<<affected
+             <<" affected below 1 ms="<<tightMissed
+             <<" most overruns across consecutive affected blocks="<<longest<<std::endl;
     // Switch directly out of a faster-than-real-time bounce. The first
     // returned live block must already be in the latency queue.
     if(argc>3&&std::string(argv[3]).find("test-29-active.json")!=std::string::npos){

@@ -92,6 +92,24 @@ function compare(pass){
  return a
 }
 assert.deepEqual(compare(0),compare(1))
+// Alternate the exact two editor payloads repeatedly. A later patch or
+// reset must invalidate both even when a previous page is opened again.
+{
+ const scene={...startRack(),view:'hardware',volume:.39}
+ const front=set(scene),back=set({...scene,view:'imprint'})
+ const initial=frame()
+ for(let j=0;j<12;j++){
+  const next=j%2?back:front
+  assert.deepEqual(set({...scene,view:next.view}),next)
+  assert.equal(frame().serial,initial.serial)
+  assert.equal(!!frame().meters[0].print,next.view==='imprint')
+ }
+ assert.equal(set({...scene,volume:.75}).volume,.75)
+ assert.deepEqual(set(scene),front)
+ set(patch('rings'));rackReset()
+ assert.deepEqual(set({...scene,view:'imprint'}),back)
+ assert.deepEqual(frame().keys,scene.nodes.map(n=>n.key))
+}
 const edit=set(patch('inflection','rings'))
 edit.view='imprint'
 set(edit);rackReset()

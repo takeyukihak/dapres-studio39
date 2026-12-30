@@ -120,7 +120,12 @@ class Stream {
     Pipe<Request,256> input;
     Pipe<Result,512> output;
     std::mutex mutex;
-    std::deque<std::pair<std::string,bool>> updates;
+    struct Edit {
+        std::string raw;
+        bool recall;
+        unsigned generation;
+    };
+    std::deque<Edit> updates;
     std::string current,display,error,meter;
     std::atomic<bool> exiting{false},fatal{false},change{false},needFrame{false};
     std::atomic<unsigned> desired{1};
@@ -161,18 +166,22 @@ class Stream {
         }
     }
     void accept(){
-        std::deque<std::pair<std::string,bool>> batch;
+        std::deque<Edit> batch;
         {std::lock_guard<std::mutex> lock(mutex);updates.swap(batch);change=false;}
         for(auto& item:batch){
             try {
-                if(item.second){auto wanted=desired.load();vm.reset();active=wanted;selective=false;}
-                auto j=vm.patch(item.first);
-                if(item.second&&item.first.find("\"actions\"")==std::string::npos)
+                // Honor the host reset that preceded this edit. A Strike
+                // queued after prepare must survive, one before it must not.
+                if(item.recall||active!=item.generation){
+                    vm.reset();active=item.generation;selective=false;
+                }
+                auto j=vm.patch(item.raw);
+                if(item.recall&&item.raw.find("\"actions\"")==std::string::npos)
                     vm.prepareVoices([&]{return !input.queued()&&!change&&!exiting&&active==desired.load();});
                 std::lock_guard<std::mutex> lock(mutex);
                 current=j;
                 if(updates.empty() && &item==&batch.back())display=j;
-                if(item.second)++revision;
+                if(item.recall)++revision;
                 error.clear();
             } catch(const std::exception& e){
                 vm.reset();vm.patch(current);
@@ -323,7 +332,7 @@ public:
         std::lock_guard<std::mutex> lock(mutex);
         if(recall)updates.clear();
         if(updates.size()>128)updates.pop_front();
-        updates.emplace_back(raw,recall);display=persistent;change=true;wake.signal();
+        updates.push_back({raw,recall,desired.load()});display=persistent;change=true;wake.signal();
     }
     std::string snapshot(){
         needFrame=true;wake.signal();std::lock_guard<std::mutex> lock(mutex);
@@ -376,11 +385,13 @@ public:
             req.tempo=bpm;req.running=transport;req.offline=offline;req.margin=margin;
             if(offline)req.offlineTicket=pending=++issued;
             for(;;){
-                if(input.push(req)){submitted=req.tick;wake.signal();break;}
-                if(!offline||fatal){++overruns;panic=true;break;}
+                if(input.push(req)){submitted=req.tick;req.count=0;wake.signal();break;}
+                // A full audio queue did not lose any MIDI as long as
+                // the pending messages fit. Carry them forward in order.
+                // Only an actual event overflow needs All Sound Off.
+                if(!offline||fatal){++overruns;break;}
                 std::this_thread::sleep_for(std::chrono::microseconds(90));
             }
-            req.count=0;
         }
         if(hostPos<=delay||fatal){l=r=0;return;}
         double pos=double(hostPos-1-delay)*48000./rate;
