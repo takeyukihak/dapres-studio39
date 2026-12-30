@@ -170,8 +170,72 @@ jobs:
           HOSTED_TEST_MACHINE: ${{ runner.environment }}
         run: python3 Rack/kit/au.py installed
 
+  paired:
+    if: "startsWith(github.event.head_commit.message, 'Timing check · paired')"
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify the unmodified package and matching host from the parent build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -z "$(git diff --name-only HEAD^ HEAD -- . ':!.github/workflows/rack.yml')"
+          parent=$(git rev-parse HEAD^)
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$parent&branch=studio-rack&event=push" --jq '.workflow_runs[] | select(.path == ".github/workflows/rack.yml") | .id')
+          [[ "$run" =~ ^[0-9]+$ ]]
+          echo "Source $parent, package and test run $run"
+          gh run download "$run" --name Studio-Rack-macos-15 --dir out
+          gh run download "$run" --name Rack-Checks-macos-15 --dir checks
+          (cd out && shasum -a 256 -c ./*.sha256 && shasum -a 256 ./*.pkg ./*.zip)
+          mkdir -p Packages
+          ditto -x -k out/*-macOS.zip Packages
+          for unit in "$PWD"/Packages/Studio-Rack/*; do codesign --verify --strict --all-architectures "$unit"; done
+          shasum -a 256 checks/build/DapresProbe checks/test-29-active.json
+          chmod +x checks/build/DapresProbe
+      - name: Compare the same sound on two host clocks with identical deadlines
+        env:
+          RACK_COMPARE_PLAYBACK: '1'
+        run: |
+          set -euo pipefail
+          sw_vers
+          uname -m
+          status=0
+          for unit in "$PWD"/Packages/Studio-Rack/*; do
+            for patch in starter wide; do
+              unset RACK_RECALL_PATCH
+              rates=(44100 48000 96000)
+              if [[ "$patch" == wide ]]; then
+                export RACK_RECALL_PATCH="$PWD/checks/test-29-active.json"
+                rates=(48000 96000)
+              fi
+              for hz in "${rates[@]}"; do
+                clocks=(ordinary absolute)
+                if [[ "$hz" == 96000 ]]; then clocks=(absolute ordinary); fi
+                for clock in "${clocks[@]}"; do
+                  echo "Host clock $clock $patch ${unit##*.} $hz"
+                  unset RACK_HOST_CLOCK
+                  if [[ "$clock" == absolute ]]; then export RACK_HOST_CLOCK=1; fi
+                  checks/build/DapresProbe "$unit" "$hz" || status=1
+                done
+              done
+            done
+          done
+          exit "$status"
+
   playback:
-    if: "startsWith(github.event.head_commit.message, 'Timing check')"
+    if: "startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Timing check · paired')"
     permissions:
       contents: read
       actions: read
