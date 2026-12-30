@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'wasm-unsafe-eval'; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; font-src 'self' file:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>D’APRÈS Studio</title>
+<link rel="stylesheet" href="rack-panels.css">
+<link rel="stylesheet" href="rail-view.css">
+<link rel="stylesheet" href="plaits-travel.css">
+<link rel="stylesheet" href="marbles-touch.css">
+<link rel="stylesheet" href="clouds-rate.css">
+<link rel="stylesheet" href="frame-desk.css">
+<link rel="stylesheet" href="skin.css">
+</head>
+<body>
+<header>
+ <img src="../wordmark.svg" width="128" alt="D’APRÈS"><b class="edition">Studio</b>
+ <div class="views" role="group" aria-label="View"><button id="hardware" aria-pressed="true">Hardware</button><button id="imprint" aria-pressed="false">Imprint</button></div>
+ <span class="sp"></span>
+ <button id="run" aria-pressed="false" title="Audition when the host transport is stopped">Play</button><button id="mute" aria-pressed="false">Mute</button>
+ <button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button>
+ <button id="add" class="yellow">+ Module</button>
+</header>
+<nav class="bus">
+ <label><span id="midiLED"></span>MIDI <select id="midi" aria-label="MIDI destination"><option>Auto</option></select></label>
+ <label>Listen <select id="listen" aria-label="Listen to module"></select></label>
+ <label id="vol">Level <input aria-label="Output level" id="volume" type="range" min="0" max="100" value="40"><meter id="peak" aria-label="Output peak" min="0" max="1" value="0"></meter></label>
+ <span class="sp"></span>
+ <button id="sync" title="Follow the host tempo" aria-pressed="true">Sync</button><button id="cables">Cables</button><button id="arrange" title="Arrange all modules in rows">Arrange</button>
+ <div class="magnify"><button id="minus" aria-label="Zoom out">−</button><button id="scale" title="Fit the entire patch">Fit</button><button id="plus" aria-label="Zoom in">+</button></div>
+</nav>
+<main id="viewport" aria-label="Patch rack">
+ <div id="extent"><div id="desk">
+  <div id="nodes"></div><svg id="wires" aria-hidden="true"></svg>
+ </div></div>
+</main>
+<footer>
+ <div id="edit"></div>
+ <div id="messages"><b id="count"></b><span class="slash">/</span><output id="status" aria-live="polite">Loading patch…</output>
+ <span class="sp"></span><button id="cancel" hidden>Cancel cable</button><button id="help">Help</button></div>
+</footer>
+<div id="warning" role="alert" hidden></div>
+<div id="overlay" hidden>
+ <div id="dialog" role="dialog" aria-modal="true" aria-labelledby="heading">
+  <div class="linehead"><h1 id="heading"></h1><button id="close" aria-label="Close">Close ×</button></div><div id="content"></div>
+ </div>
+</div>
+<script src="rack-app.js"></script>
+</body>
+</html>

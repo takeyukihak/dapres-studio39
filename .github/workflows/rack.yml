@@ -41,3 +41,13 @@ jobs:
           retention-days: 14
           compression-level: 0
           if-no-files-found: error
+      - name: Build the individual instruments and effects
+        run: bash Rack/kit/singles.sh
+      - name: Keep the individual test builds
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Studio-Hardware-macOS
+          path: singles/
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error

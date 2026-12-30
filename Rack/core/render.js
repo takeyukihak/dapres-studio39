@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// One processor and one clock per plug-in instance. No AudioContext or editor
+// is needed. Each call advances the entire graph by one 48 kHz millisecond.
+import {makeRackProcessor} from '../web/studio/rack-machine.js'
+import {modulePath} from '../web/studio/catalog.js'
+import {readRack,startRack} from '../web/studio/rack-state.js'
+import {Imprint} from '../ui/measure.js'
+if(!globalThis.structuredClone) globalThis.structuredClone=x=>JSON.parse(JSON.stringify(x))
+const compiled=new Map(),modules=Object.create(null)
+function prepare(id){
+ if(id==='inflection'){prepare('rings');prepare('tides2');return}
+ const path=modulePath(id)
+ if(!path||modules[id])return
+ const file=path.split('/').pop()
+ if(!compiled.has(file))compiled.set(file,new WebAssembly.Module(globalThis.loadWasm(file)))
+ modules[id]=compiled.get(file)
+}
+const Rack=makeRackProcessor(class {
+ constructor(){
+  this.directMeters=true
+  this.port={postMessage:d=>{
+   if(d.error)throw Error(d.error)
+   if(d.values)this.snapshot=d.values.slice()
+  }}
+ }
+})
+const left=new Float32Array(48),right=new Float32Array(48),output=[[left,right]]
+const sustained=new Set(['plaits','braids','edges','tides','tides2','inflection'])
+const voices=['plaits','rings','braids','elements','edges','inflection','peaks','tides','tides2','ears']
+let rack,patch,signature,serial=0,measure,metrics,target,voice,playing,transport,bpm,tail,peak
+let midiNote=-1,sounding=-1,velocity=1,bend=0,manual=false
+const keys=new Map(),sustain=new Uint8Array(16)
+function clearNotes(){
+ keys.clear();sustain.fill(0);midiNote=sounding=-1;bend=0;velocity=1;manual=false
+ if(!voice)return
+ if(voice.hostMidi){
+  for(let i=0;i<16;i++){
+   voice.midi.event([voice.midi.frame,176+i,64,0])
+   voice.midi.event([voice.midi.frame,176+i,123,0])
+  }
+ }
+ voice.hostMidi=false;voice.manual=false;voice.keyGate=false
+ voice.velocity=1;voice.slackVelocity=1;voice.hostVCA=null
+}
+function choose(p){
+ const {midi,nodes}=p
+ if(midi==='off')return null
+ if(midi!=='auto')return midi
+ return nodes.find(n=>n.p.id==='yarns'&&n.p.yarns?.enabled)?.key||
+   nodes.find(n=>voices.includes(n.p.id))?.key||p.listen
+}
+function rackSet(json){
+ const raw=JSON.parse(json),p={volume:.5,view:'hardware',midi:'auto',running:false,muted:false,sync:true,zoom:1,...readRack(raw)}
+ p.active??=p.listen
+ // Position, zoom, selection and page changes never rewire or retrigger.
+ const sig=JSON.stringify([p.nodes.map(n=>[n.key,n.p,n.rear,n.strumLag]),p.edges,p.listen])
+ if(sig!==signature){
+  for(const n of p.nodes)prepare(n.p.id)
+  rack.port.onmessage({data:{rack:p,modules,serial:++serial}})
+  rack.update();signature=sig;rack.snapshot=null
+ }
+ const k=choose(p),s=rack.graph.nodes.get(k)
+ if(s!==voice){clearNotes();voice=s;target=k;tail=0}
+ if(patch?.running&&!p.running)tail=0
+ if(!patch?.running&&p.running&&manual&&!keys.size)clearNotes()
+ patch=p
+ if(Array.isArray(raw.actions))for(const a of raw.actions){
+  if(!a||!rack.graph.nodes.has(a.strike||a.key))continue
+  if(a.strike===target&&manual&&!keys.size)clearNotes()
+  rack.enqueue(a);tail=Math.max(tail,1600)
+ }
+ return JSON.stringify(patch)
+}
+function rackReset(){
+ const old=patch||startRack()
+ rack=new Rack();measure=new Imprint();metrics=new WeakMap();signature=null
+ voice=null;target=null;playing=false;transport=false;tail=0;peak=0;bpm=0
+ clearNotes()
+ return rackSet(JSON.stringify(old))
+}
+function rackStart(){patch=null;return rackReset()}
+function midi(status,a,b){
+ const kind=status&240,ch=status&15,id=ch*128+a
+ if(!voice)return
+ const multi=voice.id==='yarns'&&voice.p.yarns?.enabled
+ const on=kind===144&&b>0
+ if(multi&&kind>=128&&kind<240){
+  if(on){voice.hostMidi=true;voice.forced=false}
+  voice.midi.event([voice.midi.frame,status,a,b])
+ }
+ if(kind===224){bend=((a+128*b)-8192)/4096;return}
+ if(on){
+  keys.delete(id);keys.set(id,b)
+  manual=true
+ }else if(kind===128||kind===144){
+  if(sustain[ch]&&keys.has(id))keys.set(id,-Math.abs(keys.get(id)))
+  else keys.delete(id)
+ }else if(kind===176&&a===64){
+  sustain[ch]=+(b>=64)
+  if(!sustain[ch])for(const [k,v] of keys)if((k>>7)===ch&&v<0)keys.delete(k)
+ }else if(kind===176&&(a===120||a===123)){
+  sustain[ch]=0
+  for(const k of keys.keys())if((k>>7)===ch)keys.delete(k)
+  if(a===120&&!keys.size){tail=0;rack.gain=0;if(voice.hostVCA)voice.hostVCA.gain=0}
+ }else return
+ const prev=midiNote
+ midiNote=-1
+ for(const [k,v] of keys){midiNote=k&127;velocity=Math.abs(v)/127}
+ if(midiNote<0&&prev>=0&&!(kind===176&&a===120))tail=1200
+ if(midiNote>=0)sounding=midiNote
+ if(!multi&&manual){
+  voice.manual=true
+  voice.keyGate=midiNote>=0
+  if(on||midiNote!==prev&&midiNote>=0)voice.forced=true
+  voice.velocity=velocity;voice.slackVelocity=velocity
+  if(sustained.has(voice.id)){
+   const vca=voice.hostVCA??={gain:0,target:0,samples:new Float32Array(48)}
+   vca.target=voice.keyGate?Math.sqrt(velocity):0
+  }
+ }
+}
+function sample(){
+ for(const s of rack.sources){
+  let d=metrics.get(s)
+  if(!d){d={l:0,r:0,last:0,i:0,n:0};metrics.set(s,d)}
+  let l=0,r=0
+  for(let i=0;i<48;i++){l=Math.max(l,Math.abs(s.left[i]));r=Math.max(r,Math.abs(s.right[i]))}
+  d.l=Math.max(l,d.l*.985);d.r=Math.max(r,d.r*.985)
+  if(s.id==='rings'&&s.p.mode===12){
+   const a=s.ringsOutputs
+   let plate=0,metal=0
+   for(let i=0;i<48;i++){plate=Math.max(plate,Math.abs(a[i]));metal=Math.max(metal,Math.abs(a[i+48]))}
+   const buf=d.history??=new Float32Array(1500)
+   buf[d.i++]=d.plate=plate*.2;buf[d.i++]=d.metal=metal*.2
+   buf[d.i++]=Math.max(0,(s.slackCount||0)-d.last);d.last=s.slackCount||0
+   d.i%=1500;d.n=Math.min(1500,d.n+3)
+  }else if(d.history){d.history=null;d.i=d.n=d.last=0}
+ }
+ measure.sample(rack.graph)
+}
+function rackRender(){
+ const io=globalThis.audioIO
+ const start=!transport&&io[97]>0
+ transport=io[97]>0
+ bpm=patch.sync&&io[96]>0&&Number.isFinite(io[96])?Math.max(1,Math.min(999,io[96])):0
+ if(start&&manual&&!keys.size)clearNotes()
+ const count=Math.min(64,io[98]|0)
+ for(let i=0;i<count;i++){
+  const j=99+3*i
+  midi(io[j]&255,io[j+1]&127,io[j+2]&127)
+ }
+ const run=transport||patch.running||keys.size>0||tail>0
+ if(!run){
+  if(playing){rack.gain=0;peak=0}
+  io.fill(0,0,96);playing=false;return
+ }
+ playing=true
+ for(let i=0;i<rack.sources.length;i++){
+  const s=rack.sources[i],p=patch.nodes[i].p
+  s.p.bpm=bpm||p.bpm
+  s.p.note=s===voice&&sounding>=0&&!s.hostMidi?Math.max(12,Math.min(105,sounding+bend)):p.note
+ }
+ const fade=transport||patch.running||keys.size?1:Math.min(1,tail/100)
+ if(tail>0)--tail
+ rack.volume=patch.muted?0:patch.volume*fade
+ rack.process(null,output)
+ peak*=.985
+ for(let i=0;i<48;i++){
+  io[i*2]=left[i];io[i*2+1]=right[i]
+  peak=Math.max(peak,Math.abs(left[i]),Math.abs(right[i]))
+ }
+ sample()
+}
+// Quantization is restricted to drawing coordinates. Voltages, samples and
+// the stored graph always retain full precision.
+const point=x=>Math.round(x*100000)/100000
+function meter(s,i){
+ const d=metrics.get(s),l=playing&&d?d.l:0,r=playing&&d?d.r:0
+ const m={key:patch.nodes[i].key,id:s.id,l,r,peak:Math.max(l,r),ms:s.ms,
+  phase:s.g?.x??(s.beat%1||0),held:false,info:Array.from(s.info||[])}
+ if(patch.view!=='imprint')return m
+ if(s.id==='rings'&&s.p.mode===12){
+  m.plate=d?.plate||0;m.metal=d?.metal||0;m.contacts=d?.last||0
+  m.slack=[]
+  if(d)for(let j=0;j<d.n;j++)m.slack.push(point(d.history[(d.i-d.n+j+1500)%1500]))
+ }
+ measure.read(m,s)
+ if(m.print)for(const a of [m.print.frame,m.print.ink,m.print.trace])
+  for(let i=0;i<a.length;i++)if(a[i])a[i]=point(a[i])
+ if(!playing&&d)m.held=true
+ return m
+}
+function rackFrame(){
+ const f={keys:patch.nodes.map(n=>n.key),meters:rack.sources.map(meter),serial,target,midiNote,
+  transport,playing,bpm:bpm||patch.nodes[0].p.bpm,peak,delayed:Array.from(rack.graph.delayed)}
+ for(const k of ['values','lamps','voices','edgeCodes','contours','ribbonGates']){
+  const a=k==='values'&&rack.frames%48===0&&rack.snapshot?rack.snapshot:rack[k]
+  if(a)f[k]=Array.from(a)
+ }
+ return JSON.stringify(f)
+}
+Object.assign(globalThis,{rackStart,rackSet,rackReset,rackRender,rackFrame})

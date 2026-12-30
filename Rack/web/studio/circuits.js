@@ -1,0 +1,156 @@
+// The patch bay carries volts. Limiting, DC rejection and level belong to
+// the audition path, after every jack has been written.
+import {mixModels} from './mix-models.js'
+import {utilityModels} from './utility-models.js'
+import {filterModels} from './filter-models.js'
+import {shelvesModel} from './shelves-model.js'
+export const models={...mixModels,...utilityModels,...filterModels,shelves:shelvesModel}
+export const inputs=['Open','Left','Right','+5 V','−5 V','Gate','LFO','Noise','Sine','DC']
+export function wiring(id){
+ const m=models[id]
+ if(!m)return null
+ return {inputs:m.inputs.map(([name,from])=>{
+  if(!inputs.includes(from))throw Error(id+' input '+name+' unsupported: '+from)
+  return inputs.indexOf(from)
+ }),trim:m.inputs.map(()=>1),dc:m.inputs.map(()=>0),
+ patched:m.outputs.map((_,i)=>+(m.patched?.[i]??0)),monitor:m.monitor.slice()}
+}
+export function validWiring(id,w){
+ const m=models[id]
+ if(!m)return true
+ const n=m.inputs.length,len=m.outputs.length
+ const ok=(a,l,x,y,step=false)=>Array.isArray(a)&&a.length===l&&a.every(v=>Number.isFinite(v)&&v>=x&&v<=y&&(!step||Number.isInteger(v)))
+ return w&&ok(w.inputs,n,0,inputs.length-1,true)&&ok(w.trim,n,-2,2)&&ok(w.dc,n,-10,10)&&ok(w.patched,len,0,1,true)&&ok(w.monitor,2,0,len-1,true)
+}
+const tau=2*Math.PI
+// Keep the source lane on the render clock. A generic stereo source
+// supplies its left audition signal. Logic highs are nominal +5 V.
+export function sourceVolts(driver,channel,i){
+ const m=driver.mem,z=driver.outPtr
+ switch(driver.id){
+  case 'yarns':return driver.p?.yarns?.enabled?driver.midi.read(channel,i):driver.left[i]*5
+  case 'marbles':return channel>=4?(driver.gateBits[i]&(1<<(channel-4))?5:0):driver.trace[i*5+1+(channel&3)]
+  case 'grids':return 5*m[z+96*(channel%3)+(channel>=3?48:0)+i]
+  case 'branches':return 5*m[z+96*channel+i]
+  case 'peaks':return driver.peaksTrace?driver.peaksTrace[16*i+8*channel+5]:5*m[z+192+channel*96+i]
+  case 'frames':return channel===4?(driver.framesTrace?driver.framesTrace[24*i+12]:5*driver.dsp.framePulse()):driver.frameOutputs?driver.frameOutputs[(channel===5?4:channel)*48+i]:channel===5?0:5*m[z+96*channel+i]
+  case 'tides':return driver.tidesOutputs[channel*48+i]
+  case 'plaits':return channel===1||channel===2?m[z+96*(channel-1)+i]*5:driver.left[i]*5
+  case 'tides2':return driver.slopeOutputs[channel*48+i]
+  case 'stages':return channel?driver.stageOutputs[(channel-1)*48+i]:driver.stageMonitor[i]
+  case 'rings':return channel?driver.ringsOutputs[(channel-1)*48+i]:driver.left[i]*5
+  case 'edges':return channel===5?1.25*(m[z+i]+m[z+96+i]+m[z+192+i]+m[z+288+i]):channel?5*m[z+96*(channel-1)+i]:driver.left[i]*5
+  case 'streams':return channel?5*m[z+96*(channel-1)+i]:driver.left[i]*5
+  case 'braids':return channel?driver.braid.outputs[i]:driver.left[i]*5
+  case 'beads':return channel?driver.beadsOutputs[(channel-1)*48+i]:driver.left[i]*5
+  case 'elements':return 5*(channel===1?driver.element.left[i]:channel===2?driver.element.right[i]:driver.left[i])
+  case 'warps':return channel?driver.warp.outputs[(channel-1)*48+i]:driver.left[i]*5
+  case 'clouds':return 5*(channel===1?driver.cloud.left[i]:channel===2?driver.cloud.right[i]:driver.left[i])
+  case 'inflection':return driver.cvOut[channel*48+i]
+  case 'volts':return 5
+  default:return driver.left[i]*5
+ }
+}
+export class Circuit{
+ constructor(id,info){
+  const model=this.model=models[id],n=model.inputs.length,m=model.outputs.length
+  this.engine=model.create()
+  this.io={input:new Float64Array(n),connected:new Uint8Array(n),patched:new Uint8Array(m),out:new Float64Array(m),info,ms:0,hit:false,gate:false,extension:0}
+  this.defaults=wiring(id)
+  this.raw=Array.from({length:m},()=>new Float64Array(48))
+  // A worklet may publish a packet before the end of this 48-sample
+  // block. Preserve the values the circuit actually used at each offset.
+  // Standalone packets inspect intermediate samples. Rack meters read
+  // the raw channels and final io.info without consulting these histories.
+  this.recordHistory=true
+  this.infoHistory=Array.from({length:48},()=>new Float32Array(4))
+  this.inputHistory=Array.from({length:48},()=>new Float32Array(n))
+  this.eqHistory=id==='shelves'?Array.from({length:48},()=>new Float64Array(10)):null
+  this.jack=new Float64Array(48*n);this.occupied=new Uint8Array(n)
+  this.taps=new Uint8Array(m)
+  this.active=new Uint8Array(n);this.count=0
+  this.volts=new Float64Array(inputs.length)
+  this.volts[3]=5;this.volts[4]=-5
+  this.useLfo=true;this.useSine=true
+  this.controlStart=model.controlStart??n
+  this.constantControls=false
+  this.random=73331;this.phase=0;this.slow=0
+ }
+ link(index,driver,channel,depth){
+  if(!Number.isInteger(index)||index<0||index>=this.occupied.length)return 0
+  if(driver.circuit&&!driver.circuit.raw[channel])return 0
+  if(channel>=({grids:6,branches:4,peaks:2,frames:6,tides:4,plaits:3,tides2:4,stages:7,warps:3,clouds:3,rings:3,edges:6,streams:3,braids:2,beads:3,elements:3,marbles:7}[driver.id]??Infinity))return 0
+  this.occupied[index]=1
+  const raw=driver.circuit?.raw[channel]
+  const off=48*index
+  for(let i=0;i<48;i++){
+   const value=raw?raw[i]:sourceVolts(driver,channel,i)
+   this.jack[off+i]+=depth*value
+  }
+  return this.jack[off+47]
+ }
+ begin(p,f,ms,gate,hit,blockLocked=false){
+  const w=this.w=p.wires||this.defaults,io=this.io
+  // Advance phases on every sample. In the rack compute disconnected
+  // virtual sources only for the last sample, preserving final readback.
+  this.useLfo=this.recordHistory||w.inputs.includes(6)
+  this.useSine=this.recordHistory||w.inputs.includes(8)
+  this.inc=f/48000;this.lfoInc=p.bpm/2880000
+  io.gate=!!gate;io.extension=p.original?0:p.v[4];this.time=ms;this.hit=hit
+  // Only Instrument promises that panel controls stay fixed for the
+  // entire block. A live cable always forces the full-rate path, even
+  // with a zero trim. Input normals, DC and gate stay fixed within it.
+  this.constantControls=blockLocked&&this.controlStart<io.connected.length
+  this.count=0
+  for(let k=0;k<io.connected.length;k++){
+   const connected=w.inputs[k]!==0||!!this.occupied[k]
+   io.connected[k]=+connected
+   if(this.constantControls&&k>=this.controlStart&&connected){
+    const src=w.inputs[k]
+    if(this.occupied[k]||src<3||src>5&&src!==9)this.constantControls=false
+   }
+   // A disconnected jack is zero for the entire block, including trim sign.
+   if(connected)this.active[this.count++]=k
+   else io.input[k]=0*w.trim[k]
+  }
+  for(let k=0;k<io.patched.length;k++)io.patched[k]=w.patched[k]||this.taps[k]
+ }
+ tick(p,i,l,r){
+  const {io,w,volts:v}=this
+  io.ms=this.time+i/48;io.hit=this.hit&&!i
+  this.random=(Math.imul(1664525,this.random)+1013904223)>>>0
+  v[1]=l*5;v[2]=r*5;v[5]=io.gate?5:0;if(this.useLfo||i===47)v[6]=5*Math.sin(tau*this.slow)
+  v[7]=5*(this.random/2147483648-1);if(this.useSine||i===47)v[8]=5*Math.sin(tau*this.phase)
+  this.slow+=this.lfoInc;this.phase+=this.inc
+  if(this.slow>=1||this.slow<0)this.slow%=1
+  if(this.phase>=1||this.phase<0)this.phase%=1
+  for(let a=0;a<this.count;a++){
+   const k=this.active[a],source=w.inputs[k]
+   const raw=this.occupied[k]?this.jack[k*48+i]:source===9?w.dc[k]:v[source]
+   io.input[k]=Math.min(12,Math.max(-12,raw*w.trim[k]))
+  }
+  io.hold=this.constantControls&&i>0
+  this.engine.tick(p,io)
+  if(this.recordHistory){
+   this.infoHistory[i].set(io.info)
+   this.inputHistory[i].set(io.input)
+   if(this.eqHistory){
+    const eq=this.eqHistory[i]
+    eq.set(this.engine.freq)
+    eq.set(this.engine.db,4)
+    eq.set(this.engine.q,8)
+   }
+  }
+  for(let k=0;k<io.out.length;k++){
+   const y=io.out[k]
+   if(!Number.isFinite(y))throw new Error(p.id+' nonfinite jack '+k)
+   this.raw[k][i]=y
+  }
+  this.l=io.out[w.monitor[0]]*.2;this.r=io.out[w.monitor[1]]*.2
+ }
+ clear(){
+  for(let k=0;k<this.occupied.length;k++)if(this.occupied[k]){
+   this.occupied[k]=0;this.jack.fill(0,k*48,(k+1)*48)
+  }
+ }
+}

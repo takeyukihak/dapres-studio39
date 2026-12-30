@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#pragma once
+#include "Machine.h"
+#include <atomic>
+#include <thread>
+#include <mutex>
+#include <deque>
+#include <chrono>
+#include <condition_variable>
+namespace rack {
+// The audio callback never calls the VM. One worker owns the entire graph,
+// even while no editor is alive. A host bounce waits for exact sample order.
+template<class T, unsigned capacity> class Pipe {
+    std::array<T,capacity> data{};
+    alignas(64) std::atomic<unsigned> rd{0},wr{0};
+public:
+    bool push(const T& t){
+        auto w=wr.load(std::memory_order_relaxed);
+        if(w-rd.load(std::memory_order_acquire)>=capacity)return false;
+        data[w%capacity]=t;wr.store(w+1,std::memory_order_release);return true;
+    }
+    bool pop(T& out){
+        auto r=rd.load(std::memory_order_relaxed);
+        if(r==wr.load(std::memory_order_acquire))return false;
+        out=data[r%capacity];rd.store(r+1,std::memory_order_release);return true;
+    }
+};
+struct Event {
+    unsigned char status,a,b;
+};
+struct Request {
+    unsigned generation=0,count=0;
+    long long tick=0;
+    bool running=false;
+    float tempo=0;
+    std::array<Event,Machine::maxMessages> events{};
+};
+struct Result {
+    unsigned generation=0;
+    long long tick=-1;
+    float samples[96]{};
+};
+class Stream {
+    Machine vm;
+    Pipe<Request,256> input;
+    Pipe<Result,512> output;
+    std::mutex mutex;
+    std::deque<std::pair<std::string,bool>> updates;
+    std::string current,display,error,meter;
+    std::atomic<bool> exiting{false},fatal{false},change{false},needFrame{false};
+    std::atomic<unsigned> overruns{0},revision{0};
+    std::thread worker;
+    std::condition_variable ready;
+    bool started=false;
+    Request req{};
+    long long hostPos=0,inputTick=0,lastRead=-1;
+    int delay=0;
+    double rate=48000;
+    unsigned epoch=1;
+    Result next{},window[3]{};
+    bool panic=false;
+    void startup(){
+        try {
+            auto init=vm.open();
+            // Exercise cold code paths away from the DAW callback.
+            vm.io[97]=1;
+            for(int k=0;k<120;k++)vm.render();
+            vm.io[97]=0;vm.reset();
+            {std::lock_guard<std::mutex> lock(mutex);current=display=init;started=true;}
+            ready.notify_all(); work();
+        }catch(const std::exception& e){
+            {std::lock_guard<std::mutex> lock(mutex);error=e.what();started=true;fatal=true;}
+            ready.notify_all();
+        }
+    }
+    void accept(){
+        std::deque<std::pair<std::string,bool>> batch;
+        {std::lock_guard<std::mutex> lock(mutex);updates.swap(batch);change=false;}
+        for(auto& item:batch){
+            try {
+                if(item.second)vm.reset();
+                auto j=vm.patch(item.first);
+                std::lock_guard<std::mutex> lock(mutex);
+                current=j;
+                if(updates.empty())display=j;
+                if(item.second)++revision;
+                error.clear();
+            } catch(const std::exception& e){
+                vm.reset();vm.patch(current);
+                std::lock_guard<std::mutex> lock(mutex);
+                error=e.what();display=current;++revision;
+            }
+        }
+    }
+    void work(){
+        unsigned active=0;
+        while(!exiting){
+            if(change.load())accept();
+            Request q;
+            bool live=input.pop(q);
+            if(live){
+                Result b;b.generation=q.generation;b.tick=q.tick;
+                try{
+                    if(active!=q.generation){vm.reset();active=q.generation;}
+                    vm.io[96]=q.tempo;vm.io[97]=q.running?1.0f:0.0f;vm.io[98]=float(q.count);
+                    for(unsigned k=0;k<q.count;k++){
+                        vm.io[99+3*k]=q.events[k].status;
+                        vm.io[100+3*k]=q.events[k].a;vm.io[101+3*k]=q.events[k].b;
+                    }
+                    vm.render();
+                    for(int k=0;k<96;k++)b.samples[k]=std::isfinite(vm.io[k])?std::clamp(vm.io[k],-1.0f,1.0f):0.f;
+                }catch(const std::exception& e){
+                    std::lock_guard<std::mutex> lock(mutex);error=e.what();
+                }
+                if(!output.push(b))++overruns;
+            }
+            if(needFrame.exchange(false)){
+                try {
+                    auto m=vm.frame();std::lock_guard<std::mutex> lock(mutex);meter=std::move(m);
+                }catch(const std::exception& e){std::lock_guard<std::mutex> lock(mutex);error=e.what();}
+            }
+            if(!live)std::this_thread::sleep_for(std::chrono::microseconds(250));
+        }
+    }
+    void readUntil(long long t,bool bounce){
+        while(lastRead<t){
+            long long want=++lastRead;
+            auto& frame=window[want%3];
+            frame=Result{};
+            while(!fatal){
+                if(next.tick>=0&&next.generation==epoch&&next.tick>=want){
+                    if(next.tick==want){frame=next;next.tick=-1;}
+                    break;
+                }
+                if(!output.pop(next)){
+                    if(!bounce||exiting)break;
+                    std::this_thread::sleep_for(std::chrono::microseconds(90));
+                }
+            }
+            if(frame.tick!=want)++overruns;
+        }
+    }
+    float at(long long n,int c)const{
+        if(n<0)return 0.f;
+        auto& b=window[(n/48)%3];
+        return b.tick==n/48?b.samples[2*(n%48)+c]:0.f;
+    }
+public:
+    explicit Stream(std::string path):vm(std::move(path)) {
+        worker=std::thread([this]{startup();});
+        std::unique_lock<std::mutex> lock(mutex);
+        ready.wait(lock,[this]{return started;});
+    }
+    ~Stream(){exiting=true;if(worker.joinable())worker.join();}
+    unsigned version()const{return revision.load();}
+    std::string patch(){
+        std::lock_guard<std::mutex> lock(mutex);return display;
+    }
+    void apply(const std::string& raw,const std::string& persistent,bool recall){
+        std::lock_guard<std::mutex> lock(mutex);
+        if(recall)updates.clear();
+        if(updates.size()>128)updates.pop_front();
+        updates.emplace_back(raw,recall);display=persistent;change=true;
+    }
+    std::string snapshot(){
+        needFrame=true;std::lock_guard<std::mutex> lock(mutex);
+        std::string f;f.swap(meter);return f;
+    }
+    std::string status(){
+        std::lock_guard<std::mutex> lock(mutex);
+        if(!error.empty())return error;
+        if(overruns.exchange(0))return "Audio overrun. Reduce the patch or increase the host buffer.";
+        return {};
+    }
+    int prepare(double sampleRate,int maxBlock){
+        rate=std::clamp(sampleRate,8000.,384000.);
+        delay=int(std::ceil(rate*.016))+std::clamp(maxBlock,1,int(rate*.112));
+        reset();return delay;
+    }
+    void reset(){
+        ++epoch;inputTick=hostPos=0;lastRead=-1;next=Result{};req=Request{};panic=false;
+        Result discard;while(output.pop(discard)){}
+    }
+    void event(unsigned char s,unsigned char a,unsigned char b){
+        if(s<128||s>=240)return;
+        if(req.count<req.events.size())req.events[req.count++]={s,a,b};
+        else panic=true;
+    }
+    void sample(float& l,float& r,float bpm,bool transport,bool offline){
+        ++hostPos;
+        if(hostPos*1000.>=double(inputTick+1)*rate){
+            if(panic){req.count=0;for(int c=0;c<16;c++)event((unsigned char)(176+c),120,0);panic=false;}
+            req.generation=epoch;req.tick=inputTick++;
+            req.tempo=bpm;req.running=transport;
+            while(!input.push(req)){
+                if(!offline||fatal){++overruns;panic=true;break;}
+                std::this_thread::sleep_for(std::chrono::microseconds(90));
+            }
+            req.count=0;
+        }
+        if(hostPos<=delay||fatal){l=r=0;return;}
+        double pos=double(hostPos-1-delay)*48000./rate;
+        auto n=(long long)pos;auto x=float(pos-double(n));
+        readUntil((n+2)/48,offline);
+        auto cubic=[&](int c){
+            auto a=at(n-1,c),b=at(n,c),d=at(n+1,c),e=at(n+2,c);
+            return b+0.5f*x*((d-a)+x*((2*a-5*b+4*d-e)+x*(3*(b-d)+e-a)));
+        };
+        l=cubic(0);r=cubic(1);
+    }
+};
+}

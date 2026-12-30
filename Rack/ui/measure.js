@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Read completed, unmodified 48-frame blocks. The drawing history belongs
+// to the instrument, so unplugging a cable or hiding a window cannot reset it.
+import {numbers} from './ids.js'
+import {voiceMeter} from './plates/voices.js'
+import {rhythmMeter} from './plates/rhythm.js'
+import {circuitMeter} from './plates/circuit.js'
+
+const clamp=x=>Math.max(0,Math.min(1,x))
+const finite=x=>Number.isFinite(x)?x:0
+const zero=new Float32Array(4)
+
+// Same pair of complex poles as Studio 39's native Imprint meter.
+// Filter odd and even channels independently before combining their power.
+class Harmonics {
+ constructor(){
+  this.poles=new Float64Array(16*11)
+  this.live=new Float32Array(16)
+  this.top=new Float32Array(16)
+  this.prior=new Float32Array(16)
+  this.note=NaN
+  this.count=0
+ }
+ read(s,l,r,note){
+  const bank=this.poles
+  if(s.info?.[2]>0||s.age===1){
+   this.prior.set(this.top)
+   this.top.fill(0);this.live.fill(0)
+   bank.fill(0);this.note=NaN
+  }
+  if(this.note!==note){
+   this.note=note
+   const f=440*2**((note-69)/12)
+   const width=Math.min(65,Math.max(2,.15*f)),unit=Math.PI/24000
+   let count=0
+   while(count<16&&(count+1)*f<24000){
+    const hz=(count+1)*f,k=count*11
+    const q=Math.exp(-unit*Math.min(width,24000-hz))
+    bank[k]=q*Math.cos(unit*hz);bank[k+1]=q*Math.sin(unit*hz);bank[k+2]=1-q
+    count++
+   }
+   bank.fill(0,count*11)
+   this.live.fill(0,count)
+   this.count=count
+  }
+  for(let k=0;k<this.count;k++){
+   const o=k*11,x=bank[o],y=bank[o+1],g=bank[o+2]
+   let energy=0
+   for(let side=0;side<2;side++){
+    const ch=side?r:l,j=o+3+side*4
+    let a=bank[j],b=bank[j+1],c=bank[j+2],d=bank[j+3]
+    for(let i=0;i<48;i++){
+     const a0=a,c0=c
+     a=x*a0-y*b+g*ch[i];b=y*a0+x*b
+     c=x*c0-y*d+g*a;d=y*c0+x*d+g*b
+    }
+    bank[j]=a;bank[j+1]=b;bank[j+2]=c;bank[j+3]=d
+    energy+=c*c+d*d
+   }
+   this.live[k]=Math.sqrt(2*energy)
+   this.top[k]=Math.max(this.live[k],this.top[k])
+  }
+ }
+ expose(state){
+  const f=state.frame,ink=state.ink
+  let scale=1e-5,prior=false
+  for(let i=0;i<16;i++)scale=Math.max(scale,this.live[i],this.prior[i])
+  for(let i=0;i<16;i++){
+   f[i]=this.prior[i]/scale;prior=prior||f[i]>0
+   ink[2*i]=this.live[i]/scale
+  }
+  const order=Array.from({length:16},(_,i)=>i).sort((a,b)=>ink[b*2]-ink[a*2])
+  for(let i=0;i<3;i++){f[32+i]=order[i];f[35+i]=ink[2*order[i]]}
+  f[38]=+prior;f[39]=1
+ }
+}
+
+class Record {
+ constructor(n,mode){
+  this.n=n;this.mode=mode
+  this.state={frame:new Float32Array(256),ink:new Float32Array(32),trace:new Float32Array(32),time:0,index:0,value:0,rhythmAlt:false}
+  this.m={time:0,mode,hit:0,note:52,bpm:112,info:new Float32Array(4),voltages:zero,p:zero,l:0,r:0,il:0,ir:0,a:0,b:0,pl:0,pr:0,peak:0,z:0,corr:0,rough:0}
+  this.follow=0;this.hold=0;this.quiet=0;this.running=false;this.last=0
+  this.held=null
+  if(n===17)this.spectrum=new Harmonics()
+  else this.observe=(n<8?voiceMeter:n<19?rhythmMeter:circuitMeter)(n,this.state)
+ }
+ sample(s){
+  const n=this.n,m=this.m,l=s.left,r=s.right
+  let pl=0,pr=0,aa=0,bb=0,ab=0,dd=0,z=0,last=this.last
+  for(let i=0;i<48;i++){
+   const a=l[i],b=r[i],dif=a-last
+   aa+=a*a;bb+=b*b;ab+=a*b;dd+=dif*dif
+   pl=Math.max(pl,Math.abs(a));pr=Math.max(pr,Math.abs(b))
+   if(last<=0&&a>0)z++
+   last=a
+  }
+  this.last=last
+  const peak=Math.max(pl,pr)
+  m.time++
+  if(peak>1e-6){this.running=true;this.quiet=0;this.held=null}
+  else this.quiet++
+  if(!this.running||this.quiet>2100)return
+  if(this.quiet===80)this.held=this.snapshot()
+  if(this.hold)this.hold--
+  m.hit=+(s.age===1||(!this.hold&&peak>1e-5&&peak>this.follow*1.85))
+  if(m.hit)this.hold=24
+  this.follow=Math.max(peak,this.follow*.96)
+  m.p=s.p.v;m.note=Number.isFinite(s.lastNote)?s.lastNote:s.p.note
+  m.bpm=s.p.bpm;m.l=l[47];m.r=r[47];m.a=Math.sqrt(aa/48);m.b=Math.sqrt(bb/48)
+  m.pl=pl;m.pr=pr;m.peak=peak
+  m.z=z;m.rough=Math.sqrt(dd/48)
+  const power=Math.sqrt(aa*bb)
+  m.corr=power>1e-22?Math.max(-1,Math.min(1,ab/power)):0
+  const io=s.circuit?.io?.input
+  if(io){
+   const a=n===26?1:0,b=n===23?1:2
+   m.il=finite(io[a])*.2;m.ir=finite(io[b])*.2
+  }
+  if(s.info)for(let j=0;j<4;j++)m.info[j]=finite(s.info[j])
+  if(n===8&&s.gridState){
+   m.info[0]=0;m.info[1]=-1;m.info[2]=0;m.info[3]=-1
+   for(let i=0;i<48;i++)if(s.gridState[i+48]&8){
+    m.info[0]=s.gridState[i];m.info[3]=s.gridState[i+96]&31
+   }
+  }
+  if(n===18)m.voltages=s.voltages||zero
+  const state=this.state,ix=Math.floor((m.time-1)/62.5)%32
+  if(state.index!==ix)state.trace[ix]=0
+  state.trace[ix]=Math.max(state.trace[ix],clamp(peak))
+  state.index=ix;state.time=m.time
+  if(n===17)this.spectrum.read(s,l,r,m.note)
+  else this.observe(m)
+ }
+ snapshot(){
+  const s=this.state
+  if(this.n===17)this.spectrum.expose(s)
+  return {time:s.time,index:s.index,value:s.value,rhythmAlt:s.rhythmAlt,frame:Array.from(s.frame),ink:Array.from(s.ink),trace:Array.from(s.trace)}
+ }
+}
+export class Imprint{
+ constructor(){this.records=new WeakMap()}
+ sample(rack){
+  for(const s of rack.nodes.values()){
+   const n=numbers[s.id],mode=s.p.mode
+   if(!n||n===29||n===17&&mode===12){this.records.delete(s);continue}
+   let d=this.records.get(s)
+   if(!d||d.mode!==mode){d=new Record(n,mode);this.records.set(s,d)}
+   d.sample(s)
+  }
+ }
+ read(m,s){
+  const d=this.records.get(s)
+  if(d?.running){
+   m.print=d.held||d.snapshot()
+   m.held=!!d.held
+  }
+ }
+}

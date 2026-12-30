@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; font-src 'self' file:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>D’APRÈS Studio</title>
+<link rel="stylesheet" href="rack-panels.css">
+<link rel="stylesheet" href="single.css">
+</head>
+<body>
+<header>
+  <span id="number"></span><h1 id="name"></h1><span id="subtitle"></span>
+  <span id="activity" role="meter" aria-label="Activity" aria-valuemin="0" aria-valuemax="1"><i></i></span>
+  <div id="bypass"></div>
+</header>
+<main>
+ <section class="instrument">
+  <div id="surface" class="rack-panels"></div>
+  <output id="readout"></output>
+ </section>
+ <section class="program">
+  <div id="bank"></div>
+  <div id="controls"></div>
+  <div id="level"></div>
+ </section>
+</main>
+<footer><span id="face"></span><span id="hint"></span></footer>
+<script src="single.js"></script>
+</body>
+</html>
