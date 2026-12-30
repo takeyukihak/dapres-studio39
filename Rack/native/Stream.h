@@ -57,7 +57,7 @@ struct Event {
 struct Request {
     unsigned generation=0,count=0,margin=10;
     long long tick=0;
-    unsigned long long offlineTicket=0;
+    unsigned long long offlineTicket=0,recall=0;
     bool running=false,offline=false;
     float tempo=0;
     std::array<Event,Machine::maxMessages> events{};
@@ -189,7 +189,8 @@ class Stream {
         unsigned long long ticket;
         Clock::time_point deadline;
     };
-    unsigned long long requestedRecall=0,finishedRecall=0;
+    std::atomic<unsigned long long> requestedRecall{0};
+    unsigned long long finishedRecall=0;
     std::deque<Edit> updates;
     std::string pendingKey;
     bool editsFull=false;
@@ -319,14 +320,24 @@ class Stream {
             }
             if(live){
                 if(q.generation!=desired.load())continue;
-                if(deferred.generation!=q.generation){deferred={};deferred.generation=q.generation;recovery={};}
+                // The recall boundary can land inside a partially filled MIDI
+                // step, or after expired notes were folded forward. Keep old
+                // messages on the old graph even without a transport reset.
+                if(deferred.generation!=q.generation||deferred.recall!=finishedRecall){
+                    deferred={};deferred.generation=q.generation;
+                    deferred.recall=finishedRecall;recovery={};
+                }
+                if(q.recall!=finishedRecall)q.count=0;
                 // Under load keep the full signal path to Listen. If the host has
                 // already missed a deadline, discard only expired requests.
                 // Never skip the remaining, still playable part of the queue.
                 // Fold note events forward in order, including pedal and note-off.
                 auto depth=input.queued();
-                if(!q.offline&&depth>q.margin)selective=true;
                 const auto frontier=expired.load();
+                // A burst can still fit entirely inside the live processing lead.
+                // Keep the clock of an unmonitored voice running until the host
+                // has actually missed audio. A later Listen edit may need it.
+                if(!q.offline&&q.tick<=frontier&&depth>q.margin)selective=true;
                 if(recovery.skip(q.tick,frontier,depth,q.offline)){
                     selective=true;
                     for(unsigned i=0;i<q.count;++i){
@@ -382,7 +393,9 @@ class Stream {
                         while(count<Ensemble::span&&input.peek(more)&&(count<beforeEdit||!change.load())&&
                               !more.offline&&more.generation==q.generation&&more.tick==q.tick+count&&
                               (q.tick>frontier||more.tick<=frontier)){
-                            input.pop(more);pack(more,data[count++]);
+                            input.pop(more);
+                            if(more.recall!=finishedRecall)more.count=0;
+                            pack(more,data[count++]);
                         }
                         Ensemble::Receiver sink{&publish,[](void* p,const Ensemble::Block& b) noexcept {
                             (*static_cast<decltype(publish)*>(p))(b);
@@ -552,6 +565,8 @@ public:
     }
     void event(unsigned char s,unsigned char a,unsigned char b){
         if(s<128||s>=240)return;
+        const auto recall=requestedRecall.load(std::memory_order_acquire);
+        if(req.recall!=recall){req.recall=recall;req.count=0;panic=false;}
         if(req.count<req.events.size())req.events[req.count++]={s,a,b};
         else panic=true;
     }
@@ -566,7 +581,11 @@ public:
     void sample(float& l,float& r,float bpm,bool transport,bool offline){
         ++hostPos;
         if(hostPos*1000.>=double(inputTick+1)*rate){
-            if(panic){req.count=0;for(int c=0;c<16;c++)event((unsigned char)(176+c),120,0);panic=false;}
+            if(panic){
+                req.count=0;
+                for(int c=0;c<16;c++)req.events[req.count++]={(unsigned char)(176+c),120,0};
+                panic=false;
+            }
             req.generation=epoch;req.tick=inputTick++;
             req.tempo=bpm;req.running=transport;req.offline=offline;req.margin=margin;
             if(offline)req.offlineTicket=pending=++issued;

@@ -406,8 +406,114 @@ static int playbackSetup(const char* path){
     std::cout<<"Main-thread setup after playback: two restarts, 14400 stereo frames matched"<<std::endl;
     return 0;
 }
+// A new preset starts without note history. Exercise a partial host step,
+// a note folded forward during overflow, and an unsent emergency release.
+static int midiRecall(const char* path){
+    auto s=std::make_unique<rack::Stream>(path);
+    const auto on=s->patch();
+    auto off=on;
+    const auto midi=off.find("\"midi\":\"auto\"");
+    if(midi==std::string::npos)return 70;
+    off.replace(midi,13,"\"midi\":\"off\"");
+    std::vector<float> reference;
+    for(int pass=0;pass<8;++pass){
+        const bool overflow=pass>=3&&pass<6;
+        const bool release=pass>=6;
+        const bool fresh=pass==2||pass==5;
+        const int delay=s->prepare(48000,192,true);
+        s->apply(off,off,true,{},true);
+        if(!s->status().empty())return 71;
+        if(overflow){
+            hold=true;s->snapshot();
+            for(int k=0;!waiting&&k<4000;++k)std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            if(!waiting){hold=false;return 72;}
+        }
+        const int end=overflow?delay+(int(rack::Requests::capacity)+44)*48:127;
+        for(int i=0;i<end;++i){
+            if(pass==3&&i==240)s->event(144,52,115);
+            if(i==end-2){
+                if(pass==1||pass==4)s->event(144,52,115);
+                if(pass==7)s->event(176,64,127);
+                if(fresh)for(int j=0;j<65;++j)s->event(144,j,115);
+            }
+            float l,r;s->sample(l,r,110,false,!overflow);
+        }
+        if(!overflow)s->finishOfflineBlock();
+        const auto prior=s->version();
+        if(bool(s->misses())!=overflow){hold=false;return 73;}
+        s->status();
+        s->apply(on,on,true);
+        hold=false;
+        for(int k=0;s->version()==prior&&k<4000;++k)std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        if(s->version()==prior)return 74;
+        double energy=0;
+        for(int i=0;i<delay+(release?67200:4800);++i){
+            if(i==0&&(fresh||release))s->event(144,52,115);
+            if(i==2400&&release)s->event(128,52,0);
+            float l,r;s->sample(l,r,110,false,true);
+            if(i>=delay)energy+=l*l+r*r;
+            // A pedal engaged in the old patch cannot hold a new note.
+            if(pass==6){reference.push_back(l);reference.push_back(r);}
+            if(pass==7&&(l!=reference[2*i]||r!=reference[2*i+1]))return 84;
+            if(release&&i>=delay+64800&&(l||r))return 85;
+        }
+        s->finishOfflineBlock();
+        // Saturation leaves exactly one latency line of unsent live requests.
+        if(s->misses()!=(overflow?unsigned(delay/48):0u))return 83;
+        if(overflow)s->status();
+        if(((fresh||release)?!(energy>.0001):energy!=0)||!s->status().empty())return 75+pass;
+    }
+    std::cout<<"MIDI recall: partial steps, overflow and pedal history isolated, new attacks preserved"<<std::endl;
+    return 0;
+}
+// A 12 ms burst fits inside the processing lead. Unplug the starter rack
+// so Listen must reveal the resonator excited at the start of playback.
+static int briefBacklog(const char* path){
+    using namespace std::chrono_literals;
+    auto s=std::make_unique<rack::Stream>(path);
+    auto first=s->patch();
+    const auto edges=first.find("\"edges\":[");
+    if(edges==std::string::npos)return 90;
+    const auto end=first.find(']',edges);
+    if(end==std::string::npos)return 90;
+    first.erase(edges+9,end-edges-9);
+    auto second=first;
+    const auto at=second.find("\"listen\":\"n3\"");
+    if(at==std::string::npos)return 90;
+    second[at+11]='2';
+    constexpr int ticks=12;
+    std::vector<float> ref;
+    for(int pass=0;pass<2;++pass){
+        const int delay=s->prepare(48000,192,true);
+        hold=true;s->snapshot();
+        for(int j=0;!waiting&&j<4000;++j)std::this_thread::sleep_for(1ms);
+        if(!waiting){hold=false;return 91;}
+        s->apply(first,first,true);
+        float l,r;
+        for(int k=0;k<ticks*48;++k)s->sample(l,r,110,true,!pass);
+        s->apply(second,second,false);
+        // Drain exactly the live prefix before queuing any bounce requests.
+        untilPause=ticks;hold=false;
+        for(int j=0;(untilPause||!waiting)&&j<4000;++j)std::this_thread::sleep_for(1ms);
+        if(untilPause||!waiting){untilPause=0;hold=false;return 92;}
+        hold=false;
+        double energy=0;
+        for(int k=0;k<delay+2400;++k){
+            s->sample(l,r,110,true,true);
+            if(!pass){ref.push_back(l);ref.push_back(r);}
+            else if(l!=ref[2*k]||r!=ref[2*k+1])return 93;
+            if(k>=delay)energy+=l*l+r*r;
+        }
+        s->finishOfflineBlock();
+        if(!(energy>.001)||s->misses()||!s->status().empty())return 94;
+    }
+    std::cout<<"Listen after a 12 ms backlog: 2400 stereo frames matched after the switch"<<std::endl;
+    return 0;
+}
 int main(int argc,char** argv){
  if(argc<2)return 2;
+ if(int e=briefBacklog(argv[1]))return e;
+ if(int e=midiRecall(argv[1]))return e;
  if(int e=playbackSetup(argv[1]))return e;
  if(int e=discardedEdits(argv[1]))return e;
  if(int e=largeBlock(argv[1]))return e;
