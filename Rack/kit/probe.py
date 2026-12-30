@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Add the rack case to the generated JUCE headless host after prepare.py."""
 from pathlib import Path
+import json
+import subprocess
 
 path = Path("Derived/Native/mac/PluginProbe.cpp")
 source = path.read_text()
@@ -14,7 +16,7 @@ if source.count(anchor) != 1 or source.count(layout) != 1:
 extra = r'''// Studio Rack stores a patch rather than an Output parameter. Edit only
 // the JSON in a host-owned copy, keeping any trailing private state intact.
 MemoryBlock rackState (const MemoryBlock& saved, bool vst, bool change, bool edited,
-                       const String& scene = {})
+                       const String& scene = {}, const String& gate = {})
 {
     auto inspect = [=] (const void* bytes, size_t count)
     {
@@ -24,7 +26,20 @@ MemoryBlock rackState (const MemoryBlock& saved, bool vst, bool change, bool edi
         auto* root = patch.getDynamicObject();
         require (root && patch["nodes"].isArray() && patch["edges"].isArray(),
                  "rack state missing");
-        if (scene.isNotEmpty())
+        if (gate.isNotEmpty())
+        {
+            const auto expected = JSON::parse (gate);
+            if (! change)
+            {
+                require (patch["nodes"].size() == 1 && patch["edges"].size() == 0
+                         && patch["nodes"][0]["p"]["id"].toString() == expected["nodes"][0]["p"]["id"].toString()
+                         && patch["midi"].toString() == "n1" && ! bool (patch["running"]),
+                         "short gate fixture was not recalled");
+                return MemoryBlock (bytes, count);
+            }
+            patch = expected;
+        }
+        else if (scene.isNotEmpty())
         {
             if (! change)
             {
@@ -373,7 +388,7 @@ void probeRack (AudioPluginInstance& instance, const File& bundle,
    #endif
     juce::AudioBuffer<float> audio (2, block);
     MidiBuffer midi;
-    auto render = [&] (int frames, int note)
+    auto render = [&] (int frames, int note, bool tap = false)
     {
         std::array<float, 2> peak {};
         for (int offset = 0; offset < frames; offset += block)
@@ -382,6 +397,8 @@ void probeRack (AudioPluginInstance& instance, const File& bundle,
             midi.clear();
             if (offset == 0 && note > 0)
                 midi.addEvent (MidiMessage::noteOn (1, note, .88f), 13);
+            if (offset == 0 && tap)
+                midi.addEvent (MidiMessage::noteOff (1, note), 14);
             if (offset == 0 && note < 0)
                 midi.addEvent (MidiMessage::noteOff (1, -note), 13);
             instance.processBlock (audio, midi);
@@ -430,6 +447,20 @@ void probeRack (AudioPluginInstance& instance, const File& bundle,
     rackState (state(), vst, false, false);
     audible (render (rate / 2, 67));
     render (rate / 8, -67);
+    // Check one-sample gates through the actual host wrapper. Clear any
+    // queued tail before measuring the attack of the newly restored rack.
+    for (const char* text : { @GATE_PATCHES@ })
+    {
+        const auto gate = String::fromUTF8 (text);
+        const auto updated = rackState (saved, vst, true, false, {}, gate);
+        instance.setStateInformation (updated.getData(), int (updated.getSize()));
+        render (rate / 8, 0);
+        silent (render (rate / 32, 0));
+        rackState (state(), vst, false, false, {}, gate);
+        const auto attack = render (rate / 5, 60, true);
+        require (std::max (attack[0], attack[1]) > 1.e-6f, "short MIDI gate was silent");
+    }
+    std::cout << "Short gates " << bundle.getFileName() << " rate=" << rate << " passed=7" << std::endl;
     instance.releaseResources();
     std::cout << "OK " << bundle.getFileName() << " 0->2 rate=" << rate << " block=" << block
               << " peak=" << std::max (peak[0], peak[1]) << " midi=ok release=ok mute=ok"
@@ -437,6 +468,17 @@ void probeRack (AudioPluginInstance& instance, const File& bundle,
 }
 
 '''
+fixtures = subprocess.check_output(["node", "Derived/Rack/tests/fixtures.mjs"], text=True)
+gates = []
+for line in fixtures.splitlines():
+    name, raw = line.split("\t", 1)
+    if name in {"plaits", "braids", "edges", "elements", "tides", "tides2", "inflection"}:
+        patch = json.loads(raw)
+        patch.update(nodes=patch["nodes"][:1], running=False, midi="n1")
+        gates.append(json.dumps(json.dumps(patch, separators=(",", ":"))))
+if len(gates) != 7:
+    raise RuntimeError("Missing short MIDI gate fixtures")
+extra = extra.replace("@GATE_PATCHES@", ",\n".join(gates))
 source = source.replace(anchor, extra + anchor)
 source = source.replace(layout, layout + '''
     if (basename == "Studio Rack")

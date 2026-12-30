@@ -29,6 +29,28 @@ struct Check {
         JSValueProtect(engine.ctx,compare);
     }
     ~Check(){JSValueUnprotect(engine.ctx,compare);}
+    Samples gate(bool sameStep,int release=128,int controller=120,int period=160){
+        engine.reset();
+        auto& bus=engine.io;
+        bus.fill(0);bus[96]=120;
+        Samples out;
+        double energy=0;
+        for(int i=0;i<160;++i){
+            int k=99;
+            if(i%period==0){bus[k++]=144;bus[k++]=60;bus[k++]=120;}
+            if(i%period==(sameStep?0:1)){
+                bus[k++]=release;bus[k++]=release==176?controller:60;bus[k++]=0;
+            }
+            bus[98]=(k-99)/3;
+            engine.render();
+            for(int j=0;j<96;++j){
+                out.push_back(bus[j]);energy+=double(bus[j])*bus[j];
+            }
+        }
+        if(release==176?energy!=0:!(energy>1.e-10))
+            throw std::runtime_error("Short MIDI gate or panic failed");
+        return out;
+    }
     Samples render(bool observe,int blocks=3300){
         engine.reset();
         auto& bus=engine.io;
@@ -79,6 +101,16 @@ int main(int argc,char**argv){
             const auto control=check.render(false);
             const auto measured=check.render(true);
             identical(control,measured);
+            if(name=="plaits"||name=="braids"||name=="edges"||name=="elements"||
+               name=="tides"||name=="tides2"||name=="inflection"){
+                // A press and release in one step still needs one audible attack.
+                const auto held=check.gate(false);
+                identical(held,check.gate(true));
+                identical(held,check.gate(true,144));
+                check.gate(true,176);
+                check.gate(true,176,123);
+                identical(check.gate(false,128,120,20),check.gate(true,128,120,20));
+            }
             if(name=="inflection"||name=="plaits"||name=="rings"){
                 // Concurrent racks have separate VMs and DSP memories.
                 auto background=std::async(std::launch::async,[&]{

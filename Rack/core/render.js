@@ -103,8 +103,15 @@ let viewKey=null,pristine=false
 const pages=new Map()
 function rememberPage(json){
  const state=group?.rank?undefined:JSON.stringify(patch)
- if(viewKey!==null&&json.length<=131072)pages.set(json,{view:patch.view,volume:patch.volume,state})
+ if(viewKey!==null&&json&&json.length<=131072)pages.set(json,{view:patch.view,volume:patch.volume,active:patch.active,zoom:patch.zoom,state})
  return state
+}
+function gestures(raw){
+ if(Array.isArray(raw.actions))for(const a of raw.actions){
+  if(!a||!rack.graph.nodes.has(a.strike||a.key))continue
+  if(a.strike===target&&manual&&!keys.size)clearNotes()
+  rack.enqueue(a);tail=Math.max(tail,1600)
+ }
 }
 function rackSet(json){
  pristine=false
@@ -114,18 +121,25 @@ function rackSet(json){
   const page=pages.get(json)
   patch.view=page.view
   patch.volume=page.volume
+  patch.active=page.active;patch.zoom=page.zoom
   return page.state
  }
  const raw=JSON.parse(json)
- // The output level and page are read after graph processing. Never
- // skip a change to an instrument, its routing or a performance command.
- const key=(raw.view==='hardware'||raw.view==='imprint')&&raw.actions===undefined&&
-  (raw.volume===undefined||Number.isFinite(raw.volume))?JSON.stringify({...raw,view:undefined,volume:undefined}):null
+ // Navigation and level changes leave the instrument graph intact.
+ // Never cache a gesture. A repeated strike must reach the next block.
+ // An explicit empty action list still takes the full validation path.
+ const key=(raw.view==='hardware'||raw.view==='imprint')&&
+  (raw.actions===undefined||Array.isArray(raw.actions)&&raw.actions.length)&&
+  (raw.volume===undefined||Number.isFinite(raw.volume))?
+  JSON.stringify({...raw,view:undefined,volume:undefined,zoom:undefined,active:undefined,actions:undefined}):null
  if(key!==null&&key===viewKey&&signature&&patch){
   patch.view=raw.view
   patch.volume=Math.max(0,Math.min(1,raw.volume??.5))
-  if(pages.size>=2)pages.clear()
-  return rememberPage(json)
+  patch.zoom=Number.isFinite(raw.zoom)&&raw.zoom>0?raw.zoom:1
+  patch.active=rack.graph.nodes.has(raw.active)?raw.active:patch.listen
+  gestures(raw)
+  if(raw.actions===undefined&&pages.size>=2)pages.clear()
+  return rememberPage(raw.actions===undefined?json:null)
  }
  pages.clear()
  const p={volume:.5,view:'hardware',midi:'auto',running:false,muted:false,sync:true,zoom:1,...readRack(raw)}
@@ -147,13 +161,9 @@ function rackSet(json){
  if(patch?.running&&!p.running)tail=0
  if(!patch?.running&&p.running&&manual&&!keys.size)clearNotes()
  patch=p
- if(Array.isArray(raw.actions))for(const a of raw.actions){
-  if(!a||!rack.graph.nodes.has(a.strike||a.key))continue
-  if(a.strike===target&&manual&&!keys.size)clearNotes()
-  rack.enqueue(a);tail=Math.max(tail,1600)
- }
+ gestures(raw)
  viewKey=key
- return rememberPage(json)
+ return rememberPage(raw.actions===undefined?json:null)
 }
 function rackReset(){
  // A cold recall finishes by restoring the graph. A host can immediately
@@ -292,9 +302,13 @@ function rackRender(){
  bpm=patch.sync&&io[96]>0&&Number.isFinite(io[96])?Math.max(1,Math.min(999,io[96])):0
  if(start&&manual&&!keys.size)clearNotes()
  const count=Math.min(64,io[98]|0)
+ let tap=-1
  for(let i=0;i<count;i++){
-  const j=99+3*i
-  midi(io[j]&255,io[j+1]&127,io[j+2]&127)
+  const j=99+3*i,status=io[j]&255,a=io[j+1]&127,b=io[j+2]&127
+  const kind=status&240,ch=status&15
+  if(kind===144&&b)tap=ch
+  else if(kind===176&&(a===120||a===123)&&tap===ch)tap=-1
+  midi(status,a,b)
  }
  const run=transport||patch.running||keys.size>0||tail>0
  if(run||count)pristine=false
@@ -313,7 +327,18 @@ function rackRender(){
  const fade=transport||patch.running||keys.size?1:Math.min(1,tail/100)
  if(tail>0)--tail
  rack.volume=patch.muted?0:patch.volume*fade
- rack.process(null,output)
+ // A complete key press within this millisecond still needs a gate.
+ // Render the same attack as one full step. Keep the key and pedal
+ // state untouched and leave no deferred note-off across transport resets.
+ if(tap>=0&&!keys.size&&voice?.manual&&!voice.sleeping&&(voice.hostVCA||voice.id==='elements')){
+  voice.keyGate=true
+  if(voice.hostVCA)voice.hostVCA.target=Math.sqrt(velocity)
+  tail=1200
+  try{rack.process(null,output)}finally{
+   voice.keyGate=false
+   if(voice.hostVCA)voice.hostVCA.target=0
+  }
+ }else rack.process(null,output)
  // The output peak moves with Listen between workers. Local panel
  // histories still advance on every worker.
  if(!rack.sink?.remote){

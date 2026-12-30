@@ -1,6 +1,6 @@
 # D’APRÈS / Studio Rack
 
-**Studio Rack 0.8.3 · 83.21 / Mac development build**
+**Studio Rack 0.8.3 · 83.22 / Mac development build**
 
 The root README and checksums describe the 0.7.5 release. The Rack directory and its build workflow extend that snapshot. The original sources, plug-in IDs and parameter IDs stay in place.
 
@@ -12,7 +12,7 @@ Use **+ Module** or **Duplicate**. Drag a title to place a module. Drag from one
 
 **Hardware** and **Imprint** share the same signal graph. The session stores positions, connections, parameters, the listening point and the view. Switching views preserves the running instruments. Reopening a session restarts transient audio buffers and oscillator histories.
 
-The patch can hold up to 32 instances and 128 connections, including repeated instruments. Those limits describe the patch format. Live capacity depends on the instruments, the machine and the buffer. The engine processes 48 samples at 48 kHz per step and reports latency to the host. Host MIDI events are collected within a step. Studio Rack has a stereo output and no host audio input. Use the individual effects to process audio tracks.
+The patch can hold up to 32 instances and 128 connections, including repeated instruments. Those limits describe the patch format. Live capacity depends on the instruments, the machine and the buffer. The engine processes 48 samples at 48 kHz per step and reports latency to the host. Host MIDI events are collected within a step. A press and release within the same step can still sound a one-step attack. Studio Rack has a stereo output and no host audio input. Use the individual effects to process audio tracks.
 
 In live patches with more than eight modules, and in smaller patches under load, a module without a signal path to **Listen** may show **Idle**. The fixed +5 V output of Reference is independent of its monitor controls. A branch feeding only those controls can pause until the monitor is selected. Its clock pauses. Connect it to the monitored path or choose it with **Listen** to resume. Feedback, control signals, rear connections and DIN are included in the active path. An overrun warning means some live audio was missed. If part of an interval is late, playback resumes at the first sample still available at its original position. The queue holds up to 512 one-millisecond requests. Its capacity does not change the reported latency. The worker advances envelope, clock and feedback state through missed intervals while it can catch up. If the backlog keeps growing or the queue approaches capacity, the worker can discard intervals the host has already reported missing. A severe overload can therefore change the subsequent sound. Pending MIDI messages survive a full audio queue in their original order. Exhausting the 64-event MIDI buffer triggers an emergency release. Offline rendering processes the full graph in order.
 

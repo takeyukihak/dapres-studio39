@@ -139,3 +139,28 @@ function levelEdits(validate){
 }
 assert.deepEqual(levelEdits(false),levelEdits(true))
 console.log('PASS level edits, page changes and cable polarity with full state, audio and meter comparison')
+// Compare the edit shortcut against a distinct, ignored field that
+// forces complete validation. Repeated gestures must not be cached.
+function gestureEdits(full){
+ const base=startRack()
+ const p={...base,view:'hardware',active:'n2',zoom:1}
+ set(p);rackReset()
+ const initial=frame().serial
+ const events=[{}, {actions:[{strike:'n2'}]}, {actions:[{strike:'n2'}]},
+  {view:'imprint',zoom:1.25,active:'n3'}, {}, {active:'n9',zoom:-1},
+  {view:'imprint',actions:[{strike:'n2'}],volume:.32,active:'n3'},
+  {actions:[{strike:'n2'}]}, {active:undefined,zoom:undefined}, {}]
+ return events.map((event,i)=>{
+  const edit={...p,...event}
+  if(full)edit.validationPass=i
+  const saved=JSON.parse(rackSet(JSON.stringify(edit)))
+  assert.equal(saved.zoom,edit.zoom>0?edit.zoom:1)
+  assert.equal(saved.active,p.nodes.some(n=>n.key===edit.active)?edit.active:p.listen)
+  assert.ok(!('actions' in saved))
+  const audio=render(48),display=frame()
+  display.serial-=initial
+  return [saved,audio,display]
+ })
+}
+assert.deepEqual(gestureEdits(false),gestureEdits(true))
+console.log('PASS repeated strikes, selection, zoom and page changes with full state, audio and meter comparison')

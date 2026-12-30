@@ -76,6 +76,7 @@ export class Instrument{
  marblesClock;rawMap;overlays;gateRises;degrees;muted;randomBlock;randomPanel;learnSlots;
  rackHistory=true;oscPitch;oscLast;lastHz=0;lastNote=NaN;
  circuit;auditionCache;plaitsCalibration;plaitsActiveTrim;memoLeft;memoRight;traceBase;traceView;gateView;
+ macLamps;macScan;macPrevious;hostVCA;velocity;latchPanel;sleeping;railOnly;owner;remote;
  constructor(p,mod){
  this.p=p;this.id=p.id
  this.variations=new Variations(p.id)
