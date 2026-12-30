@@ -115,3 +115,27 @@ const fan={...full,edges:all.slice(0,-1).map((n,i)=>wire('w'+(i+1),n.key,0,'n29'
 compare(fan,all.map(n=>n.key),300)
 assert.equal(frame().meters.every(m=>m.ms===300&&!m.railOnly),true)
 console.log('PASS Listen dependencies: 29 active, fixed rail, monitor selection, 29 isolated, feedback, zero amount, DIN, rear ribbon, rewiring and offline restore')
+// Compare exact page hits, level changes and a simultaneous change of
+// connection against full validation. Empty command lists force a read.
+function levelEdits(validate){
+ const p=startRack()
+ set(p);rackReset()
+ const results=[],initial=frame().serial
+ for(const [i,volume] of [.5,0,.5,0,.75,1.25,-.1,undefined,.4,.7,.4].entries()){
+  const edit={...p,view:i%2?'imprint':'hardware',volume}
+  if(i===8)p.edges[0].amount=-.4
+  if(validate)edit.actions=[]
+  const state=JSON.parse(rackSet(JSON.stringify(edit)))
+  assert.equal(state.volume,Math.max(0,Math.min(1,volume??.5)))
+  assert.equal(state.view,edit.view)
+  assert.equal(state.edges[0].amount,p.edges[0].amount)
+  const samples=render(48),display=frame()
+  // Two consecutive passes start from different session counters.
+  display.serial-=initial
+  assert.equal(display.serial,i<8?0:1)
+  results.push([state,samples,display])
+ }
+ return results
+}
+assert.deepEqual(levelEdits(false),levelEdits(true))
+console.log('PASS level edits, page changes and cable polarity with full state, audio and meter comparison')

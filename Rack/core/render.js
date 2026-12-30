@@ -100,7 +100,7 @@ let viewKey=null,pristine=false
 const pages=new Map()
 function rememberPage(json){
  const state=group?.rank?undefined:JSON.stringify(patch)
- if(viewKey!==null&&json.length<=131072)pages.set(json,{view:patch.view,state})
+ if(viewKey!==null&&json.length<=131072)pages.set(json,{view:patch.view,volume:patch.volume,state})
  return state
 }
 function rackSet(json){
@@ -110,15 +110,17 @@ function rackSet(json){
  if(signature&&patch&&pages.has(json)){
   const page=pages.get(json)
   patch.view=page.view
+  patch.volume=page.volume
   return page.state
  }
  const raw=JSON.parse(json)
- // Bypass patch restoration only when every property except the page
- // matches the last accepted edit. Commands must always be consumed.
- const key=(raw.view==='hardware'||raw.view==='imprint')&&raw.actions===undefined?
-  JSON.stringify({...raw,view:undefined}):null
+ // The output level and page are read after graph processing. Never
+ // skip a change to an instrument, its routing or a performance command.
+ const key=(raw.view==='hardware'||raw.view==='imprint')&&raw.actions===undefined&&
+  (raw.volume===undefined||Number.isFinite(raw.volume))?JSON.stringify({...raw,view:undefined,volume:undefined}):null
  if(key!==null&&key===viewKey&&signature&&patch){
   patch.view=raw.view
+  patch.volume=Math.max(0,Math.min(1,raw.volume??.5))
   if(pages.size>=2)pages.clear()
   return rememberPage(json)
  }

@@ -3,7 +3,13 @@
 #include <thread>
 #include <chrono>
 namespace {
-std::atomic<bool> hold{false},waiting{false};
+std::atomic<bool> hold{false},waiting{false},afterEdits{false};
+void afterGate(const std::atomic<bool>& exiting){
+    if(!afterEdits)return;
+    waiting=true;
+    while(afterEdits&&!exiting)std::this_thread::sleep_for(std::chrono::microseconds(100));
+    waiting=false;
+}
 std::atomic<unsigned> untilPause{0};
 void workerGate(const std::atomic<bool>& exiting){
     if(untilPause&&--untilPause==0)hold=true;
@@ -14,8 +20,10 @@ void workerGate(const std::atomic<bool>& exiting){
 }
 }
 #define RACK_WORKER_TEST workerGate
+#define RACK_AFTER_EDITS afterGate
 #include "Stream.h"
 #undef RACK_WORKER_TEST
+#undef RACK_AFTER_EDITS
 #include <iostream>
 #include <vector>
 // Pause the worker, never the host. This reproduces a specific queue
@@ -77,17 +85,21 @@ static int strikeAfterPrepare(const char* path){
     if(p.empty()||p.back()!='}')return 27;
     const auto strike=p.substr(0,p.size()-1)+",\"actions\":[{\"strike\":\"n2\"}]}";
     std::vector<float> reference;
-    for(int pass=0;pass<3;++pass){
+    for(int pass=0;pass<4;++pass){
         float l,r;
-        if(pass==0){
+        if(pass==0||pass==3){
             s->prepare(48000,127);
             // Process one silent interval to observe the reset first.
             for(int i=0;i<48;++i)s->sample(l,r,110,false,true);
             s->finishOfflineBlock();
         }
-        hold=true;s->snapshot();
+        // Also stop between the edit check and consuming a request.
+        // Send a Strike first, then a full 48-frame interval.
+        if(pass==3)afterEdits=true;
+        else hold=true;
+        s->snapshot();
         for(int k=0;!waiting&&k<4000;++k)std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        if(!waiting){hold=false;return 28;}
+        if(!waiting){hold=false;afterEdits=false;return 28;}
         if(pass==1)s->prepare(48000,127);
         s->apply(strike,p,false);
         if(pass==2)s->prepare(48000,127);
@@ -95,14 +107,64 @@ static int strikeAfterPrepare(const char* path){
         double energy=0;
         for(int i=0;i<9600;++i){
             s->sample(l,r,110,false,true);
+            if(pass==3&&i==47)afterEdits=false;
             if(!pass){reference.push_back(l);reference.push_back(r);}
-            else if(pass==1&&(l!=reference[i*2]||r!=reference[i*2+1]))return 29;
+            else if(pass!=2&&(l!=reference[i*2]||r!=reference[i*2+1])){afterEdits=false;return 29;}
             energy+=l*l+r*r;
         }
         s->finishOfflineBlock();
         if((pass==2?energy!=0:!(energy>.0001))||!s->status().empty()||s->patch()!=p)return 30;
     }
-    std::cout<<"Strike after prepare: 9600 stereo frames matched, prior strike cleared"<<std::endl;
+    std::cout<<"Strike after prepare: 19200 stereo frames matched, prior strike cleared, interval order verified"<<std::endl;
+    return 0;
+}
+// The smallest triggering case is a recall, Strike and 129 level edits
+// pending before the first sample. Also exercise the hard queue limit
+// with non-coalescible messages and an explicit rejection.
+static int strikeDuringEdits(const char* path){
+    auto s=std::make_unique<rack::Stream>(path);
+    auto p=s->patch();
+    auto start=p.find("\"volume\":");
+    if(start==std::string::npos||p.back()!='}')return 38;
+    start+=9;
+    auto suffix=p.substr(p.find_first_of(",}",start)),prefix=p.substr(0,start);
+    auto strike=p.substr(0,p.size()-1)+",\"actions\":[{\"strike\":\"n2\"}]}";
+    std::vector<float> reference;
+    for(int pass=0;pass<4;++pass){
+        s->prepare(48000,127);
+        hold=true;s->snapshot();
+        for(int k=0;!waiting&&k<4000;++k)std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        if(!waiting){hold=false;return 39;}
+        auto initial=s->version();
+        s->apply(p,p,true);
+        s->apply(strike,p,false);
+        if(pass==3){
+            for(int i=0;i<127;++i)s->apply(p,p,false);
+            auto muted=prefix+"0"+suffix;
+            s->apply(muted,muted,false);
+            if(s->patch()!=p){hold=false;return 40;}
+        }else if(pass){
+            int count=pass==1?129:512;
+            for(int i=1;i<=count;++i){
+                auto edit=i==count?p:prefix+std::to_string((i%101)/100.)+suffix;
+                s->apply(edit,edit,false,prefix+suffix);
+            }
+        }
+        hold=false;
+        double energy=0;
+        for(int k=0;k<9600;++k){
+            float l,r;s->sample(l,r,110,false,true);
+            if(!pass){reference.push_back(l);reference.push_back(r);}
+            else if(l!=reference[2*k]||r!=reference[2*k+1])return 41;
+            energy+=l*l+r*r;
+        }
+        s->finishOfflineBlock();
+        auto message=s->status();
+        if(s->version()!=initial+(pass==3?2u:1u)||s->patch()!=p||!(energy>.0001))return 42;
+        if(pass==3?message.find("queue full")==std::string::npos:!message.empty())return 43;
+        if(!s->status().empty())return 44;
+    }
+    std::cout<<"Recall and Strike across edit bursts: 28800 stereo frames matched, overload reported"<<std::endl;
     return 0;
 }
 // A full request pipe must not turn off every MIDI channel. Compare
@@ -145,6 +207,7 @@ static int noteAfterOverflow(const char* path){
 }
 int main(int argc,char** argv){
  if(argc<2)return 2;
+ if(int e=strikeDuringEdits(argv[1]))return e;
  if(int e=interruption(argv[1],false,true))return e;
  if(int e=noteAfterOverflow(argv[1]))return e;
  if(int e=strikeAfterPrepare(argv[1]))return e;

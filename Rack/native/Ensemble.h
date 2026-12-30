@@ -30,7 +30,11 @@ private:
         std::array<unsigned,span> completed{};
         std::shared_ptr<Wires> memory=std::make_shared<Wires>();
         std::mutex mutex;
-        std::condition_variable changed;
+        // An exchange can happen eight times per batch. Wake only the
+        // workers waiting for voltages. The dispatcher waits for both
+        // workers to finish and the idle workers wait for new work.
+        std::condition_variable changed,ready,done;
+        std::array<bool,span> waiting{};
         bool shutdown=false,broken=false;
         unsigned serial=0,finished=0,phase=0,arrived=0;
         std::unique_ptr<Machine> lanes[2];
@@ -41,7 +45,7 @@ private:
         const Receiver* receiver=nullptr;
         const std::string* edit=nullptr;
         ~Pool(){
-            {std::lock_guard<std::mutex> lock(mutex);shutdown=true;changed.notify_all();}
+            {std::lock_guard<std::mutex> lock(mutex);shutdown=true;ready.notify_all();changed.notify_all();}
             for(auto& t:threads)if(t.joinable())t.join();
         }
         bool rendezvous(int slot,bool producer){
@@ -49,8 +53,9 @@ private:
             if(broken||shutdown)return false;
             if(slot>=0){
                 if(unsigned(slot)>=count)return false;
-                if(++completed[slot]==3){changed.notify_all();return true;}
+                if(++completed[slot]==3){if(waiting[slot])changed.notify_all();return true;}
                 if(producer)return true;
+                waiting[slot]=true;
                 if(!changed.wait_for(lock,std::chrono::seconds(2),[&]{return completed[slot]==3||broken||shutdown;})){
                     problem="Late voltage exchange";broken=true;changed.notify_all();
                 }
@@ -115,7 +120,7 @@ private:
             unsigned seen=0;
             for(;;){
                 std::unique_lock<std::mutex> lock(mutex);
-                changed.wait(lock,[&]{return serial!=seen||shutdown;});
+                ready.wait(lock,[&]{return serial!=seen||shutdown;});
                 if(shutdown)return;
                 seen=serial;lock.unlock();
                 try{
@@ -126,7 +131,7 @@ private:
                     }else process(*lanes[i],unsigned(i+1));
                 }
                 catch(const std::exception& e){fail(e.what());}
-                lock.lock();++finished;changed.notify_all();
+                lock.lock();if(++finished==2)done.notify_one();
             }
         }
         // Finish an edit on all three contexts between render spans.
@@ -140,8 +145,8 @@ private:
                 task=operation;
                 if(task==Task::reset)for(auto& m:lanes)m->io=master.io;
                 edit=patch;receiver=sink;
-                completed.fill(0);count=size;destination=unsigned(owner);
-                finished=0;++serial;changed.notify_all();
+                completed.fill(0);waiting.fill(false);count=size;destination=unsigned(owner);
+                finished=0;++serial;ready.notify_all();
             }
             try{
                 if(operation==Task::reset)master.reset();
@@ -149,7 +154,7 @@ private:
                 else process(master,0);
             }catch(const std::exception& e){fail(e.what());}
             std::unique_lock<std::mutex> lock(mutex);
-            changed.wait(lock,[&]{return finished==2;});
+            done.wait(lock,[&]{return finished==2;});
             edit=nullptr;receiver=nullptr;
             if(broken)throw std::runtime_error(problem);
             if(operation==Task::audio)master.io=responses[size-1];

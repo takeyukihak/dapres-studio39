@@ -55,8 +55,18 @@ public:
         auto data=JSON::parse(text);
         auto* object=data.getDynamicObject();
         if(!object||!data["nodes"].isArray()||!data["edges"].isArray())return;
+        const bool command=object->hasProperty("actions");
         object->removeProperty("actions");
-        engine.apply(text.toStdString(),JSON::toString(data,true,17).toStdString(),recall);
+        auto state=JSON::toString(data,true,17).toStdString();
+        std::string key;
+        if(!command&&!recall){
+            // Compare the complete remaining state on the editor thread.
+            // Keep the original message for validation and the saved patch.
+            object->removeProperty("volume");
+            object->removeProperty("view");
+            key=JSON::toString(data,true,17).toStdString();
+        }
+        engine.apply(text.toStdString(),state,recall,std::move(key));
         if(!recall)updateHostDisplay(ChangeDetails{}.withNonParameterStateChanged(true));
     }
     void setStateInformation(const void* d,int n)override{

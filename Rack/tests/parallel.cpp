@@ -4,6 +4,14 @@
 #include <thread>
 namespace {
 std::atomic<bool> holdWorker{false},holdSecond{false},waiting{false},insideSpan{false};
+std::atomic<bool> blockPeek{false},atPeek{false};
+void beforePeek(){
+    if(!blockPeek)return;
+    atPeek=true;
+    for(int i=0;blockPeek&&i<10000;++i)
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    atPeek=false;
+}
 void beforeSecond(){
     if(!holdSecond)return;
     insideSpan=true;
@@ -20,7 +28,9 @@ void beforeBatch(const std::atomic<bool>& closing){
 }
 #define RACK_WORKER_TEST beforeBatch
 #define RACK_BEFORE_SECOND beforeSecond
+#define RACK_BEFORE_PEEK beforePeek
 #include "Stream.h"
+#undef RACK_BEFORE_PEEK
 #undef RACK_BEFORE_SECOND
 #undef RACK_WORKER_TEST
 #include <iostream>
@@ -61,10 +71,54 @@ static int delivery(const char* path,const std::string& patch){
     std::cout<<"First 48 stereo frames delivered before second interval, exact match"<<std::endl;
     return 0;
 }
+// While assembling a parallel batch, the host mutes the rack immediately
+// before sending interval 97. Compare both sides of the edit with a serial
+// render, including the following 100 intervals of envelope release.
+static int muteInBatch(const char* path,const std::string& patch){
+    using namespace std::chrono;
+    if(patch.empty()||patch.front()!='{'||patch.find("\"muted\"")!=std::string::npos)return 25;
+    auto muted="{\"muted\":true,"+patch.substr(1);
+    auto s=std::make_unique<rack::Stream>(path);
+    int delay=s->prepare(48000,192);
+    s->apply(patch,patch,true);
+    for(int k=0;!s->version()&&k<20000;++k)std::this_thread::sleep_for(milliseconds(1));
+    if(!s->version()||!s->status().empty())return 26;
+    std::vector<float> audio;
+    auto send=[&](int count,bool bounce){
+        for(int k=0;k<count;k++){
+            float l,r;s->sample(l,r,110,true,bounce);
+            audio.push_back(l);audio.push_back(r);
+        }
+    };
+    send(96*48,true);s->finishOfflineBlock();
+    blockPeek=true;send(48,false);
+    for(int k=0;!atPeek&&k<4000;++k)std::this_thread::sleep_for(milliseconds(1));
+    if(!atPeek){blockPeek=false;return 27;}
+    s->apply(muted,muted,false);
+    send(48,false);blockPeek=false;
+    send(4800+delay,true);s->finishOfflineBlock();
+    if(s->misses()||!s->status().empty())return 28;
+    s.reset();
+    rack::Machine ref(path);ref.open();ref.patch(patch);
+    double energy=0;
+    for(int i=0;i<198;i++){
+        if(i==97)ref.patch(muted);
+        ref.io.fill(0);ref.io[96]=110;ref.io[97]=1;ref.io[291]=(i==96||i==97)?2:0;
+        ref.render();
+        for(int j=0;j<96;j++){
+            if(audio[2*delay+i*96+j]!=ref.io[j])return 29;
+            if(i==96)energy+=ref.io[j]*ref.io[j];
+        }
+    }
+    if(!(energy>0))return 30;
+    std::cout<<"Mute between live intervals: 9504 stereo frames matched"<<std::endl;
+    return 0;
+}
 int main(int argc,char** argv){
  if(argc<3)return 2;
  try{
     if(int result=delivery(argv[1],rack::Machine::read(argv[2])))return result;
+    if(int result=muteInBatch(argv[1],rack::Machine::read(argv[2])))return result;
     rack::Machine reference(argv[1]);
     rack::Ensemble live(argv[1]);
     live.open();reference.open();

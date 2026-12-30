@@ -28,6 +28,9 @@ public:
         data[w%capacity]=t;wr.store(w+1,std::memory_order_release);return true;
     }
     bool peek(T& out)const{
+#if defined(RACK_BEFORE_PEEK)
+        RACK_BEFORE_PEEK();
+#endif
         auto r=rd.load(std::memory_order_relaxed);
         if(r==wr.load(std::memory_order_acquire))return false;
         out=data[r%capacity];return true;
@@ -130,6 +133,8 @@ class Stream {
         unsigned generation;
     };
     std::deque<Edit> updates;
+    std::string pendingKey;
+    bool editsFull=false;
     std::string current,display,error,meter;
     std::atomic<bool> exiting{false},fatal{false},change{false},needFrame{false};
     std::atomic<unsigned> desired{1};
@@ -174,7 +179,7 @@ class Stream {
         RACK_TIME_SCOPE(edit);
         #endif
         std::deque<Edit> batch;
-        {std::lock_guard<std::mutex> lock(mutex);updates.swap(batch);change=false;}
+        {std::lock_guard<std::mutex> lock(mutex);updates.swap(batch);pendingKey.clear();change=false;}
         for(auto& item:batch){
             try {
                 // Honor the host reset that preceded this edit. A Strike
@@ -204,9 +209,17 @@ class Stream {
 #if defined(RACK_WORKER_TEST)
             RACK_WORKER_TEST(exiting);
 #endif
+            // Acquire the request before checking edits. A Strike posted
+            // before the request must reach this interval. Keep the head
+            // visible to the warm-up guard while applying the patch.
+            const bool live=input.queued()!=0;
             if(change.load())accept();
+#if defined(RACK_AFTER_EDITS)
+            RACK_AFTER_EDITS(exiting);
+#endif
             Request q;
-            bool live=input.pop(q);
+            if(live)input.pop(q);
+            else if(input.queued())continue;
             if(!live&&active!=desired.load()){
                 auto wanted=desired.load();vm.reset();active=wanted;selective=false;
             }
@@ -272,7 +285,7 @@ class Stream {
                         // Never wait for a span to fill or predict future input.
                         pack(q,data[0]);
                         Request more;
-                        while(count<Ensemble::span&&!change.load()&&input.peek(more)&&
+                        while(count<Ensemble::span&&input.peek(more)&&!change.load()&&
                               !more.offline&&more.generation==q.generation&&more.tick==q.tick+count&&
                               (q.tick>frontier||more.tick<=frontier)){
                             input.pop(more);pack(more,data[count++]);
@@ -353,11 +366,21 @@ public:
     std::string patch(){
         std::lock_guard<std::mutex> lock(mutex);return display;
     }
-    void apply(const std::string& raw,const std::string& persistent,bool recall){
+    void apply(const std::string& raw,const std::string& persistent,bool recall,std::string key={}){
         std::lock_guard<std::mutex> lock(mutex);
-        if(recall)updates.clear();
-        if(updates.size()>128)updates.pop_front();
-        updates.push_back({raw,recall,desired.load()});display=persistent;change=true;wake.signal();
+        const auto generation=desired.load();
+        if(recall){updates.clear();key.clear();editsFull=false;}
+        // No audio can be rendered between two pending edits in the same
+        // batch. Collapse only adjacent level/page updates of the same
+        // patch. Commands, recalls and host resets are always boundaries.
+        if(!key.empty()&&key==pendingKey&&!updates.empty()&&updates.back().generation==generation)
+            updates.back().raw=raw;
+        else if(updates.size()>=129){
+            // Never evict an already accepted recall or a pending Strike.
+            // Restore the accepted patch in the editor and report overload.
+            editsFull=true;++revision;return;
+        }else updates.push_back({raw,recall,generation});
+        pendingKey=std::move(key);display=persistent;change=true;wake.signal();
     }
     std::string snapshot(){
         needFrame=true;wake.signal();std::lock_guard<std::mutex> lock(mutex);
@@ -368,6 +391,7 @@ public:
         std::lock_guard<std::mutex> lock(mutex);
         if(!error.empty())return error;
         if(overruns.exchange(0))return "Audio overrun. Reduce the patch or increase the host buffer.";
+        if(editsFull){editsFull=false;return "Edit queue full. The last edit was not applied.";}
         return {};
     }
     int prepare(double sampleRate,int maxBlock){
