@@ -28,7 +28,7 @@ void workerGate(const std::atomic<bool>& exiting){
 #include <vector>
 // Pause the worker, never the host. This reproduces a specific queue
 // depth independently of timer jitter or the number of available cores.
-static int interruption(const char* path,bool overflow,bool twice=false,int pause=85){
+static int interruption(const char* path,bool overflow,bool twice=false,int pause=85,int burst=65){
     auto live=std::make_unique<rack::Stream>(path);
     // 192 gives an integral number of internal 48-frame intervals.
     int delay=live->prepare(48000,192);
@@ -43,16 +43,15 @@ static int interruption(const char* path,bool overflow,bool twice=false,int paus
         float l,r;live->sample(l,r,110,true,false);
     }
     if(twice){
-        // Let the graph run through 64 missed steps, then add a burst
-        // of 65. One more expired interval is not sustained congestion.
+        // Let the graph run through 64 missed steps before a second burst.
         untilPause=64;hold=false;
         for(int k=0;(untilPause||!waiting)&&k<4000;++k)
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         if(untilPause||!waiting){untilPause=0;hold=false;return 36;}
-        for(int k=0;k<65*48;k++){
+        for(int k=0;k<burst*48;k++){
             float l,r;live->sample(l,r,110,true,false);
         }
-        end+=65*48;missed+=65;
+        end+=burst*48;missed+=burst;
     }
     hold=false;
     if(!overflow&&live->misses()!=unsigned(missed))return 22;
@@ -73,7 +72,7 @@ static int interruption(const char* path,bool overflow,bool twice=false,int paus
     }
     live->finishOfflineBlock();
     if(!overflow&&(live->misses()!=unsigned(missed)||energy<.0001))return 26;
-    if(twice)std::cout<<"Two interruptions: 9600 recovered stereo frames matched"<<std::endl;
+    if(twice)std::cout<<"Two interruptions ("<<pause<<" + "<<burst<<" ms): 9600 recovered stereo frames matched"<<std::endl;
     else if(overflow)std::cout<<"Input overflow: bounce completed"<<std::endl;
     else std::cout<<pause<<" ms interruption: 4800 recovered stereo frames matched"<<std::endl;
     return 0;
@@ -416,6 +415,10 @@ int main(int argc,char** argv){
  if(int e=partialInterval(argv[1]))return e;
  if(int e=strikeDuringEdits(argv[1]))return e;
  if(int e=interruption(argv[1],false,true))return e;
+ // A deep queue with one level or slightly growing window still has
+ // enough space to recover without dropping the history of a held note.
+ for(int burst:{64,65})
+    if(int e=interruption(argv[1],false,true,386,burst))return e;
  if(int e=noteAfterOverflow(argv[1]))return e;
  if(int e=strikeAfterPrepare(argv[1]))return e;
  if(int e=interruption(argv[1],false))return e;
@@ -436,6 +439,10 @@ int main(int argc,char** argv){
     if(recovery.skip(t,t+60,180,false)!=(t>=265))return 10;
  }
  constexpr auto slots=rack::Requests::capacity;
+ rack::Recovery rising;
+ // At 31 more intervals per window the next window reaches the reserve.
+ if(rising.skip(0,300,slots-98,false)||!rising.skip(64,395,slots-67,false)||
+    rising.skip(396,395,slots-1,false))return 60;
  if(recovery.skip(282,281,slots-1,false)||recovery.skip(283,340,slots-37,false)||
     !recovery.skip(284,340,slots-36,false)||!recovery.skip(340,340,0,false)||
     recovery.skip(341,340,slots-1,false)||recovery.skip(342,900,slots-1,true))return 11;

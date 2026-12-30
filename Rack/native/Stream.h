@@ -161,10 +161,13 @@ struct Recovery {
         const long long distance=expired-tick+1;
         if(start<0){start=tick;behind=distance;}
         if(tick-start>=64){
-            // One callback burst can hold the backlog level even when
-            // the graph is catching up. If there is still a full window
-            // of headroom, require a second non-improving window.
-            if(distance>=behind&&(stalled||queued>=pressure-64))draining=true;
+            // Three 1,024-frame callbacks at 48 kHz add exactly 64 ms.
+            // One level window does not predict queue exhaustion. When
+            // less than a window remains, act early only if repeating
+            // the observed growth would reach the safety reserve.
+            const auto growth=distance-behind;
+            if((stalled&&growth>=0)||
+               (queued>=pressure-64&&growth>0&&queued+growth>=pressure))draining=true;
             stalled=distance>=behind;
             start=tick;behind=distance;
         }
