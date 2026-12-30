@@ -114,9 +114,42 @@ static int muteInBatch(const char* path,const std::string& patch){
     std::cout<<"Mute between live intervals: 9504 stereo frames matched"<<std::endl;
     return 0;
 }
+// A failed drawing update can never replace a valid loaded instrument.
+static int previewFailure(const char* path,const std::string& scene){
+    rack::Ensemble audio(path);
+    rack::Machine serial(path);
+    audio.open();serial.open();
+    const auto expected=serial.patch(scene);
+    if(audio.patch(scene)!=expected)return 31;
+    auto run=[&](const char* script){
+        JSValueRef error=nullptr;
+        JSEvaluateScript(audio.ctx,rack::JSName(script),nullptr,nullptr,1,&error);
+        audio.check(error);
+    };
+    run("globalThis.savedJoin=rackJoin;globalThis.rackJoin=()=>{throw Error('Preview unavailable')}");
+    int ticks=0;
+    auto warning=audio.prepareVoices([&]{return ++ticks<=65;});
+    run("globalThis.rackJoin=globalThis.savedJoin;delete globalThis.savedJoin");
+    if(warning.find("Preview unavailable")==std::string::npos)return 32;
+    serial.reset();
+    double energy=0;
+    for(int i=0;i<288;++i){
+        serial.io.fill(0);serial.io[96]=110;serial.io[97]=1;serial.io[291]=2;
+        audio.io=serial.io;audio.render();serial.render();
+        for(int j=0;j<96;++j){
+            if(audio.io[j]!=serial.io[j])return 33;
+            energy+=serial.io[j]*serial.io[j];
+        }
+        if(i%24==0&&audio.frame()!=serial.frame())return 34;
+    }
+    if(!(energy>0))return 35;
+    std::cout<<"Recall after preview failure: 13824 exact stereo frames and 12 displays"<<std::endl;
+    return 0;
+}
 int main(int argc,char** argv){
  if(argc<3)return 2;
  try{
+    if(int result=previewFailure(argv[1],rack::Machine::read(argv[2])))return result;
     if(int result=delivery(argv[1],rack::Machine::read(argv[2])))return result;
     if(int result=muteInBatch(argv[1],rack::Machine::read(argv[2])))return result;
     rack::Machine reference(argv[1]);

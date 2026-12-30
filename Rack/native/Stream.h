@@ -190,13 +190,14 @@ class Stream {
                     vm.reset();active=item.generation;selective=false;
                 }
                 auto j=vm.patch(item.raw);
+                std::string panelError;
                 if(item.recall&&item.raw.find("\"actions\"")==std::string::npos)
-                    vm.prepareVoices([&]{return !input.queued()&&!change&&!exiting&&active==desired.load();});
+                    panelError=vm.prepareVoices([&]{return !input.queued()&&!change&&!exiting&&active==desired.load();});
                 std::lock_guard<std::mutex> lock(mutex);
                 current=j;
                 if(updates.empty() && &item==&batch.back())display=j;
                 if(item.recall)++revision;
-                error.clear();
+                error=std::move(panelError);
             } catch(const std::exception& e){
                 vm.reset();vm.patch(current);
                 std::lock_guard<std::mutex> lock(mutex);

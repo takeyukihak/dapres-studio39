@@ -1,6 +1,6 @@
 # D’APRÈS / Studio Rack
 
-**Studio Rack 0.8.3 · 83.14 / Mac development build**
+**Studio Rack 0.8.3 · 83.15 / Mac development build**
 
 The root README and checksums describe the 0.7.5 release. The Rack directory and its build workflow extend that snapshot. The original sources, plug-in IDs and parameter IDs stay in place.
 
@@ -16,7 +16,7 @@ The patch can hold up to 32 instances and 128 connections, including repeated in
 
 In live patches with more than eight modules, and in smaller patches under load, a module without a signal path to **Listen** may show **Idle**. The fixed +5 V output of Reference is independent of its monitor controls. A branch feeding only those controls can pause until the monitor is selected. Its clock pauses. Connect it to the monitored path or choose it with **Listen** to resume. Feedback, control signals, rear connections and DIN are included in the active path. An overrun warning means some live audio was missed. If part of an interval is late, playback resumes at the first sample still available at its original position. The worker advances envelope, clock and feedback state through missed intervals while it can catch up. If the backlog keeps growing or the queue approaches capacity, the worker can discard intervals the host has already reported missing. A severe overload can therefore change the subsequent sound. Pending MIDI messages survive a full audio queue in their original order. Exhausting the 64-event MIDI buffer triggers an emergency release. Offline rendering processes the full graph in order.
 
-When a project is restored on the main thread before the first render, the host can spend up to five seconds waiting for the patch to be ready. Large patches take longer to open. A later recall replaces a pending one. Edits during playback and the live audio callback never wait for this preparation.
+When a project is restored on the main thread before the first render, the host can spend up to five seconds waiting for the patch to be ready. Large patches take longer to open. A later recall replaces a pending one. A display error during preparation is reported separately and leaves the accepted patch in place. Edits during playback and the live audio callback never wait for this preparation.
 
 The live worker wakes on input. It measures the post-envelope signal once per block and defers display updates during bursts. The processing lead is fixed at preparation time. It reserves 16 ms plus four maximum host blocks, capped at 34 ms per block. Intel hosts reserve one additional block capped at 20 ms. At 48 kHz and block sizes 127, 512 and 1,024, the reported delay is 1,276, 2,816 and 4,864 samples on Apple silicon, or 1,403, 3,328 and 5,824 samples on Intel. This affects live MIDI response. It does not change the patch clock.
 
