@@ -158,6 +158,12 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
     midi.ensureSize (512);
     int latency[2] {};
     long long late = 0, longest = 0;
+    struct Interval
+    {
+        Clock::time_point due, entry, end;
+        int different = 0;
+    };
+    std::vector<Interval> timing (blocks);
     for (int run = 0; run < 2; ++run)
     {
         // Capture live playback first on a new instance. Rendering an
@@ -200,7 +206,10 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
         latency[pass] = instance.getLatencySamples();
        #if JUCE_MAC
         const bool precise = ! offline && std::getenv ("RACK_HOST_CLOCK") != nullptr;
-        if (precise) pthread_set_qos_class_self_np (QOS_CLASS_USER_INTERACTIVE, 0);
+        const char* priority = std::getenv ("RACK_HOST_PRIORITY");
+        const bool interactive = ! offline && (priority ? std::string (priority) == "interactive" : precise);
+        if (interactive && pthread_set_qos_class_self_np (QOS_CLASS_USER_INTERACTIVE, 0) != 0)
+            throw std::runtime_error ("cannot select test host priority");
         mach_timebase_info_data_t info {};
         mach_timebase_info (&info);
         const auto ticks = [&] (uint64_t ns) { return ns * info.denom / info.numer; };
@@ -251,6 +260,7 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
                 };
                 late = std::max (late, us (entry - due));
                 longest = std::max (longest, us (end - entry));
+                timing[b] = { due, entry, end, 0 };
             }
             if (checkRender) checkRender();
             for (int c = 0; c < 2; ++c)
@@ -280,6 +290,7 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
         {
             if (first < 0) first = i;
             ++differences;
+            ++timing[i / hostBlock].different;
         }
         if (! equal && takes.getSample (2, i) == 0.f && takes.getSample (3, i) == 0.f)
         {
@@ -288,6 +299,40 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
         }
         else gap = 0;
     }
+    // A successful waveform comparison alone says nothing about deadlines.
+    // Count a late arrival separately from a call that began within its slot.
+    // Measure after both captures. Do not change or re-time any audio.
+    int arrivedLate = 0, finishedLate = 0, longCalls = 0;
+    int lateEntryFrames = 0, lateExitFrames = 0, timelyFrames = 0;
+    int compressed = 0, affected = 0;
+    for (int b = 0; b < blocks; ++b)
+    {
+        const auto& t = timing[b];
+        const auto deadline = timing[0].due + std::chrono::nanoseconds (1000000000LL * (b + 1) * hostBlock / rate);
+        if (t.entry >= deadline) { ++arrivedLate; lateEntryFrames += t.different; }
+        else if (t.end > deadline) { ++finishedLate; lateExitFrames += t.different; }
+        else timelyFrames += t.different;
+        if (t.end - t.entry > deadline - t.due) ++longCalls;
+        if (! t.different) continue;
+        ++affected;
+        // Lower bound on the available worker time for the last output tap.
+        // The callback that submitted its input may have done so before exit.
+        const int last = (b + 1) * hostBlock - 1 - latency[1];
+        if (last < 0) continue;
+        const auto position = double (last) * 48000.0 / rate;
+        const auto n = static_cast<long long> (position);
+        const auto tick = (n + (position == n ? 0 : 2)) / 48;
+        const auto submitted = ((tick + 1) * rate - 1) / 1000 / hostBlock;
+        if (submitted >= 0 && submitted <= b && t.entry - timing[size_t (submitted)].end < std::chrono::milliseconds (1))
+            ++compressed;
+    }
+    require (lateEntryFrames + lateExitFrames + timelyFrames == differences, "comparison timing count mismatch");
+    std::cout << "Host timing blocks=" << blocks << " arrived_late=" << arrivedLate
+              << " finished_late=" << finishedLate << " over_budget=" << longCalls
+              << " affected=" << affected << " affected_lead_below_1ms=" << compressed
+              << " different_on_late_entry=" << lateEntryFrames
+              << " different_on_late_exit=" << lateExitFrames
+              << " different_on_time=" << timelyFrames << std::endl;
     std::cout << "Rack playback " << bundle.getFileName() << " rate=" << rate
               << " block=" << hostBlock << " load_ms=" << loadMs << " frames=" << frames << " differences=" << differences
               << " silent=" << silent << " longest_gap=" << longestGap
@@ -396,4 +441,4 @@ source = source.replace(anchor, extra + anchor)
 source = source.replace(layout, layout + '''
     if (basename == "Studio Rack")
         return probeRack (instance, bundle, checkRender);''')
-path.write_text("#include <array>\n#include <algorithm>\n#include <chrono>\n#include <cstdlib>\n#include <thread>\n#include <atomic>\n#if defined(__APPLE__)\n#include <mach/mach_time.h>\n#include <pthread/qos.h>\n#endif\n" + source)
+path.write_text("#include <array>\n#include <algorithm>\n#include <chrono>\n#include <cstdlib>\n#include <thread>\n#include <vector>\n#include <atomic>\n#if defined(__APPLE__)\n#include <mach/mach_time.h>\n#include <pthread/qos.h>\n#endif\n" + source)

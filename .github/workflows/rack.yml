@@ -261,21 +261,42 @@ jobs:
           parent=$(git rev-parse HEAD^)
           run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$parent&branch=studio-rack&event=push" --jq '.workflow_runs[] | select(.path == ".github/workflows/rack.yml") | .id')
           [[ "$run" =~ ^[0-9]+$ ]]
+          echo "Using parent $parent and package run $run"
           gh run download "$run" --name Studio-Rack-macos-15 --dir out
-          (cd out && shasum -a 256 -c ./*.sha256)
+          (cd out && shasum -a 256 -c ./*.sha256 && shasum -a 256 ./*.zip)
           mkdir -p Packages
           ditto -x -k out/*-macOS.zip Packages
           cmake --build build --target DapresProbe Rack_recall --parallel 3
           node Derived/Rack/tests/live.mjs
           status=0
           for unit in "$PWD"/Packages/Studio-Rack/*; do
+            echo "Original wide recall checks, ordinary clock"
             for rate in 48000 96000; do
               RACK_RECALL_PATCH="$PWD/test-29-active.json" RACK_RECALL_EXPORT="$PWD/control.json" build/DapresProbe "$unit" "$rate" || status=1
             done
             build/Rack_recall "$unit/Contents/Resources" control.json || status=1
+            echo "Original starter checks, absolute clock"
             for rate in 44100 48000 96000; do
               RACK_HOST_CLOCK=1 build/DapresProbe "$unit" "$rate" || status=1
             done
+            # Change one factor per step. Every mismatch still fails the job.
+            for scene in starter wide; do
+              unset RACK_RECALL_PATCH
+              rate=48000
+              order=(ordinary-default ordinary-interactive absolute-interactive absolute-default)
+              if [[ "$scene" == wide ]]; then
+                export RACK_RECALL_PATCH="$PWD/test-29-active.json"
+                rate=96000
+                order=(absolute-default absolute-interactive ordinary-interactive ordinary-default)
+              fi
+              for variant in "${order[@]}"; do
+                unset RACK_HOST_CLOCK
+                if [[ "$variant" = absolute-* ]]; then export RACK_HOST_CLOCK=1; fi
+                echo "Host schedule $scene ${unit##*.} $rate $variant"
+                RACK_HOST_PRIORITY="${variant#*-}" build/DapresProbe "$unit" "$rate" || status=1
+              done
+            done
+            unset RACK_HOST_CLOCK RACK_RECALL_PATCH
           done
           exit "$status"
       - name: Compare real-time playback with offline audio
