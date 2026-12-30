@@ -379,7 +379,11 @@ jobs:
     permissions:
       contents: read
       actions: read
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(startsWith(github.event.head_commit.message, 'Timing check · workers') && '["macos-26","macos-26-intel"]' || '["macos-15"]') }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -390,6 +394,9 @@ jobs:
         run: |
           bash Rack/kit/setup.sh
           cmake --build build --target Rack_live --parallel 3
+      - name: Measure worker time and voltage exchange
+        if: startsWith(github.event.head_commit.message, 'Timing check · workers')
+        run: bash Rack/kit/measure.sh
       - name: Compare first playback with the parent package
         if: startsWith(github.event.head_commit.message, 'Timing check · restore')
         env:

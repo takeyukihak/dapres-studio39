@@ -27,6 +27,9 @@ struct Observation {
     }
 };
 }
+#if defined(RACK_TRACE_LANES)
+#include "Lanes.h"
+#endif
 #define RACK_TIME_SCOPE(name) ::pacing::Observation observation{::pacing::name}
 #include "Stream.h"
 #undef RACK_TIME_SCOPE
@@ -203,6 +206,9 @@ int main(int argc,char** argv){
         std::cout<<"Bounce to live: two resets, 61952 stereo frames matched"<<std::endl;
     }
     u.reset();
+#if defined(RACK_TRACE_LANES)
+    if(!lanes::report())failed=true;
+#endif
     auto report=[](const char* name,const pacing::Timing& part){
         std::cout<<" "<<name<<"="<<part.peak<<"/"<<part.overTen;
     };

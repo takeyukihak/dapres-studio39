@@ -42,6 +42,10 @@ private:
         std::string problem;
         enum class Task { audio, edit, reset };
         Task task=Task::audio;
+#if defined(RACK_TRACE_LANES)
+        lanes::Cycle cycle;
+        lanes::Span* trace=nullptr;
+#endif
         const Receiver* receiver=nullptr;
         const std::string* edit=nullptr;
         ~Pool(){
@@ -49,7 +53,13 @@ private:
             for(auto& t:threads)if(t.joinable())t.join();
         }
         bool rendezvous(int slot,bool producer){
+#if defined(RACK_TRACE_LANES)
+            lanes::Exchange elapsed(producer);
+#endif
             std::unique_lock<std::mutex> lock(mutex);
+#if defined(RACK_TRACE_LANES)
+            elapsed.acquired();
+#endif
             if(broken||shutdown)return false;
             if(slot>=0){
                 if(unsigned(slot)>=count)return false;
@@ -99,6 +109,9 @@ private:
             broken=true;changed.notify_all();
         }
         void process(Machine& m,unsigned rank){
+#if defined(RACK_TRACE_LANES)
+            lanes::Work duration(trace,rank);
+#endif
             for(unsigned i=0;i<count;i++){
 #if defined(RACK_BEFORE_SECOND)
                 if(i==1&&rank==destination)RACK_BEFORE_SECOND();
@@ -146,6 +159,9 @@ private:
                 if(task==Task::reset)for(auto& m:lanes)m->io=master.io;
                 edit=patch;receiver=sink;
                 completed.fill(0);waiting.fill(false);count=size;destination=unsigned(owner);
+#if defined(RACK_TRACE_LANES)
+                trace=cycle.begin(size);
+#endif
                 finished=0;++serial;ready.notify_all();
             }
             try{
@@ -155,6 +171,9 @@ private:
             }catch(const std::exception& e){fail(e.what());}
             std::unique_lock<std::mutex> lock(mutex);
             done.wait(lock,[&]{return finished==2;});
+#if defined(RACK_TRACE_LANES)
+            lanes::finish(trace);trace=nullptr;
+#endif
             edit=nullptr;receiver=nullptr;
             if(broken)throw std::runtime_error(problem);
             if(operation==Task::audio)master.io=responses[size-1];
