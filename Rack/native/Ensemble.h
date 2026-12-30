@@ -140,6 +140,23 @@ public:
         }
         return value;
     }
+    // Intel hosts can incur compilation stalls after the first second of
+    // a wide graph. Exercise its three contexts during an idle recall.
+    // Keep no rendered sound, envelope, clock, note or display history.
+    template<typename Idle> void prepareVoices(Idle idle){
+        if(!pool||!fresh||!idle())return;
+        auto saved=io;
+        io.fill(0);io[97]=1;io[291]=2;
+        for(int k=0;k<2048;k++){
+            if(k&&!idle())break;
+            render();
+            if(k%48==47)frame();
+        }
+        io=saved;
+        for(auto& m:pool->lanes){m->io=io;m->reset();}
+        Machine::reset();
+        committed=false;fresh=true;owner=0;
+    }
     void render(){
         if(fresh){
             fresh=false;

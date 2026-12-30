@@ -153,6 +153,10 @@ class Stream {
             try {
                 if(item.second){auto wanted=desired.load();vm.reset();active=wanted;selective=false;}
                 auto j=vm.patch(item.first);
+                #if defined(__x86_64__)
+                if(item.second&&item.first.find("\"actions\"")==std::string::npos)
+                    vm.prepareVoices([&]{return !input.queued()&&!change&&!exiting&&active==desired.load();});
+                #endif
                 std::lock_guard<std::mutex> lock(mutex);
                 current=j;
                 if(updates.empty() && &item==&batch.back())display=j;
@@ -296,6 +300,11 @@ public:
         // Reserve headroom for bursts of adjacent host callbacks. Keep
         // the total below the request queue's 256 one-millisecond slots.
         delay=int(std::ceil(rate*.016))+4*std::clamp(maxBlock,1,int(rate*.034));
+        #if defined(__x86_64__)
+        // Limit additional scheduling headroom to one block on Intel.
+        // A 127-frame callback adds 127 samples, never a large-block delay.
+        delay+=std::clamp(maxBlock,1,int(rate*.02));
+        #endif
         margin=std::max(10u,5u+unsigned(std::ceil(std::clamp(maxBlock,1,int(rate*.052))*1000./rate)));
         reset();return delay;
     }

@@ -6,11 +6,11 @@ permissions:
   contents: read
 jobs:
   mac:
-    if: "!startsWith(github.event.head_commit.message, 'Registration check') && !startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Individual packages')"
+    if: "!startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Individual packages')"
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-26-intel]
+        os: [macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
@@ -78,7 +78,7 @@ jobs:
             test-*.json
           retention-days: 7
   panels:
-    if: "!startsWith(github.event.head_commit.message, 'Registration check') && !startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Rack package')"
+    if: "!startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Rack package')"
     strategy:
       fail-fast: false
       matrix:
@@ -205,38 +205,31 @@ jobs:
       - name: Compare live, serial and offline audio
         run: bash Rack/kit/check-portable.sh
 
-  registration:
-    if: "startsWith(github.event.head_commit.message, 'Registration check')"
-    permissions:
-      contents: read
-      actions: read
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-26, macos-26-intel]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+  intel:
+    if: ${{ !cancelled() && needs.mac.result != 'skipped' }}
+    needs: mac
+    runs-on: macos-26-intel
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          fetch-depth: 2
-      - name: Restore the exact universal installer and its paired host
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: Studio-Rack-macos-26
+          path: out
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: Rack-Checks-macos-26
+          path: checks
+      - name: Check the identical universal installer and tests
         run: |
           set -euo pipefail
-          test -z "$(git diff --name-only HEAD^ HEAD -- . ':!.github/workflows/rack.yml' ':!Rack/kit/au.py')"
-          parent=$(git rev-parse HEAD^)
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$parent&branch=studio-rack&event=push" --jq '.workflow_runs[] | select(.path == ".github/workflows/rack.yml") | .id')
-          [[ "$run" =~ ^[0-9]+$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs[] | select(.name == "mac (macos-26)") | .steps[] | select(.name == "Check routings and independent engines") | .conclusion' | grep -x success
-          gh run download "$run" --name Studio-Rack-macos-26 --dir out
-          gh run download "$run" --name Rack-Checks-macos-26 --dir checks
           (cd out && shasum -a 256 -c ./*.sha256)
           mkdir -p Packages
           ditto -x -k out/*-macOS.zip Packages
-          chmod +x checks/build/DapresProbe
+          chmod +x checks/build/*
+          test "$(uname -m)" = x86_64
       - name: Validate installed Audio Unit discovery and initialization
         env:
           HOSTED_TEST_MACHINE: ${{ runner.environment }}
@@ -251,3 +244,20 @@ jobs:
           for unit in "/Library/Audio/Plug-Ins/Components/Studio Rack.component" "/Library/Audio/Plug-Ins/VST3/Studio Rack.vst3"; do
             for hz in 44100 48000 96000; do checks/build/DapresProbe "$unit" "$hz"; done
           done
+
+      - name: Compare real-time and serial playback on Intel
+        if: ${{ !cancelled() && hashFiles('checks/build/Rack_live') != '' }}
+        run: |
+          set -eu
+          cd checks
+          resources="$PWD/../Packages/Studio-Rack/Studio Rack.component/Contents/Resources"
+          build/Rack_stream "$resources"
+          build/Rack_parallel "$resources" test-29-active.json test-split-*.json test-29-linked.json test-32.json test-midi.json
+          status=0
+          build/Rack_live "$resources" 127 || status=1
+          build/Rack_live "$resources" 512 test-29.json || status=1
+          build/Rack_live "$resources" 1024 test-29-linked.json || status=1
+          build/Rack_live "$resources" 1024 test-32.json || status=1
+          build/Rack_live "$resources" 512 test-midi.json 48000 gestures || status=1
+          build/Rack_live "$resources" 1024 test-29-active.json || status=1
+          exit "$status"

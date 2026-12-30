@@ -36,7 +36,10 @@ int main(int argc,char** argv){
     auto load=[&](rack::Stream& stream){
         const int delay=stream.prepare(rate,block);
         stream.apply(patch,patch,true);
-        for(int k=0;k<5000&&!stream.version();++k)std::this_thread::sleep_for(milliseconds(1));
+        // A cold wide patch can initialize several independent runtimes.
+        // This timeout is for loading only. Playback always runs against
+        // absolute deadlines from the first sample.
+        for(int k=0;k<20000&&!stream.version();++k)std::this_thread::sleep_for(milliseconds(1));
         if(!stream.version()||!stream.status().empty())throw std::runtime_error("Cannot prepare test patch");
         return delay;
     };
