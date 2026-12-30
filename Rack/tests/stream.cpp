@@ -28,7 +28,7 @@ void workerGate(const std::atomic<bool>& exiting){
 #include <vector>
 // Pause the worker, never the host. This reproduces a specific queue
 // depth independently of timer jitter or the number of available cores.
-static int interruption(const char* path,bool overflow,bool twice=false){
+static int interruption(const char* path,bool overflow,bool twice=false,int pause=85){
     auto live=std::make_unique<rack::Stream>(path);
     // 192 gives an integral number of internal 48-frame intervals.
     int delay=live->prepare(48000,192);
@@ -36,7 +36,7 @@ static int interruption(const char* path,bool overflow,bool twice=false){
     hold=true;live->snapshot();
     for(int k=0;!waiting&&k<4000;++k)std::this_thread::sleep_for(std::chrono::milliseconds(1));
     if(!waiting){hold=false;return 21;}
-    int missed=overflow?300:85;
+    int missed=overflow?int(rack::Requests::capacity)+44:pause;
     int end=delay+missed*48;
     for(int k=0;k<end;k++){
         if(k==240)live->event(144,52,115);
@@ -74,7 +74,8 @@ static int interruption(const char* path,bool overflow,bool twice=false){
     live->finishOfflineBlock();
     if(!overflow&&(live->misses()!=unsigned(missed)||energy<.0001))return 26;
     if(twice)std::cout<<"Two interruptions: 9600 recovered stereo frames matched"<<std::endl;
-    else std::cout<<(overflow?"Input overflow: bounce completed":"85 ms interruption: 4800 recovered stereo frames matched")<<std::endl;
+    else if(overflow)std::cout<<"Input overflow: bounce completed"<<std::endl;
+    else std::cout<<pause<<" ms interruption: 4800 recovered stereo frames matched"<<std::endl;
     return 0;
 }
 // A strike issued immediately after prepare must be audible even when
@@ -178,7 +179,8 @@ static int noteAfterOverflow(const char* path){
             hold=true;s->snapshot();
             for(int k=0;!waiting&&k<4000;++k)std::this_thread::sleep_for(std::chrono::milliseconds(1));
             if(!waiting){hold=false;return 31;}
-            const int end=delay+300*48;
+            const int beyond=int(rack::Requests::capacity)+44;
+            const int end=delay+beyond*48;
             for(int k=0;k<end;k++){
                 if((pass==1&&k==240)||(pass==2&&k==end-96))s->event(144,52,115);
                 // A real MIDI overflow still requires the emergency release.
@@ -186,7 +188,7 @@ static int noteAfterOverflow(const char* path){
                 float l,r;s->sample(l,r,110,false,false);
             }
             hold=false;
-            if(s->misses()<=300)return 32;
+            if(s->misses()<=unsigned(beyond))return 32;
         }
         double energy=0;
         for(int k=0;k<delay+4800;k++){
@@ -417,6 +419,10 @@ int main(int argc,char** argv){
  if(int e=noteAfterOverflow(argv[1]))return e;
  if(int e=strikeAfterPrepare(argv[1]))return e;
  if(int e=interruption(argv[1],false))return e;
+ // The queued history includes the processing lead. Preserve every
+ // subsequent sample even when that history exceeds 256 intervals.
+ for(int pause:{224,300})
+    if(int e=interruption(argv[1],false,false,pause))return e;
  if(int e=interruption(argv[1],true))return e;
  // Replay a transient miss followed by a sustained stall. A drop
  // decision may never consume a future or offline request.
@@ -426,12 +432,13 @@ int main(int argc,char** argv){
  rack::Recovery recovery;
  for(int t=0;t<136;t+=8)if(recovery.skip(t,135,204-t,false))return 8;
  if(recovery.skip(136,135,230,false))return 9;
- for(int t=137;t<=217;t+=8){
-    if(recovery.skip(t,t+60,180,false)!=(t>=201))return 10;
+ for(int t=137;t<=281;t+=8){
+    if(recovery.skip(t,t+60,180,false)!=(t>=265))return 10;
  }
- if(recovery.skip(218,217,252,false)||!recovery.skip(219,270,220,false)||
-    !recovery.skip(270,270,0,false)||recovery.skip(271,270,255,false)||
-    recovery.skip(272,800,255,true))return 11;
+ constexpr auto slots=rack::Requests::capacity;
+ if(recovery.skip(282,281,slots-1,false)||recovery.skip(283,340,slots-37,false)||
+    !recovery.skip(284,340,slots-36,false)||!recovery.skip(340,340,0,false)||
+    recovery.skip(341,340,slots-1,false)||recovery.skip(342,900,slots-1,true))return 11;
  auto s=std::make_unique<rack::Stream>(argv[1]);
  auto p=s->patch();if(p.empty()){std::cerr<<s->status()<<"\n";return 3;}
  int i=0;

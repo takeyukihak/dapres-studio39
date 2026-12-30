@@ -72,7 +72,12 @@ struct Result {
 // can still be reading. Only the host writes or resets. The worker
 // retains a single page for the entire dispatch, including peek/pop.
 class Requests {
-    using Page=Pipe<Request,256>;
+public:
+    // Headroom for the processing lead and a short interruption. The
+    // host does not wait for this queue to fill before playback.
+    static constexpr unsigned capacity=512;
+private:
+    using Page=Pipe<Request,capacity>;
     Page pages[3];
     std::atomic<unsigned> current{0},claimed{0};
     unsigned writer=0,reader=0;
@@ -151,14 +156,15 @@ struct Recovery {
     bool skip(long long tick,long long expired,unsigned queued,bool offline){
         if(offline||tick>expired){start=-1;draining=stalled=false;return false;}
         // Leave room for a 34 ms host block plus the interval in flight.
-        if(queued>=220)draining=true;
+        constexpr auto pressure=Requests::capacity-36;
+        if(queued>=pressure)draining=true;
         const long long distance=expired-tick+1;
         if(start<0){start=tick;behind=distance;}
         if(tick-start>=64){
             // One callback burst can hold the backlog level even when
             // the graph is catching up. If there is still a full window
             // of headroom, require a second non-improving window.
-            if(distance>=behind&&(stalled||queued>=220-64))draining=true;
+            if(distance>=behind&&(stalled||queued>=pressure-64))draining=true;
             stalled=distance>=behind;
             start=tick;behind=distance;
         }
@@ -508,7 +514,7 @@ public:
         rate=std::clamp(sampleRate,8000.,384000.);
         // Fixed for this prepare cycle. Small blocks retain a short lead.
         // Reserve headroom for bursts of adjacent host callbacks. Keep
-        // the total below the request queue's 256 one-millisecond slots.
+        // the total below the request queue's capacity.
         delay=int(std::ceil(rate*.016))+4*std::clamp(maxBlock,1,int(rate*.034));
         #if defined(__x86_64__)
         // Limit additional scheduling headroom to one block on Intel.
