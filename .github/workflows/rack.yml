@@ -52,15 +52,8 @@ jobs:
           retention-days: 14
           compression-level: 0
           if-no-files-found: error
-      - name: Install Studio Rack, verify both formats and run auval
+      - name: Validate staged editors and plug-in audio before installation
         if: ${{ !cancelled() && hashFiles('out/Studio-Rack*.zip') != '' }}
-        env:
-          HOSTED_TEST_MACHINE: ${{ runner.environment }}
-        run: python3 Rack/kit/au.py rack
-      - name: Check native editor and plug-in audio in both hosts
-        if: ${{ !cancelled() && hashFiles('out/Studio-Rack*.zip') != '' }}
-        env:
-          HOSTED_TEST_MACHINE: ${{ runner.environment }}
         run: bash Rack/kit/validate.sh rack
       - name: Check routings and independent engines
         if: ${{ !cancelled() && hashFiles('build/libRackNative.a') != '' }}
@@ -205,10 +198,16 @@ jobs:
       - name: Compare live, serial and offline audio
         run: bash Rack/kit/check-portable.sh
 
-  intel:
+  # Keep both install checks on clean systems. Use one archive, so
+  # discovery and host differences cannot depend on a second compilation.
+  installed:
     if: ${{ !cancelled() && needs.mac.result != 'skipped' }}
     needs: mac
-    runs-on: macos-26-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -229,7 +228,11 @@ jobs:
           mkdir -p Packages
           ditto -x -k out/*-macOS.zip Packages
           chmod +x checks/build/*
-          test "$(uname -m)" = x86_64
+          if [ "${{ matrix.os }}" = macos-26-intel ]; then
+            test "$(uname -m)" = x86_64
+          else
+            test "$(uname -m)" = arm64
+          fi
       - name: Validate installed Audio Unit discovery and initialization
         env:
           HOSTED_TEST_MACHINE: ${{ runner.environment }}
@@ -246,11 +249,11 @@ jobs:
           done
 
       - name: Compare real-time and serial playback on Intel
-        if: ${{ !cancelled() && hashFiles('checks/build/Rack_live') != '' }}
+        if: ${{ !cancelled() && matrix.os == 'macos-26-intel' && hashFiles('checks/build/Rack_live') != '' }}
         run: |
           set -eu
           cd checks
-          resources="$PWD/../Packages/Studio-Rack/Studio Rack.component/Contents/Resources"
+          resources="/Library/Audio/Plug-Ins/Components/Studio Rack.component/Contents/Resources"
           build/Rack_stream "$resources"
           build/Rack_parallel "$resources" test-29-active.json test-split-*.json test-29-linked.json test-32.json test-midi.json
           status=0

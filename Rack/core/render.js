@@ -92,6 +92,7 @@ function rackDivide(rank,memory,wait){
  group={rank,memory,wait}
  bind()
 }
+function rackCanBatch(){return !!rack.graph.split?.independent}
 function rackWide(){return wide(rack.graph,rack.master)}
 function rackPeak(v){if(v!==undefined)peak=v;return peak}
 function rackOwner(){return rack.graph.nodes.get(rack.master).owner||0}
@@ -312,4 +313,4 @@ function rackJoin(a,b){
  if(rackOwner())f.peak=others[rackOwner()].peak
  return JSON.stringify(f)
 }
-Object.assign(globalThis,{rackPeak,rackWide,rackOwner,rackJoin,rackDivide,rackStart,rackPrime,rackSet,rackReset,rackRender,rackFrame})
+Object.assign(globalThis,{rackCanBatch,rackPeak,rackWide,rackOwner,rackJoin,rackDivide,rackStart,rackPrime,rackSet,rackReset,rackRender,rackFrame})

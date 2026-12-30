@@ -61,6 +61,24 @@ for n in range(36):
         subprocess.run(["sudo","touch",base],check=True)
         subprocess.run(["killall","-TERM","AudioComponentRegistrar"],check=False)
     time.sleep(2)
+    if n in (4,16) and sys.argv[1]=="rack":
+        # A bulk installer can finish before the per-user registry starts
+        # watching the directory. Re-announce only the newly installed
+        # bundle, without changing its contents, signature or final path.
+        for f,key in zip(plugins,targets):
+            if key not in missing:continue
+            bundle=base/f.name
+            with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as tmp:
+                parked=Path(tmp)/f.name
+                subprocess.run(["sudo","mv",bundle,parked],check=True)
+                try:
+                    time.sleep(2)
+                    scan()
+                finally:
+                    subprocess.run(["sudo","mv",parked,bundle],check=True)
+                subprocess.run(["diff","-qr",f,bundle],check=True)
+                subprocess.run(["codesign","--verify","--strict","--all-architectures",bundle],check=True)
+            time.sleep(3)
     if n in (8,20) and sys.argv[1]=="rack":
         # Refresh only the disposable runner's cache, leaving the installed
         # binaries untouched. Keep the previous cache for diagnostics.

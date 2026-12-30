@@ -45,7 +45,9 @@ export function partition(graph,rank,memory,wait){
   for(const lane of row.outputs){
    if(!lane.interconnect){
     const start=slot*48
-    lane.interconnect=memory.subarray(start,start+48)
+    lane.blocks=Array.from({length:memory.length/(128*48)},(_,k)=>
+     memory.subarray(k*128*48+start,k*128*48+start+48))
+    lane.interconnect=lane.blocks[0]
     if(!s.remote)lane.interconnect.set(lane.data)
    }
    slot++
@@ -53,7 +55,7 @@ export function partition(graph,rank,memory,wait){
  }
  // Edges inside a component are already delayed by one block. Read their
  // previous values before any worker starts producing this block.
- const reads=[]
+ const reads=[],receive=new Set(),cross=[]
  for(const e of graph.edges){
   const r=graph.routes.get(e.id)
   const from=graph.rows.get(e.from),to=graph.rows.get(e.to)
@@ -64,7 +66,7 @@ export function partition(graph,rank,memory,wait){
   links.get(from).add(lane)
   if(graph.delayed.has(e.id)){
    if(!to.s.remote)reads.push(lane)
-  }else if(!to.s.remote)r.samples=lane.interconnect
+  }else if(!to.s.remote){receive.add(lane);cross.push([r,lane])}
  }
  const roots=new Set()
  for(const row of graph.order){
@@ -93,7 +95,11 @@ export function partition(graph,rank,memory,wait){
  }
  const feedback=(graph.livePlan||graph).feedback.filter(lane=>!lane.s.remote)
  const din=(graph.livePlan||graph).dinFeedback.filter(r=>!r.remote)
- graph.split={syncPrevious:graph.feedback.length>0,work,reads,wait,feedback,din,view:{nodes:local,rows:graph.rows}}
+ const independent=!graph.feedback.length&&!graph.dinFeedback.length&&work.length<=2
+ for(const [r,lane] of cross)r.samples=independent?lane.data:lane.interconnect
+ if(!independent)receive.clear()
+ graph.split={syncPrevious:graph.feedback.length>0,independent,work,reads,wait,
+  receive:Array.from(receive),feedback,din,view:{nodes:local,rows:graph.rows}}
 }
 export function advance(split,render,din){
  const {work,reads,wait,feedback}=split
@@ -102,12 +108,18 @@ export function advance(split,render,din){
  for(const lane of reads)lane.past.set(lane.interconnect)
  if(feedback.length||reads.length||split.syncPrevious)wait()
  for(let j=0;j<work.length;j++){
-  if(j)wait()
-  const phase=work[j]
+  const phase=work[j],slot=split.independent?globalThis.audioIO[292]|0:0
+  if(j){
+   // Producers may start the next interval as soon as their own outputs
+   // are ready. The final stage still waits for every input to this slot.
+   if(split.independent)wait(slot,phase.length===0)
+   else wait()
+   if(phase.length)for(const lane of split.receive)lane.data.set(lane.blocks[slot])
+  }
   for(let k=0;k<phase.length;k++){
    const {row,writes}=phase[k]
    render(row)
-   for(let i=0;i<writes.length;i++)writes[i].interconnect.set(writes[i].data)
+   for(let i=0;i<writes.length;i++)writes[i].blocks[slot].set(writes[i].data)
   }
  }
 }

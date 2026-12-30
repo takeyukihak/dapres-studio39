@@ -27,6 +27,11 @@ public:
         if(w-rd.load(std::memory_order_acquire)>=capacity)return false;
         data[w%capacity]=t;wr.store(w+1,std::memory_order_release);return true;
     }
+    bool peek(T& out)const{
+        auto r=rd.load(std::memory_order_relaxed);
+        if(r==wr.load(std::memory_order_acquire))return false;
+        out=data[r%capacity];return true;
+    }
     bool pop(T& out){
         auto r=rd.load(std::memory_order_relaxed);
         if(r==wr.load(std::memory_order_acquire))return false;
@@ -153,10 +158,8 @@ class Stream {
             try {
                 if(item.second){auto wanted=desired.load();vm.reset();active=wanted;selective=false;}
                 auto j=vm.patch(item.first);
-                #if defined(__x86_64__)
                 if(item.second&&item.first.find("\"actions\"")==std::string::npos)
                     vm.prepareVoices([&]{return !input.queued()&&!change&&!exiting&&active==desired.load();});
-                #endif
                 std::lock_guard<std::mutex> lock(mutex);
                 current=j;
                 if(updates.empty() && &item==&batch.back())display=j;
@@ -170,7 +173,7 @@ class Stream {
         }
     }
     void work(){
-        Request deferred{};Recovery recovery;
+        Request deferred{};Recovery recovery;Ensemble::Batch data{};
         unsigned frameAge=0;
         while(!exiting){
             if(change.load())accept();
@@ -210,23 +213,43 @@ class Stream {
                     }
                     deferred.count=0;
                 }
-                Result b;b.generation=q.generation;b.tick=q.tick;
+                unsigned count=1;
+                auto pack=[&](const Request& msg,Ensemble::Block& io){
+                    io[291]=msg.offline?0.f:(selective?1.f:2.f);
+                    io[96]=msg.tempo;io[97]=msg.running?1.f:0.f;io[98]=float(msg.count);
+                    for(unsigned k=0;k<msg.count;k++){
+                        io[99+3*k]=msg.events[k].status;
+                        io[100+3*k]=msg.events[k].a;io[101+3*k]=msg.events[k].b;
+                    }
+                };
+                bool ok=false;
                 try{
                     if(active!=q.generation){vm.reset();active=q.generation;selective=false;}
-                    vm.io[291]=q.offline?0.f:(selective?1.f:2.f);
-                    vm.io[96]=q.tempo;vm.io[97]=q.running?1.0f:0.0f;vm.io[98]=float(q.count);
-                    for(unsigned k=0;k<q.count;k++){
-                        vm.io[99+3*k]=q.events[k].status;
-                        vm.io[100+3*k]=q.events[k].a;vm.io[101+3*k]=q.events[k].b;
+                    if(vm.concurrent()&&!q.offline&&q.tick>expired.load()){
+                        // Consume only contiguous host requests already available.
+                        // Never wait for a span to fill or predict future input.
+                        pack(q,data[0]);
+                        Request more;
+                        while(count<Ensemble::span&&!change.load()&&input.peek(more)&&
+                              !more.offline&&more.generation==q.generation&&more.tick==q.tick+count){
+                            input.pop(more);pack(more,data[count++]);
+                        }
+                        vm.renderBatch(data,count);
+                    }else{
+                        pack(q,vm.io);vm.render();data[0]=vm.io;
                     }
-                    vm.render();
-                    for(int k=0;k<96;k++)b.samples[k]=std::isfinite(vm.io[k])?std::clamp(vm.io[k],-1.0f,1.0f):0.f;
+                    ok=true;
                 }catch(const std::exception& e){
                     std::lock_guard<std::mutex> lock(mutex);error=e.what();
                 }
-                // The host has already counted any missed deadline. Never
-                // enqueue expired audio in front of a playable block.
-                if((q.offline||q.tick>expired.load())&&!output.push(b))++overruns;
+                for(unsigned j=0;j<count;j++){
+                    Result b;b.generation=q.generation;b.tick=q.tick+j;
+                    if(ok)for(int k=0;k<96;k++){
+                        const float v=data[j][k];b.samples[k]=std::isfinite(v)?std::clamp(v,-1.0f,1.0f):0.f;
+                    }
+                    if((q.offline||b.tick>expired.load())&&!output.push(b))++overruns;
+                }
+                frameAge+=count-1;
             }
             // Defer graphics during a burst. Keep the pending request for the
             // next drain, with a bound on the time between snapshots.

@@ -40,6 +40,34 @@ int main(int argc,char** argv){
             }
         }
     }
+    // Every frame in a span has a separate host request. Exercise
+    // changing tempo, note and controller states across all span sizes.
+    reference.reset();live.reset();
+    const auto fan=reference.read(argv[2]);
+    reference.patch(fan);live.patch(fan);
+    reference.io.fill(0);reference.io[97]=1;reference.io[291]=2;
+    live.io=reference.io;reference.render();live.render();
+    if(!live.concurrent())return 12;
+    rack::Ensemble::Batch data{};
+    int t=0;
+    for(int k=0;k<96;k++){
+        unsigned count=k%rack::Ensemble::span+1;
+        for(unsigned i=0;i<count;i++,t++){
+            auto& v=data[i];v.fill(0);v[96]=90+t%77;v[97]=1;v[291]=2;
+            if(t%11==0||t%11==6){
+                v[98]=1;v[99]=t%11==0?144:128;v[100]=48+(t/11)%20;v[101]=99;
+            }
+        }
+        auto requests=data;
+        live.renderBatch(data,count);
+        for(unsigned i=0;i<count;i++){
+            reference.io=requests[i];reference.render();
+            for(int j=0;j<96;j++)if(reference.io[j]!=data[i][j])return 13;
+            frames+=48;
+        }
+        if(reference.frame()!=live.frame())return 14;
+        ++meters;
+    }
     std::cout<<"Matched serial rendering for "<<frames<<" stereo frames and "<<meters<<" displays"<<std::endl;
  }catch(const std::exception& e){std::cerr<<e.what()<<std::endl;return 7;}
 }

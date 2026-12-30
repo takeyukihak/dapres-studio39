@@ -13,8 +13,16 @@ namespace rack {
 // Each context owns its own DSP instances. A voltage lane has one writer and
 // is read only after every partition has finished the preceding phase.
 class Ensemble:public Machine {
+public:
+    static constexpr unsigned span=8;
+    using Block=decltype(Machine::io);
+    using Batch=std::array<Block,span>;
+private:
     struct Pool {
-        using Wires=std::array<double,128*48>;
+        using Wires=std::array<double,128*48*span>;
+        Batch requests{},responses{};
+        unsigned count=1,destination=0;
+        std::array<unsigned,span> completed{};
         std::shared_ptr<Wires> memory=std::make_shared<Wires>();
         std::mutex mutex;
         std::condition_variable changed;
@@ -27,9 +35,18 @@ class Ensemble:public Machine {
             {std::lock_guard<std::mutex> lock(mutex);shutdown=true;changed.notify_all();}
             for(auto& t:threads)if(t.joinable())t.join();
         }
-        bool rendezvous(){
+        bool rendezvous(int slot,bool producer){
             std::unique_lock<std::mutex> lock(mutex);
             if(broken||shutdown)return false;
+            if(slot>=0){
+                if(unsigned(slot)>=count)return false;
+                if(++completed[slot]==3){changed.notify_all();return true;}
+                if(producer)return true;
+                if(!changed.wait_for(lock,std::chrono::seconds(2),[&]{return completed[slot]==3||broken||shutdown;})){
+                    problem="Late voltage exchange";broken=true;changed.notify_all();
+                }
+                return !shutdown&&!broken;
+            }
             const unsigned p=phase;
             if(++arrived==3){++phase;arrived=0;changed.notify_all();return true;}
             if(!changed.wait_for(lock,std::chrono::seconds(2),[&]{return phase!=p||broken||shutdown;})){
@@ -37,9 +54,11 @@ class Ensemble:public Machine {
             }
             return !shutdown&&!broken;
         }
-        static JSValueRef wait(JSContextRef c,JSObjectRef fn,JSObjectRef,size_t,const JSValueRef[],JSValueRef* ex){
+        static JSValueRef wait(JSContextRef c,JSObjectRef fn,JSObjectRef,size_t n,const JSValueRef args[],JSValueRef* ex){
             auto p=static_cast<Pool*>(JSObjectGetPrivate(fn));
-            if(!p||!p->rendezvous())*ex=JSValueMakeString(c,JSName("Stopped routing"));
+            const double x=n==2?JSValueToNumber(c,args[0],nullptr):-1;
+            const int slot=x>=0&&x<span?int(x):-1;
+            if(!p||!p->rendezvous(slot,n==2&&JSValueToBoolean(c,args[1])))*ex=JSValueMakeString(c,JSName("Stopped routing"));
             return JSValueMakeUndefined(c);
         }
         static void release(void*,void* p){delete static_cast<std::shared_ptr<Wires>*>(p);}
@@ -65,6 +84,13 @@ class Ensemble:public Machine {
             if(!broken)problem=message;
             broken=true;changed.notify_all();
         }
+        void process(Machine& m,unsigned rank){
+            for(unsigned i=0;i<count;i++){
+                m.io=requests[i];m.io[292]=float(i);
+                m.render();
+                if(destination==rank)responses[i]=m.io;
+            }
+        }
         void run(int i){
 #if defined(__APPLE__)
             pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE,0);
@@ -75,27 +101,27 @@ class Ensemble:public Machine {
                 changed.wait(lock,[&]{return serial!=seen||shutdown;});
                 if(shutdown)return;
                 seen=serial;lock.unlock();
-                try{lanes[i]->render();}
+                try{process(*lanes[i],unsigned(i+1));}
                 catch(const std::exception& e){fail(e.what());}
                 lock.lock();++finished;changed.notify_all();
             }
         }
-        void render(Machine& master,int owner){
+        void render(Machine& master,int owner,unsigned size){
             {
                 std::lock_guard<std::mutex> lock(mutex);
                 if(broken)throw std::runtime_error(problem);
-                for(auto& m:lanes)m->io=master.io;
+                completed.fill(0);count=size;destination=unsigned(owner);
                 finished=0;++serial;changed.notify_all();
             }
-            try{master.Machine::render();}catch(const std::exception& e){fail(e.what());}
+            try{process(master,0);}catch(const std::exception& e){fail(e.what());}
             std::unique_lock<std::mutex> lock(mutex);
             changed.wait(lock,[&]{return finished==2;});
             if(broken)throw std::runtime_error(problem);
-            if(owner>0)std::copy_n(lanes[owner-1]->io.begin(),96,master.io.begin());
+            master.io=responses[size-1];
         }
     };
     std::unique_ptr<Pool> pool;
-    bool fresh=true,committed=false;
+    bool fresh=true,committed=false,batchable=false;
     int owner=0;
     void connect(){
         for(int i=0;i<2;++i)pool->divide(*pool->lanes[i],i+1);
@@ -104,6 +130,7 @@ class Ensemble:public Machine {
         updateOwner();
     }
     void updateOwner(){
+        batchable=JSValueToBoolean(ctx,call(Pool::method(*this,"rackCanBatch")));
         auto rank=JSValueToNumber(ctx,call(Pool::method(*this,"rackOwner")),nullptr);
         if(rank!=0&&rank!=1&&rank!=2)throw std::runtime_error("Unknown listener");
         if(owner!=int(rank)){
@@ -140,7 +167,7 @@ public:
         }
         return value;
     }
-    // Intel hosts can incur compilation stalls after the first second of
+    // Hosts can incur compilation stalls after the first second of
     // a wide graph. Exercise its three contexts during an idle recall.
     // Keep no rendered sound, envelope, clock, note or display history.
     template<typename Idle> void prepareVoices(Idle idle){
@@ -157,13 +184,20 @@ public:
         Machine::reset();
         committed=false;fresh=true;owner=0;
     }
+    bool concurrent()const{return committed&&batchable;}
+    void renderBatch(Batch& data,unsigned n){
+        if(!n||n>span||!concurrent())throw std::runtime_error("Invalid processing span");
+        std::copy_n(data.begin(),n,pool->requests.begin());
+        pool->render(*this,owner,n);
+        std::copy_n(pool->responses.begin(),n,data.begin());
+    }
     void render(){
         if(fresh){
             fresh=false;
             // Offline comparisons always start on the serial full graph.
             if(pool&&io[291]!=0)connect();
         }
-        if(committed)pool->render(*this,owner);
+        if(committed){pool->requests[0]=io;pool->render(*this,owner,1);}
         else Machine::render();
     }
     std::string frame(){

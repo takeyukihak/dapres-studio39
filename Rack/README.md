@@ -1,6 +1,6 @@
 # D’APRÈS / Studio Rack
 
-**Studio Rack 0.8.3 · 83.4 / Mac development build**
+**Studio Rack 0.8.3 · 83.5 / Mac development build**
 
 The root README and checksums describe the 0.7.5 release. The Rack directory and its build workflow extend that snapshot. The original sources, plug-in IDs and parameter IDs stay in place.
 
@@ -18,7 +18,7 @@ In live patches with more than eight modules, and in smaller patches under load,
 
 The live worker wakes on input. It measures the post-envelope signal once per block and defers display updates during bursts. The processing lead is fixed at preparation time. It reserves 16 ms plus four maximum host blocks, capped at 34 ms per block. Intel hosts reserve one additional block capped at 20 ms. At 48 kHz and block sizes 127, 512 and 1,024, the reported delay is 1,276, 2,816 and 4,864 samples on Apple silicon, or 1,403, 3,328 and 5,824 samples on Intel. This affects live MIDI response. It does not change the patch clock.
 
-When a patch loads with at least twelve modules and ten independent sources upstream of Listen, three workers can process it in parallel. They exchange voltage buffers in dependency order. Feedback connections keep their one-block delay. Each instrument stays on its original worker when a cable moves. A smaller rack expanded during playback stays on its current processor until the next cold load. During an idle preset recall on Intel, the three contexts can warm up before playback. Incoming host audio requests interrupt this preparation. The warm-up data is discarded and the graph starts again from the saved settings. A fresh offline pass uses a single serial graph.
+When a patch loads with at least twelve modules and ten independent sources upstream of Listen, three workers can process it in parallel. They exchange voltage buffers in dependency order. Independent sources can process up to eight already queued 1 ms intervals in one dispatch. Every interval keeps its own MIDI events, transport and voltage buffers. Feedback paths retain one dispatch per interval. Feedback connections keep their one-block delay. Each instrument stays on its original worker when a cable moves. A smaller rack expanded during playback stays on its current processor until the next cold load. During an idle preset recall, the three contexts can warm up before playback. Incoming host audio requests interrupt this preparation. The warm-up data is discarded and the graph starts again from the saved settings. A fresh offline pass uses a single serial graph.
 
 ## Individual plug-ins
 
