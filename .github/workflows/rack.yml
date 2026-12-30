@@ -178,9 +178,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26, macos-26-intel]
+        os: ${{ fromJSON(startsWith(github.event.head_commit.message, 'Timing check · paired outputs') && '["macos-26","macos-26-intel"]' || '["macos-15","macos-26","macos-26-intel"]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: ${{ startsWith(github.event.head_commit.message, 'Timing check · paired outputs') && 25 || 15 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -228,7 +228,48 @@ jobs:
               shasum -a 256 "$unit/Contents/MacOS/Studio Rack"
             done
           done
+      - name: Compare each listening point in the same AU and VST3
+        if: startsWith(github.event.head_commit.message, 'Timing check · paired outputs')
+        env:
+          RACK_COMPARE_PLAYBACK: '1'
+        run: |
+          set -euo pipefail
+          sw_vers
+          uname -m
+          for unit in "$PWD"/Packages/Studio-Rack/*; do
+            echo "${unit##*.} $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$unit/Contents/Info.plist")"
+          done
+          python3 -u - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          source = Path('checks/test-29-active.json').read_text()
+          target = Path('listen.json').resolve()
+          keys = ['n' + str(i) for i in range(1, 30)]
+          failed = 0
+          for index in range(29):
+              patch = json.loads(source)
+              nodes = patch['nodes']
+              if ([n['key'] for n in nodes] != keys or patch['listen'] != keys[-1]
+                  or len(patch['edges']) != 28 or any(e['to'] != keys[-1] for e in patch['edges'])):
+                  raise ValueError('Unexpected fan-in fixture')
+              # Keep all cables and the monitored slot. Place each module in
+              # that slot once. The last case is the original assignment.
+              nodes[index], nodes[-1] = nodes[-1], nodes[index]
+              nodes[index]['key'], nodes[-1]['key'] = keys[index], keys[-1]
+              target.write_text(json.dumps(patch, separators=(',', ':')))
+              formats = ('component', 'vst3')
+              for suffix in (formats if index % 2 == 0 else formats[::-1]):
+                  unit = Path('Packages/Studio-Rack/Studio Rack.' + suffix).resolve()
+                  print('Listen case', index + 1, suffix, nodes[-1]['p']['id'])
+                  result = subprocess.run(['checks/build/DapresProbe', str(unit), '48000'],
+                                          env=dict(os.environ, RACK_RECALL_PATCH=str(target)))
+                  print('Listen result', index + 1, suffix, result.returncode)
+                  failed += int(result.returncode != 0)
+          print('Listening points: failures', failed, 'of 58')
+          raise SystemExit(int(failed != 0))
+          PY
       - name: Compare the same sound on two host clocks with identical deadlines
+        if: "!startsWith(github.event.head_commit.message, 'Timing check · paired outputs')"
         env:
           RACK_COMPARE_PLAYBACK: '1'
         run: |
