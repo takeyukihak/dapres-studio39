@@ -6,6 +6,7 @@ permissions:
   contents: read
 jobs:
   mac:
+    if: "!startsWith(github.event.head_commit.message, 'Timing check')"
     runs-on: macos-15
     timeout-minutes: 35
     steps:
@@ -46,6 +47,7 @@ jobs:
         if: ${{ !cancelled() && hashFiles('Derived/Resources/core.js') != '' }}
         run: bash Rack/kit/stress.sh
   panels:
+    if: "!startsWith(github.event.head_commit.message, 'Timing check')"
     strategy:
       fail-fast: false
       matrix:
@@ -73,7 +75,7 @@ jobs:
         run: bash Rack/kit/validate.sh singles
   installer:
     needs: panels
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.panels.result != 'skipped' }}
     runs-on: macos-15
     timeout-minutes: 12
     steps:
@@ -98,3 +100,13 @@ jobs:
           retention-days: 14
           compression-level: 0
           if-no-files-found: error
+
+  playback:
+    runs-on: macos-15
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Pace three patches against the host clock
+        run: bash Rack/kit/live.sh
