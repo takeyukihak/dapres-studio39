@@ -389,14 +389,49 @@ export class RackEngine{
   this.delayed=delayed
   this.order=groups.length?order.filter(v=>!v.follower):order
   this.feedback=feedback
+  this.livePlan=null;this.liveKey=undefined
+ }
+ // Live hosts may suspend disconnected branches. Build the upstream set
+ // on a Listen or wiring change only. Follow the compiled dependencies:
+ // these include DIN, rear ribbons in both directions, sidechains, and
+ // physically connected zeroes, irrespective of the cable's gain.
+ focus(key){
+  if(this.liveKey===key)return false
+  this.liveKey=key
+  const sink=this.rows.get(key)
+  if(!sink){
+   this.livePlan=null
+   for(const s of this.nodes.values())s.sleeping=false
+   for(const tap of this.routes.values())tap.sleeping=false
+   return true
+  }
+  const parents=new Map()
+  for(const row of this.rows.values())parents.set(row,[])
+  for(const row of this.rows.values())for(const child of row.next)parents.get(child).push(row)
+  const active=new Set([sink])
+  for(const row of active)for(const input of parents.get(row))active.add(input)
+  const nodes=new Map()
+  for(const [id,s] of this.nodes){
+   s.sleeping=!active.has(this.rows.get(id))
+   if(!s.sleeping)nodes.set(id,s)
+  }
+  for(const tap of this.routes.values())tap.sleeping=!nodes.has(tap.to)
+  this.livePlan={
+   nodes,rows:this.rows,
+   order:this.order.filter(row=>active.has(row)),
+   feedback:this.feedback.filter(lane=>!lane.s.sleeping),
+   dinFeedback:this.dinFeedback.filter(tap=>!tap.sleeping)
+  }
+  return true
  }
  block(){
-  for(let j=0;j<this.dinFeedback.length;j++)snapshotDin(this.dinFeedback[j])
-  for(let j=0;j<this.feedback.length;j++){
-   const lane=this.feedback[j]
+  const plan=this.livePlan||this
+  for(let j=0;j<plan.dinFeedback.length;j++)snapshotDin(plan.dinFeedback[j])
+  for(let j=0;j<plan.feedback.length;j++){
+   const lane=plan.feedback[j]
    lane.past.set(lane.data)
   }
-  for(let i=0;i<this.order.length;i++)render(this.order[i])
+  for(let i=0;i<plan.order.length;i++)render(plan.order[i])
  }
  read(key,ch,k){return volts(this.nodes.get(key),ch,k)}
  strike(key){

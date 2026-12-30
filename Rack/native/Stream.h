@@ -17,6 +17,7 @@ template<class T, unsigned capacity> class Pipe {
     std::array<T,capacity> data{};
     alignas(64) std::atomic<unsigned> rd{0},wr{0};
 public:
+    unsigned queued()const{return wr.load(std::memory_order_acquire)-rd.load(std::memory_order_relaxed);}
     bool push(const T& t){
         auto w=wr.load(std::memory_order_relaxed);
         if(w-rd.load(std::memory_order_acquire)>=capacity)return false;
@@ -32,9 +33,9 @@ struct Event {
     unsigned char status,a,b;
 };
 struct Request {
-    unsigned generation=0,count=0;
+    unsigned generation=0,count=0,margin=10;
     long long tick=0;
-    bool running=false;
+    bool running=false,offline=false;
     float tempo=0;
     std::array<Event,Machine::maxMessages> events{};
 };
@@ -51,6 +52,10 @@ class Stream {
     std::deque<std::pair<std::string,bool>> updates;
     std::string current,display,error,meter;
     std::atomic<bool> exiting{false},fatal{false},change{false},needFrame{false};
+    std::atomic<unsigned> desired{1};
+    std::atomic<long long> expired{-1};
+    unsigned active=1;
+    bool selective=false;
     std::atomic<unsigned> overruns{0},revision{0};
     std::thread worker;
     std::condition_variable ready;
@@ -58,6 +63,7 @@ class Stream {
     Request req{};
     long long hostPos=0,inputTick=0,lastRead=-1;
     int delay=0;
+    unsigned margin=10;
     double rate=48000;
     unsigned epoch=1;
     Result next{},window[3]{};
@@ -84,7 +90,7 @@ class Stream {
         {std::lock_guard<std::mutex> lock(mutex);updates.swap(batch);change=false;}
         for(auto& item:batch){
             try {
-                if(item.second)vm.reset();
+                if(item.second){auto wanted=desired.load();vm.reset();active=wanted;selective=false;}
                 auto j=vm.patch(item.first);
                 std::lock_guard<std::mutex> lock(mutex);
                 current=j;
@@ -99,15 +105,51 @@ class Stream {
         }
     }
     void work(){
-        unsigned active=0;
+        Request deferred{};
+        bool catchingUp=false;
         while(!exiting){
             if(change.load())accept();
             Request q;
             bool live=input.pop(q);
+            if(!live&&active!=desired.load()){
+                auto wanted=desired.load();vm.reset();active=wanted;selective=false;
+            }
             if(live){
+                if(q.generation!=desired.load())continue;
+                if(deferred.generation!=q.generation){deferred={};deferred.generation=q.generation;catchingUp=false;}
+                // Under load keep the full signal path to Listen. If the host has
+                // already missed a deadline, resume near its current write head
+                // instead of spending the next callbacks synthesizing stale audio.
+                // Fold note events forward in order, including pedal and note-off.
+                auto depth=input.queued();
+                if(!q.offline&&depth>q.margin)selective=true;
+                if(!q.offline&&(q.tick<=expired.load()||catchingUp)&&depth>1){
+                    selective=true;catchingUp=true;
+                    for(unsigned i=0;i<q.count;++i){
+                        if(deferred.count==deferred.events.size()){
+                            deferred.count=0;
+                            for(int c=0;c<16;++c)deferred.events[deferred.count++]={(unsigned char)(176+c),120,0};
+                        }
+                        deferred.events[deferred.count++]=q.events[i];
+                    }
+                    continue;
+                }
+                catchingUp=false;
+                if(deferred.count){
+                    if(deferred.count+q.count<=q.events.size()){
+                        std::move_backward(q.events.begin(),q.events.begin()+q.count,q.events.begin()+q.count+deferred.count);
+                        std::copy_n(deferred.events.begin(),deferred.count,q.events.begin());
+                        q.count+=deferred.count;
+                    }else{
+                        q.count=0;
+                        for(int c=0;c<16;++c)q.events[q.count++]={(unsigned char)(176+c),120,0};
+                    }
+                    deferred.count=0;
+                }
                 Result b;b.generation=q.generation;b.tick=q.tick;
                 try{
-                    if(active!=q.generation){vm.reset();active=q.generation;}
+                    if(active!=q.generation){vm.reset();active=q.generation;selective=false;}
+                    vm.io[291]=!q.offline&&selective?1.f:0.f;
                     vm.io[96]=q.tempo;vm.io[97]=q.running?1.0f:0.0f;vm.io[98]=float(q.count);
                     for(unsigned k=0;k<q.count;k++){
                         vm.io[99+3*k]=q.events[k].status;
@@ -143,7 +185,10 @@ class Stream {
                     std::this_thread::sleep_for(std::chrono::microseconds(90));
                 }
             }
-            if(frame.tick!=want)++overruns;
+            if(frame.tick!=want){
+                if(!bounce)expired.store(want);
+                ++overruns;
+            }
         }
     }
     float at(long long n,int c)const{
@@ -180,11 +225,12 @@ public:
     }
     int prepare(double sampleRate,int maxBlock){
         rate=std::clamp(sampleRate,8000.,384000.);
-        delay=int(std::ceil(rate*.016))+std::clamp(maxBlock,1,int(rate*.112));
+        delay=int(std::ceil(rate*.024))+2*std::clamp(maxBlock,1,int(rate*.052));
+        margin=std::max(10u,5u+unsigned(std::ceil(std::clamp(maxBlock,1,int(rate*.052))*1000./rate)));
         reset();return delay;
     }
     void reset(){
-        ++epoch;inputTick=hostPos=0;lastRead=-1;next=Result{};req=Request{};panic=false;
+        ++epoch;expired.store(-1);desired.store(epoch);inputTick=hostPos=0;lastRead=-1;next=Result{};req=Request{};panic=false;
         Result discard;while(output.pop(discard)){}
     }
     void event(unsigned char s,unsigned char a,unsigned char b){
@@ -197,7 +243,7 @@ public:
         if(hostPos*1000.>=double(inputTick+1)*rate){
             if(panic){req.count=0;for(int c=0;c<16;c++)event((unsigned char)(176+c),120,0);panic=false;}
             req.generation=epoch;req.tick=inputTick++;
-            req.tempo=bpm;req.running=transport;
+            req.tempo=bpm;req.running=transport;req.offline=offline;req.margin=margin;
             while(!input.push(req)){
                 if(!offline||fatal){++overruns;panic=true;break;}
                 std::this_thread::sleep_for(std::chrono::microseconds(90));

@@ -178,6 +178,8 @@ header #run[aria-pressed=true]{color:var(--y)}
 #content .notes input{flex:1}
 @media(max-width:875px){#vol{max-width:82px}.bus{gap:9px}#volume{max-width:46px}#edit .fader{width:137px}}
 #desk.tuning #wires .pick{pointer-events:none}
+#idle{color:var(--y);white-space:nowrap;cursor:help}
+#nodes .rp-head .idle{font-size:13px;font-weight:700;padding:3px 6px;background:var(--k);color:var(--y);cursor:help}
 #nodes .ink .tag{top:auto;bottom:3px;left:auto;right:2px;pointer-events:none;font-size:10px;padding:2px 4px}
 #nodes .ink canvas.editable{touch-action:none;cursor:move}
 #nodes .jackgrid>div{min-width:0}

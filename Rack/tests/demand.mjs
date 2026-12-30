@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import {readFileSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import assert from 'node:assert/strict'
+import {rows,makeNode,wire,startRack,stageLine,makePair} from '../web/studio/rack-state.js'
+globalThis.audioIO=new Float32Array(292)
+globalThis.loadWasm=name=>{
+ const data=readFileSync(new URL((name==='core.wasm'?'../web/engine/':'../web/studio/')+name,import.meta.url))
+ return data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength)
+}
+await import(process.argv[2]?pathToFileURL(resolve(process.argv[2])):'../core/rack.js')
+rackStart();audioIO[96]=120;audioIO[97]=1
+function set(p){rackSet(JSON.stringify(p))}
+const frame=()=>JSON.parse(rackFrame())
+function render(ms){
+ const out=new Float32Array(ms*96)
+ for(let i=0;i<ms;i++){
+  rackRender()
+  out.set(audioIO.subarray(0,96),i*96)
+ }
+ assert.ok(out.every(Number.isFinite))
+ return out
+}
+function awake(){
+ const f=frame()
+ for(const m of f.meters)if(m.sleeping){
+  assert.equal(m.peak,0)
+  assert.equal(m.held,true)
+ }
+ return f.meters.filter(m=>!m.sleeping).map(m=>m.key)
+}
+function compare(p,expected,ms=300){
+ audioIO[291]=0;set(p);rackReset()
+ const baseline=render(ms)
+ assert.equal(awake().length,p.nodes.length)
+ audioIO[291]=1;rackReset()
+ const monitored=render(ms)
+ assert.deepEqual(awake(),expected)
+ assert.deepEqual(monitored,baseline,'Listen audio changed')
+ assert.equal(frame().meters.filter(m=>m.sleeping).every(m=>m.ms===0),true)
+}
+const all=[...rows.keys()].map((id,i)=>makeNode('n'+(i+1),id))
+const big={version:1,nodes:all,edges:[],listen:'n29',view:'imprint'}
+compare(big,['n29'])
+set({...big,listen:'n2'});render(25)
+assert.deepEqual(awake(),['n2'])
+assert.equal(frame().meters[28].ms,300)
+assert.equal(frame().meters[1].ms,25)
+audioIO[291]=0;render(10)
+assert.equal(awake().length,29)
+assert.equal(frame().meters[28].ms,310)
+assert.equal(frame().meters[1].ms,35)
+const start=startRack()
+start.nodes.push(makeNode('n4','plaits'),makeNode('n5','inflection'))
+start.edges.push(wire('w5','n2',1,'n4','pitch',.1))
+compare(start,['n1','n2','n3'],650)
+// Incoming zero-amount connections still break physical jack normalizations.
+start.edges.push(wire('w6','n5',2,'n3',1,0))
+set(start);render(20)
+assert.deepEqual(awake(),['n1','n2','n3','n5'])
+start.edges.pop();set(start);render(8)
+assert.deepEqual(awake(),['n1','n2','n3'])
+assert.equal(frame().meters[4].ms,20)
+const loop={version:1,nodes:['plaits','inflection','rings','tides2','plaits'].map((id,i)=>makeNode('n'+(i+1),id)),edges:[
+ wire('w1','n1',1,'n2',0,.05),wire('w2','n2',2,'n1',0,.2),wire('w3','n2',4,'n3','strum'),
+ wire('w4','n4',0,'n5',0,.1),wire('w5','n5',0,'n4',0,.1)
+],listen:'n3'}
+compare(loop,['n1','n2','n3'])
+assert.equal(frame().delayed.length,4)
+set({...loop,listen:'n4'});render(40)
+assert.deepEqual(awake(),['n4','n5'])
+const rear=stageLine(3)
+rear.nodes.push(makeNode('n4','plaits'),makeNode('n5','volts'))
+rear.listen='n2'
+rear.edges.push(wire('w1','n5',0,'n3','pitch',.1))
+compare(rear,['n1','n2','n3','n5'])
+const din=makePair('yarns','edges')
+din.nodes.push(makeNode('n3','clouds'))
+compare(din,['n1','n2'])
+const full={version:1,nodes:all,edges:all.map((n,i)=>wire('w'+(i+1),n.key,0,all[(i+1)%all.length].key,'pitch',.08)),listen:'n29'}
+compare(full,all.map(n=>n.key),200)
+console.log('PASS Listen dependencies: 29 isolated, feedback, zero amount, DIN, rear ribbon, rewiring and offline restore')

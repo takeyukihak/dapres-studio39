@@ -4,6 +4,7 @@ set -euo pipefail
 cmake --build build --target RackChecks --parallel 3
 build/Rack_stream Derived/Resources
 node Derived/Rack/tests/routes.mjs
+node Derived/Rack/tests/demand.mjs Derived/Resources/core.js
 node Derived/Rack/tests/fixtures.mjs | build/Rack_duplicates Derived/Resources
 node Derived/Rack/tests/live.mjs
 uname -m

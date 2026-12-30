@@ -50,6 +50,29 @@ function choose(p){
  return nodes.find(n=>n.p.id==='yarns'&&n.p.yarns?.enabled)?.key||
    nodes.find(n=>voices.includes(n.p.id))?.key||p.listen
 }
+function focus(live){
+ const graph=rack.graph
+ const suspended=voice?.sleeping
+ if(!graph.focus(live?rack.master:null))return
+ // Do not expose a stale cable peak or the last lit lamp of an idle panel.
+ rack.snapshot=null
+ rack.values.fill(0)
+ for(let i=0;i<rack.sources.length;i++)if(rack.sources[i].sleeping){
+  rack.lamps.fill(0,i*16,(i+1)*16)
+  rack.voices?.fill(0,i*8,(i+1)*8)
+  rack.edgeCodes?.fill(0,i*24,(i+1)*24)
+  rack.contours?.fill(0,i*288,(i+1)*288)
+  rack.ribbonGates?.fill(0,i*28,(i+1)*28)
+ }
+ if(voice?.id==='yarns'&&voice.p.yarns?.enabled){
+  if(voice.sleeping){
+   voice.midi.clear()
+   if(voice.rackYarns)voice.rackYarns.layout=-1
+  }else if(suspended){
+   for(const [k,v] of keys)voice.midi.event([voice.midi.frame,144+(k>>7),k&127,Math.abs(v)])
+  }
+ }
+}
 function rackSet(json){
  const raw=JSON.parse(json),p={volume:.5,view:'hardware',midi:'auto',running:false,muted:false,sync:true,zoom:1,...readRack(raw)}
  p.active??=p.listen
@@ -62,6 +85,7 @@ function rackSet(json){
  }
  const k=choose(p),s=rack.graph.nodes.get(k)
  if(s!==voice){clearNotes();voice=s;target=k;tail=0}
+ focus(globalThis.audioIO?.[291]>0)
  if(patch?.running&&!p.running)tail=0
  if(!patch?.running&&p.running&&manual&&!keys.size)clearNotes()
  patch=p
@@ -87,7 +111,7 @@ function midi(status,a,b){
  const on=kind===144&&b>0
  if(multi&&kind>=128&&kind<240){
   if(on){voice.hostMidi=true;voice.forced=false}
-  voice.midi.event([voice.midi.frame,status,a,b])
+  if(!voice.sleeping)voice.midi.event([voice.midi.frame,status,a,b])
  }
  if(kind===224){bend=((a+128*b)-8192)/4096;return}
  if(on){
@@ -122,6 +146,7 @@ function midi(status,a,b){
 }
 function sample(){
  for(const s of rack.sources){
+  if(s.sleeping)continue
   let d=metrics.get(s)
   if(!d){d={l:0,r:0,last:0,i:0,n:0};metrics.set(s,d)}
   let l=0,r=0
@@ -144,10 +169,11 @@ function sample(){
    d.i%=1500;d.n=Math.min(1500,d.n+3)
   }else if(d.history){d.history=null;d.i=d.n=d.last=0}
  }
- measure.sample(rack.graph)
+ measure.sample(rack.graph.livePlan||rack.graph)
 }
 function rackRender(){
  const io=globalThis.audioIO
+ focus(io[291]>0)
  const start=!transport&&io[97]>0
  transport=io[97]>0
  bpm=patch.sync&&io[96]>0&&Number.isFinite(io[96])?Math.max(1,Math.min(999,io[96])):0
@@ -165,6 +191,7 @@ function rackRender(){
  playing=true
  for(let i=0;i<rack.sources.length;i++){
   const s=rack.sources[i],p=patch.nodes[i].p
+  if(s.sleeping)continue
   s.p.bpm=bpm||p.bpm
   s.p.note=s===voice&&sounding>=0&&!s.hostMidi?Math.max(12,Math.min(105,sounding+bend)):p.note
  }
@@ -183,9 +210,9 @@ function rackRender(){
 // the stored graph always retain full precision.
 const point=x=>Math.round(x*100000)/100000
 function meter(s,i){
- const d=metrics.get(s),l=playing&&d?d.l:0,r=playing&&d?d.r:0
+ const d=metrics.get(s),live=playing&&!s.sleeping&&d,l=live?d.l:0,r=live?d.r:0
  const m={key:patch.nodes[i].key,id:s.id,l,r,peak:Math.max(l,r),ms:s.ms,
-  phase:s.g?.x??(s.beat%1||0),held:false,info:Array.from(s.info||[])}
+  phase:s.g?.x??(s.beat%1||0),sleeping:!!s.sleeping,held:!!s.sleeping,info:Array.from(s.info||[])}
  if(patch.view!=='imprint')return m
  if(s.id==='rings'&&s.p.mode===12){
   m.plate=d?.plate||0;m.metal=d?.metal||0;m.contacts=d?.last||0
@@ -195,7 +222,7 @@ function meter(s,i){
  measure.read(m,s)
  if(m.print)for(const a of [m.print.frame,m.print.ink,m.print.trace])
   for(let i=0;i<a.length;i++)if(a[i])a[i]=point(a[i])
- if(!playing&&d)m.held=true
+ if(s.sleeping||!playing&&d)m.held=true
  return m
 }
 function rackFrame(){

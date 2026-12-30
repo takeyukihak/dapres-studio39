@@ -14,6 +14,8 @@ Use **+ Module** or **Duplicate**. Drag a title to place a module. Drag from one
 
 The patch can hold up to 32 instances and 128 connections, including repeated instruments. Those limits describe the patch format. Live capacity depends on the instruments, the machine and the buffer. The engine processes 48 samples at 48 kHz per step and reports latency to the host. Host MIDI events are collected within a step. Studio Rack has a stereo output and no host audio input. Use the individual effects to process audio tracks.
 
+If the processor falls behind during live playback, a module without a path to **Listen** may show **Idle**. Its clock pauses. Connect it to the monitored path or choose it with **Listen** to resume. Feedback, control signals, rear connections and DIN are included in the active path. An overrun warning means some live audio was missed. Offline rendering processes the full graph in order.
+
 ## Individual plug-ins
 
 Each of the 29 existing instruments and effects has **Imprint** and **Hardware** tabs. Both write to the same host parameters. The Hardware tab includes the active panel controls and a parameter list for the selected program. Faded controls have no corresponding parameter in the current program. Individual plug-in jacks are reference marks. Cables are local to a Studio Rack instance.

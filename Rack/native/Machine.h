@@ -27,7 +27,7 @@ struct JSName {
 };
 struct Machine {
     static constexpr int channels=2, block=48, maxMessages=64;
-    static constexpr int dataSize=99+maxMessages*3;
+    static constexpr int dataSize=99+maxMessages*3+1;
     std::array<float,dataSize> io{};
     const std::string root;
     JSGlobalContextRef ctx=nullptr;

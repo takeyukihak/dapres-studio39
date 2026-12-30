@@ -315,9 +315,29 @@ document.addEventListener('keydown',e=>{
 })
 document.addEventListener('keyup',e=>{if(e.key==='Alt')$('desk').classList.remove('tuning')})
 window.addEventListener('blur',()=>$('desk').classList.remove('tuning'))
+const idleHint='Paused to reduce CPU load. Route this module to the output or select it in Listen to resume.'
+function idleIndicators(frame){
+ const paused=new Set()
+ for(const m of frame?.meters||[])if(m.sleeping===true)paused.add(m.key)
+ const count=$('idle')
+ if(!paused.size&&count.hidden)return
+ for(const [key,box] of surface.boxes()){
+  const badge=box.querySelector('.idle')
+  if(!paused.has(key)){badge?.remove();continue}
+  if(!badge){
+   const head=box.querySelector('.rp-head')
+   const label=el(head,'span','Idle','idle')
+   label.title=idleHint
+   head.insertBefore(label,head.querySelector('.rp-model'))
+  }
+ }
+ const text=paused.size?paused.size+' idle · no path to Listen':''
+ if(count.textContent!==text){count.textContent=text;count.hidden=!text;count.title=idleHint}
+}
 function meters(f){
  if(!rack)return
  if(f?.keys&&f.keys.join()!==rack.nodes.map(n=>n.key).join())return
+ idleIndicators(f)
  $('peak').value=f?.peak||0
  $('midiLED').classList.toggle('hot',f?.midiNote>=0)
  const auto=$('midi').options[0]

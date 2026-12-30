@@ -133,6 +133,17 @@ def check(page, index):
         click('#'+view)
         restore()
         data = frame()
+        assert page.locator('#idle').is_hidden()
+        assert page.locator('.rp-head .idle').count() == 0
+        idle = dict(data['meters'][-1], sleeping=True, held=True, l=0, r=0, peak=0)
+        paused = dict(data, meters=data['meters'][:-1]+[idle])
+        query("s => window.studioFrame(s)", json.dumps(paused))
+        assert page.locator('#idle').is_visible()
+        assert page.locator('.rp-head .idle').count() == 1
+        assert page.locator('[data-rack-node="'+idle['key']+'"] .idle').inner_text() == 'Idle'
+        query("s => window.studioFrame(s)", json.dumps(data))
+        assert page.locator('#idle').is_hidden()
+        assert page.locator('.rp-head .idle').count() == 0
         if view == 'imprint':
             expected = ['Hold' if m['held'] else 'Live' for m in data['meters']]
             actual = query("[...document.querySelectorAll('.ink canvas')].map(c=>c.dataset.status)")
