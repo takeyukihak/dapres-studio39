@@ -205,8 +205,67 @@ static int noteAfterOverflow(const char* path){
     std::cout<<"MIDI before, during and after overflow: 14400 stereo frames matched, panic verified"<<std::endl;
     return 0;
 }
+// A worker can miss only the first sample of an interval. Sampling at a
+// fractional position may request the next interval before it starts.
+// Compare the very first available sample, also while still playing live.
+static int partialInterval(const char* path){
+    using namespace std::chrono;
+    int frames=0;
+    for(int rate:{44100,48000,96000}){
+        for(bool resumeLive:{false,true}){
+            // Only the test stream should be present when the worker
+            // gate is armed. Render the reference to completion first.
+            auto ref=std::make_unique<rack::Stream>(path,rack::Ensemble::Scheduling::serial);
+            const int delay=ref->prepare(rate,192);
+            const int end=delay+(rate*85+999)/1000+(rate==48000?1:0);
+            std::vector<float> expected;
+            for(int k=0;k<end+rate/10;k++){
+                if(k==rate/200)ref->event(144,52,115);
+                float a,b;ref->sample(a,b,110,true,true);
+                if(k>=end){expected.push_back(a);expected.push_back(b);}
+            }
+            ref->finishOfflineBlock();
+            if(!ref->status().empty())return 45;
+            ref.reset();
+            auto s=std::make_unique<rack::Stream>(path);
+            if(delay!=s->prepare(rate,192))return 45;
+            hold=true;s->snapshot();
+            for(int k=0;!waiting&&k<4000;k++)std::this_thread::sleep_for(milliseconds(1));
+            if(!waiting){hold=false;return 46;}
+            for(int k=0;k<end;k++){
+                if(k==rate/200)s->event(144,52,115);
+                float l,r;s->sample(l,r,110,true,false);
+                if(l||r){hold=false;return 47;}
+            }
+            const auto misses=s->misses();
+            if(resumeLive)untilPause=unsigned(end*1000/rate);
+            hold=false;
+            if(resumeLive){
+                // Pause again immediately after all submitted work. The
+                // queued output covers the first 10 ms after the stall.
+                for(int k=0;(untilPause||!waiting)&&k<4000;k++)std::this_thread::sleep_for(milliseconds(1));
+                if(untilPause||!waiting){untilPause=0;hold=false;return 48;}
+            }
+            double energy=0;
+            for(int k=0;k<rate/10;k++){
+                float l,r;
+                const bool bounce=!resumeLive||k>=rate/100;
+                if(k==rate/100)hold=false;
+                s->sample(l,r,110,true,bounce);
+                if(l!=expected[2*k]||r!=expected[2*k+1]){hold=false;return 49;}
+                energy+=l*l+r*r;++frames;
+            }
+            s->finishOfflineBlock();
+            if(misses!=86||s->misses()!=misses||!(energy>.001)||
+               s->status().find("overrun")==std::string::npos||!s->status().empty())return 50;
+        }
+    }
+    std::cout<<"Partial interval recovery: "<<frames<<" exact stereo frames across live and bounce"<<std::endl;
+    return 0;
+}
 int main(int argc,char** argv){
  if(argc<2)return 2;
+ if(int e=partialInterval(argv[1]))return e;
  if(int e=strikeDuringEdits(argv[1]))return e;
  if(int e=interruption(argv[1],false,true))return e;
  if(int e=noteAfterOverflow(argv[1]))return e;

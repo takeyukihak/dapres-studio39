@@ -146,7 +146,7 @@ class Stream {
     std::condition_variable ready;
     bool started=false;
     Request req{};
-    long long hostPos=0,inputTick=0,lastRead=-1,submitted=-1;
+    long long hostPos=0,inputTick=0,lastRead=-1,received=-1,submitted=-1;
     int delay=0;
     unsigned margin=10;
     double rate=48000;
@@ -325,26 +325,33 @@ class Stream {
             }
         }
     }
-    void readUntil(long long t,bool bounce){
-        while(lastRead<t){
-            long long want=++lastRead;
-            auto& frame=window[want%3];
-            frame=Result{};
-            while(!fatal){
-                if(next.tick>=0&&next.generation==epoch&&next.tick>=want){
-                    if(next.tick==want){frame=next;next.tick=-1;}
-                    break;
-                }
-                if(!output.pop(next)){
-                    // An overflowing live callback can leave a hole just
-                    // before a bounce. No worker can deliver a request
-                    // the host never queued.
-                    if(!bounce||exiting||want>submitted)break;
-                    std::this_thread::sleep_for(std::chrono::microseconds(90));
-                }
+    void readUntil(long long first,long long t,bool bounce){
+        if(t<=received)return;
+        // A missed deadline belongs to a sample, not to every remaining
+        // sample of the same interval. Retry until the last needed tap
+        // has passed. Only a bounce may wait.
+        received=std::max(received,first-1);
+        while(received<t&&!fatal){
+            if(next.tick>received&&next.generation==epoch){
+                if(next.tick>t){received=t;break;}
+                received=next.tick;window[received%3]=next;next.tick=-1;
+                continue;
             }
-            if(frame.tick!=want){
-                if(!bounce)expired.store(want);
+            if(!output.pop(next)){
+                // An overflowing live callback can leave a hole just
+                // before a bounce. No worker can deliver a request
+                // the host never queued.
+                if(!bounce||exiting||received>=submitted)break;
+                std::this_thread::sleep_for(std::chrono::microseconds(90));
+            }
+        }
+        // Count each missing interval once, even if its tail arrives.
+        // A fractional position can request two taps beyond the current
+        // block and still need the last sample of the preceding block.
+        while(lastRead<t){
+            const auto want=++lastRead;
+            if(window[want%3].tick!=want){
+                if(!bounce)expired.store(first-1);
                 ++overruns;
             }
         }
@@ -409,7 +416,9 @@ public:
         reset();return delay;
     }
     void reset(){
-        ++epoch;pending=0;expired.store(-1);desired.store(epoch);inputTick=hostPos=0;lastRead=submitted=-1;next=Result{};req=Request{};panic=false;
+        ++epoch;pending=0;expired.store(-1);desired.store(epoch);inputTick=hostPos=0;lastRead=received=submitted=-1;next=Result{};
+        for(auto& frame:window)frame=Result{};
+        req=Request{};panic=false;
         Result discard;while(output.pop(discard)){}
         wake.signal();
     }
@@ -446,9 +455,10 @@ public:
         double pos=double(hostPos-1-delay)*48000./rate;
         auto n=(long long)pos;auto x=float(pos-double(n));
         if(x==0){
-            readUntil(n/48,offline);l=at(n,0);r=at(n,1);return;
+            const auto first=rate==48000.0?n/48:(n-1)/48;
+            readUntil(first,n/48,offline);l=at(n,0);r=at(n,1);return;
         }
-        readUntil((n+2)/48,offline);
+        readUntil((n-1)/48,(n+2)/48,offline);
         auto cubic=[&](int c){
             auto a=at(n-1,c),b=at(n,c),d=at(n+1,c),e=at(n+2,c);
             return b+0.5f*x*((d-a)+x*((2*a-5*b+4*d-e)+x*(3*(b-d)+e-a)));

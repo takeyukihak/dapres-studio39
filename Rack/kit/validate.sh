@@ -13,6 +13,11 @@ if [ "$1" = rack ]; then
    for item in "${units[@]}"; do
        for rate in 44100 48000 96000; do build/DapresProbe "$item" "$rate" || status=1; done
    done
+   for item in "${units[@]}"; do
+       for rate in 44100 48000 96000; do
+           RACK_COMPARE_PLAYBACK=1 build/DapresProbe "$item" "$rate" || status=1
+       done
+   done
 else
    cmake --build build --target ShowPanels --parallel 3 || status=1
    for app in build/View_*; do

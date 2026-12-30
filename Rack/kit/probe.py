@@ -81,11 +81,124 @@ MemoryBlock rackState (const MemoryBlock& saved, bool vst, bool change, bool edi
    #endif
 }
 
+// Run the complete plug-in twice with the same host events. Use absolute
+// deadlines for playback and record both channels without writing files.
+void compareRack (AudioPluginInstance& instance, const File& bundle,
+                  const std::function<void()>& checkRender)
+{
+    using Clock = std::chrono::steady_clock;
+    const int blocks = (2 * rate + block - 1) / block;
+    const int frames = blocks * block;
+    juce::AudioBuffer<float> audio (2, block), takes (4, frames);
+    takes.clear();
+    MidiBuffer midi;
+    midi.ensureSize (512);
+    int latency[2] {};
+    long long late = 0, longest = 0;
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        const bool offline = pass == 0;
+        instance.setNonRealtime (offline);
+        instance.setRateAndBufferSizeDetails (rate, block);
+        instance.prepareToPlay (rate, block);
+       #if JUCE_MAC
+        if (bundle.hasFileExtension ("component"))
+        {
+            struct Mode final : ExtensionsVisitor
+            {
+                UInt32 requested = 0;
+                bool applied = false;
+                void visitAudioUnitClient (const AudioUnitClient& client) override
+                {
+                    auto unit = client.getAudioUnitHandle();
+                    applied = AudioUnitSetProperty (unit, kAudioUnitProperty_OfflineRender,
+                               kAudioUnitScope_Global, 0, &requested, sizeof requested) == noErr;
+                }
+            } mode;
+            mode.requested = offline ? 1u : 0u;
+            instance.getExtensions (mode);
+            require (mode.applied, "cannot change rack render mode");
+        }
+       #endif
+        instance.reset();
+        latency[pass] = instance.getLatencySamples();
+        const auto start = Clock::now();
+        for (int b = 0; b < blocks; ++b)
+        {
+            const int offset = b * block;
+            audio.clear();
+            midi.clear();
+            for (int j = 0; j < 4; ++j)
+            {
+                const int at = rate / 16 + j * rate / 2 - offset;
+                if (at < 0 || at >= block) continue;
+                const int note = j < 2 ? 52 : 67;
+                midi.addEvent (j % 2 == 0 ? MidiMessage::noteOn (1, note, .88f)
+                                          : MidiMessage::noteOff (1, note), at);
+            }
+            const auto due = start + std::chrono::nanoseconds (1000000000LL * offset / rate);
+            if (! offline) std::this_thread::sleep_until (due);
+            const auto entry = Clock::now();
+            instance.processBlock (audio, midi);
+            const auto end = Clock::now();
+            if (! offline)
+            {
+                const auto us = [] (Clock::duration d) -> long long
+                {
+                    return std::chrono::duration_cast<std::chrono::microseconds> (d).count();
+                };
+                late = std::max (late, us (entry - due));
+                longest = std::max (longest, us (end - entry));
+            }
+            if (checkRender) checkRender();
+            for (int c = 0; c < 2; ++c)
+                takes.copyFrom (2 * pass + c, offset, audio, c, 0, block);
+        }
+        instance.releaseResources();
+    }
+    int first = -1, differences = 0, silent = 0, gap = 0, longestGap = 0;
+    double energy[4] {};
+    for (int i = 0; i < frames; ++i)
+    {
+        bool equal = true;
+        for (int c = 0; c < 4; ++c)
+        {
+            const float value = takes.getSample (c, i);
+            if (! std::isfinite (value) || std::abs (value) > 2.f)
+                throw std::runtime_error ("invalid rack comparison sample");
+            energy[c] += double (value) * value;
+            if (c < 2 && value != takes.getSample (c + 2, i)) equal = false;
+        }
+        if (! equal)
+        {
+            if (first < 0) first = i;
+            ++differences;
+        }
+        if (! equal && takes.getSample (2, i) == 0.f && takes.getSample (3, i) == 0.f)
+        {
+            ++silent;
+            longestGap = std::max (longestGap, ++gap);
+        }
+        else gap = 0;
+    }
+    std::cout << "Rack playback " << bundle.getFileName() << " rate=" << rate
+              << " block=" << block << " frames=" << frames << " differences=" << differences
+              << " silent=" << silent << " longest_gap=" << longestGap
+              << " first=" << first << " latency=" << latency[0] << "/" << latency[1]
+              << " late_us=" << late << " process_us=" << longest << std::endl;
+    for (auto e : energy) require (e > 1.e-10, "silent rack comparison channel");
+    require (latency[0] == latency[1], "rack latency changed between playback and bounce");
+    require (differences == 0, "rack playback differs from bounce");
+}
+
 void probeRack (AudioPluginInstance& instance, const File& bundle,
                 const std::function<void()>& checkRender)
 {
     const bool vst = bundle.hasFileExtension ("vst3");
     require (instance.getTotalNumInputChannels() == 0, "expected rack instrument");
+    if (const auto* flag = std::getenv ("RACK_COMPARE_PLAYBACK"))
+        if (std::string (flag) == "1")
+            return compareRack (instance, bundle, checkRender);
     instance.setNonRealtime (true);
     instance.setRateAndBufferSizeDetails (rate, block);
     instance.prepareToPlay (rate, block);
@@ -176,4 +289,4 @@ source = source.replace(anchor, extra + anchor)
 source = source.replace(layout, layout + '''
     if (basename == "Studio Rack")
         return probeRack (instance, bundle, checkRender);''')
-path.write_text("#include <array>\n#include <algorithm>\n" + source)
+path.write_text("#include <array>\n#include <algorithm>\n#include <chrono>\n#include <cstdlib>\n#include <thread>\n" + source)
