@@ -34,7 +34,7 @@ const keys=new Map(),sustain=new Uint8Array(16)
 function clearNotes(){
  keys.clear();sustain.fill(0);midiNote=sounding=-1;bend=0;velocity=1;manual=false
  if(!voice)return
- if(voice.hostMidi){
+ if(voice.hostMidi&&!voice.sleeping){
   for(let i=0;i<16;i++){
    voice.midi.event([voice.midi.frame,176+i,64,0])
    voice.midi.event([voice.midi.frame,176+i,123,0])
@@ -64,12 +64,18 @@ function focus(live){
   rack.contours?.fill(0,i*288,(i+1)*288)
   rack.ribbonGates?.fill(0,i*28,(i+1)*28)
  }
+ if(voice?.sleeping&&voice.hostVCA)voice.hostVCA.gain=0
  if(voice?.id==='yarns'&&voice.p.yarns?.enabled){
   if(voice.sleeping){
    voice.midi.clear()
    if(voice.rackYarns)voice.rackYarns.layout=-1
   }else if(suspended){
-   for(const [k,v] of keys)voice.midi.event([voice.midi.frame,144+(k>>7),k&127,Math.abs(v)])
+   // A negative entry has already been released under the pedal.
+   // Restore both events, so lifting the pedal can release that gate.
+   const m=voice.midi
+   for(const [k,v] of keys)m.event([m.frame,144+(k>>7),k&127,Math.abs(v)])
+   for(let ch=0;ch<16;ch++)if(sustain[ch])m.event([m.frame,176+ch,64,127])
+   for(const [k,v] of keys)if(v<0)m.event([m.frame,128+(k>>7),k&127,0])
   }
  }
 }
@@ -136,7 +142,8 @@ function midi(status,a,b){
  if(!multi&&manual){
   voice.manual=true
   voice.keyGate=midiNote>=0
-  if(on||midiNote!==prev&&midiNote>=0)voice.forced=true
+  if(voice.sleeping)voice.forced=midiNote>=0
+  else if(on||midiNote!==prev&&midiNote>=0)voice.forced=true
   voice.velocity=velocity;voice.slackVelocity=velocity
   if(sustained.has(voice.id)){
    const vca=voice.hostVCA??={gain:0,target:0,samples:new Float32Array(48)}

@@ -78,6 +78,19 @@ compare(rear,['n1','n2','n3','n5'])
 const din=makePair('yarns','edges')
 din.nodes.push(makeNode('n3','clouds'))
 compare(din,['n1','n2'])
+// A note released under the pedal while disconnected must still end.
+const mono={version:1,nodes:[makeNode('n1','yarns'),makeNode('n2','plaits')],edges:[],listen:'n2'}
+set(mono);rackReset()
+function message(...events){
+ audioIO[98]=events.length
+ audioIO.set(events.flat(),99)
+ rackRender();audioIO[98]=0;render(145)
+ return frame().voices.slice(4,8).some(Boolean)
+}
+assert.equal(message([144,52,90],[176,64,127],[128,52,0]),false)
+set({...mono,listen:'n1'})
+assert.equal(message(),true)
+assert.equal(message([176,64,0]),false)
 const full={version:1,nodes:all,edges:all.map((n,i)=>wire('w'+(i+1),n.key,0,all[(i+1)%all.length].key,'pitch',.08)),listen:'n29'}
 compare(full,all.map(n=>n.key),200)
 console.log('PASS Listen dependencies: 29 isolated, feedback, zero amount, DIN, rear ribbon, rewiring and offline restore')

@@ -9,6 +9,7 @@
 #include <condition_variable>
 #if defined(__APPLE__)
 #include <pthread/qos.h>
+#include <mach/mach_time.h>
 #endif
 namespace rack {
 // The audio callback never calls the VM. One worker owns the entire graph,
@@ -105,12 +106,21 @@ class Stream {
         }
     }
     void work(){
+        #if defined(__APPLE__)
+        mach_timebase_info_data_t timebase{};
+        mach_timebase_info(&timebase);
+        const uint64_t interval=250000ULL*timebase.denom/timebase.numer;
+        #endif
         Request deferred{};
         bool catchingUp=false;
+        unsigned idle=0;
         while(!exiting){
             if(change.load())accept();
             Request q;
             bool live=input.pop(q);
+            if(live)idle=0;
+            else if(idle<256)++idle;
+            const bool qIdle=idle==256;
             if(!live&&active!=desired.load()){
                 auto wanted=desired.load();vm.reset();active=wanted;selective=false;
             }
@@ -167,7 +177,15 @@ class Stream {
                     auto m=vm.frame();std::lock_guard<std::mutex> lock(mutex);meter=std::move(m);
                 }catch(const std::exception& e){std::lock_guard<std::mutex> lock(mutex);error=e.what();}
             }
-            if(!live)std::this_thread::sleep_for(std::chrono::microseconds(250));
+            if(!live){
+                // Keep short live wakeups on the monotonic audio time base.
+                // An instance with no transport or editor work can sleep longer.
+                #if defined(__APPLE__)
+                mach_wait_until(mach_absolute_time()+interval*(qIdle?8:1));
+                #else
+                std::this_thread::sleep_for(std::chrono::microseconds(qIdle?2000:250));
+                #endif
+            }
         }
     }
     void readUntil(long long t,bool bounce){
