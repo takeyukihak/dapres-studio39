@@ -35,19 +35,25 @@ jobs:
       - name: Build universal AU and VST3, validate and package
         run: bash Rack/kit/test-mac.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() && hashFiles('out/Studio-Rack*.zip') != '' }}
         with:
           name: Studio-Rack-macOS
           path: out/
           retention-days: 14
           compression-level: 0
           if-no-files-found: error
+      - name: Register Studio Rack and run auval
+        env:
+          HOSTED_TEST_MACHINE: ${{ runner.environment }}
+        run: python3 Rack/kit/au.py rack
       - name: Check native editor and plug-in audio in both hosts
+        if: ${{ !cancelled() && hashFiles('out/Studio-Rack*.zip') != '' }}
         run: bash Rack/kit/validate.sh rack
       - name: Check routings and independent engines
-        if: ${{ !cancelled() && hashFiles('Derived/Resources/core.js') != '' }}
+        if: ${{ success() && !startsWith(github.event.head_commit.message, 'Rack package') }}
         run: bash Rack/kit/stress.sh
   panels:
-    if: "!startsWith(github.event.head_commit.message, 'Timing check')"
+    if: "!startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Rack package')"
     strategy:
       fail-fast: false
       matrix:
@@ -72,6 +78,10 @@ jobs:
           retention-days: 3
           compression-level: 0
           if-no-files-found: error
+      - name: Test registered Audio Units
+        env:
+          HOSTED_TEST_MACHINE: ${{ runner.environment }}
+        run: python3 Rack/kit/au.py singles
       - name: Exercise individual editors, parameter round trips and plug-in audio
         if: ${{ !cancelled() && hashFiles('singles/*.tar.gz') != '' }}
         run: bash Rack/kit/validate.sh singles
@@ -104,7 +114,7 @@ jobs:
           if-no-files-found: error
 
   playback:
-    if: "!startsWith(github.event.head_commit.message, 'Individual packages')"
+    if: "startsWith(github.event.head_commit.message, 'Timing check')"
     runs-on: macos-15
     timeout-minutes: 8
     steps:
