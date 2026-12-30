@@ -196,7 +196,7 @@ class Stream {
                 Result b;b.generation=q.generation;b.tick=q.tick;
                 try{
                     if(active!=q.generation){vm.reset();active=q.generation;selective=false;}
-                    vm.io[291]=!q.offline&&selective?1.f:0.f;
+                    vm.io[291]=q.offline?0.f:(selective?1.f:2.f);
                     vm.io[96]=q.tempo;vm.io[97]=q.running?1.0f:0.0f;vm.io[98]=float(q.count);
                     for(unsigned k=0;k<q.count;k++){
                         vm.io[99+3*k]=q.events[k].status;

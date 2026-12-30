@@ -233,6 +233,14 @@ function keyEnvelope(s,lanes){
 }
 function render(row){
  const {s,inputs,outputs,base,bank}=row,p=s.p
+ // Volts has a physical fixed rail. Its pitch and knob sockets drive
+ // only its local monitor, never its output. Keep the published lane
+ // and any previous-block delay even when the monitor is suspended.
+ if(s.railOnly){
+  ++s.ms
+  for(const lane of outputs)lane.data.fill(5)
+  return
+ }
  const note=p.note,excite=s.id==='rings'?p.extras[5]:0,clocks=s.id==='marbles'?p.extras[20]:0
  s.feed=null
  if(s.id==='rings')s.ringsPitch=s.ringsStrum=null
@@ -416,7 +424,7 @@ export class RackEngine{
   const sink=this.rows.get(key)
   if(!sink){
    this.livePlan=null
-   for(const s of this.nodes.values())s.sleeping=false
+   for(const s of this.nodes.values()){s.sleeping=false;s.railOnly=false}
    for(const tap of this.routes.values())tap.sleeping=false
    return true
   }
@@ -424,13 +432,18 @@ export class RackEngine{
   for(const row of this.rows.values())parents.set(row,[])
   for(const row of this.rows.values())for(const child of row.next)parents.get(child).push(row)
   const active=new Set([sink])
-  for(const row of active)for(const input of parents.get(row))active.add(input)
+  for(const row of active){
+   if(row!==sink&&row.s.id==='volts')continue
+   for(const input of parents.get(row))active.add(input)
+  }
   const nodes=new Map()
   for(const [id,s] of this.nodes){
-   s.sleeping=!active.has(this.rows.get(id))
-   if(!s.sleeping)nodes.set(id,s)
+   const row=this.rows.get(id)
+   s.sleeping=!active.has(row)
+   s.railOnly=!s.sleeping&&row!==sink&&s.id==='volts'&&parents.get(row).some(v=>!active.has(v))
+   if(!s.sleeping&&!s.railOnly)nodes.set(id,s)
   }
-  for(const tap of this.routes.values())tap.sleeping=!nodes.has(tap.to)
+  for(const tap of this.routes.values())tap.sleeping=!nodes.has(tap.to)||this.nodes.get(tap.from).sleeping
   this.livePlan={
    nodes,rows:this.rows,
    order:this.order.filter(row=>active.has(row)),

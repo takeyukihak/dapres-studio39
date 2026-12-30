@@ -1,6 +1,6 @@
 # D’APRÈS / Studio Rack
 
-**Studio Rack 0.8.1 · 81.1 / Mac development build**
+**Studio Rack 0.8.2 · 82.1 / Mac development build**
 
 The root README and checksums describe the 0.7.5 release. The Rack directory and its build workflow extend that snapshot. The original sources, plug-in IDs and parameter IDs stay in place.
 
@@ -14,7 +14,7 @@ Use **+ Module** or **Duplicate**. Drag a title to place a module. Drag from one
 
 The patch can hold up to 32 instances and 128 connections, including repeated instruments. Those limits describe the patch format. Live capacity depends on the instruments, the machine and the buffer. The engine processes 48 samples at 48 kHz per step and reports latency to the host. Host MIDI events are collected within a step. Studio Rack has a stereo output and no host audio input. Use the individual effects to process audio tracks.
 
-If the processor falls behind during live playback, a module without a path to **Listen** may show **Idle**. Its clock pauses. Connect it to the monitored path or choose it with **Listen** to resume. Feedback, control signals, rear connections and DIN are included in the active path. An overrun warning means some live audio was missed. Offline rendering processes the full graph in order.
+In live patches with more than eight modules, and in smaller patches under load, a module without a signal path to **Listen** may show **Idle**. The fixed +5 V output of Reference is independent of its monitor controls. A branch feeding only those controls can pause until the monitor is selected. Its clock pauses. Connect it to the monitored path or choose it with **Listen** to resume. Feedback, control signals, rear connections and DIN are included in the active path. An overrun warning means some live audio was missed. Offline rendering processes the full graph in order.
 
 The live worker wakes on input. It measures the post-envelope signal once per block and defers display updates during bursts. The processing lead is fixed at preparation time. It reserves 32 ms plus six maximum host blocks, capped at 22 ms per block. At 48 kHz the reported plug-in delay is 2,298 samples for a 127-frame block, 4,608 for 512 and 7,680 for 1,024. This affects live MIDI response. It does not change the patch clock.
 
@@ -36,7 +36,7 @@ bash Rack/kit/validate.sh singles
 python3 Rack/kit/installer.py singles
 ```
 
-The paced check captures twelve seconds per patch and compares every stereo frame with a fresh full-graph render. An overrun, a nonfinite sample, a silent test or a single differing frame fails the check. The Mac workflow also installs the package on a temporary runner and compares its installed files with the staged bundles. The host probe and auval do not exercise Logic Pro.
+The paced check exercises the starter, 29 independent modules, 29 and 32 modules in feedback rings, MIDI with 48 view changes, and 29 simultaneously active modules feeding one output. A ring through a fixed rail needs fewer running processors than its panel count. The check captures twelve seconds per patch and compares every stereo frame with a fresh full-graph render. An overrun, a nonfinite sample, a silent test or a single differing frame fails the check. The Mac workflow also installs the package on a temporary runner and compares its installed files with the staged bundles. The host probe and auval do not exercise Logic Pro.
 
 The builds target Apple silicon and Intel, macOS 12 or later. The local packages use ad hoc signatures for the plug-in bundles and unsigned installer containers. Developer ID distribution and Apple notarization are separate release steps. The workflow exercises auval only on the disposable macOS runner. No signing keys are included. The installer for the individual plug-ins targets their existing system paths and can replace earlier installations. Studio Rack has a separate identifier and its own installer.
 

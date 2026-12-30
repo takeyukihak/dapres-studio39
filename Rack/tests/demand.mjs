@@ -92,5 +92,26 @@ set({...mono,listen:'n1'})
 assert.equal(message(),true)
 assert.equal(message([176,64,0]),false)
 const full={version:1,nodes:all,edges:all.map((n,i)=>wire('w'+(i+1),n.key,0,all[(i+1)%all.length].key,'pitch',.08)),listen:'n29'}
-compare(full,all.map(n=>n.key),200)
-console.log('PASS Listen dependencies: 29 isolated, feedback, zero amount, DIN, rear ribbon, rewiring and offline restore')
+// The final source before Inflection is a fixed voltage rail. Supplying
+// Monitor pitch does not alter that lane. Its first delayed block is zero.
+compare(full,['n28','n29'],300)
+assert.equal(frame().meters[27].railOnly,true)
+assert.equal(frame().meters[27].held,true)
+assert.equal(frame().values[26*2],0)
+assert.equal(frame().values[27*2],Math.fround(.4))
+const parallel={...full,edges:[...full.edges,wire('w30','n27',0,'n29','pitch',.08)]}
+compare(parallel,all.map(n=>n.key),300)
+assert.equal(frame().meters[27].railOnly,false)
+// Listen at the monitor itself and verify that the entire loop wakes.
+compare({...full,listen:'n28'},all.map(n=>n.key),300)
+compare(full,['n28','n29'],300)
+set({...full,listen:'n28'});render(25)
+assert.deepEqual(awake(),all.map(n=>n.key))
+audioIO[291]=2;set(full);rackReset();render(40)
+assert.deepEqual(awake(),['n28','n29'])
+set(parallel);render(40)
+assert.deepEqual(awake(),all.map(n=>n.key))
+const fan={...full,edges:all.slice(0,-1).map((n,i)=>wire('w'+(i+1),n.key,0,'n29','pitch',.04))}
+compare(fan,all.map(n=>n.key),300)
+assert.equal(frame().meters.every(m=>m.ms===300&&!m.railOnly),true)
+console.log('PASS Listen dependencies: 29 active, fixed rail, monitor selection, 29 isolated, feedback, zero amount, DIN, rear ribbon, rewiring and offline restore')

@@ -213,7 +213,7 @@ export const makeRackProcessor=Base=>class RackWorklet extends Base{
   if(this.study)this.study.capture(rack.nodes.get(this.study.key),b)
   for(let i=0;i<this.sources.length;i++){
    const s=this.sources[i],a=s.left
-   if(s.sleeping)continue
+   if(s.sleeping||s.railOnly)continue
    captureLamps(s,this.lamps,i*16,b)
    if(b===47&&s.edgeCodes)this.edgeCodes.set(s.edgeRead(47),i*24)
    if(s.ribbon)for(let k=0;k<6;k++)this.contours[i*288+k*48+b]=s.stageOutputs[k*48+47]
