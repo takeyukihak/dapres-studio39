@@ -1,6 +1,6 @@
 # D’APRÈS / Studio Rack
 
-**Studio Rack 0.8.3 · 83.24 / Mac development build**
+**Studio Rack 0.8.3 · 83.25 / Mac development build**
 
 The root README and checksums describe the 0.7.5 release. The Rack directory and its build workflow extend that snapshot. The original sources, plug-in IDs and parameter IDs stay in place.
 

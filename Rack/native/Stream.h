@@ -152,9 +152,15 @@ public:
 // expired work only under sustained pressure or near queue exhaustion.
 struct Recovery {
     long long start=-1,behind=0;
-    bool draining=false,stalled=false;
+    bool draining=false,stalled=false,graceUsed=false;
+    void reachedEdge(){
+        // A second interruption can follow the last expired interval.
+        // Allow one fresh window. Repeatedly reaching this edge without
+        // ever rendering a current interval is sustained overload.
+        if(!graceUsed){start=-1;stalled=false;graceUsed=true;}
+    }
     bool skip(long long tick,long long expired,unsigned queued,bool offline){
-        if(offline||tick>expired){start=-1;draining=stalled=false;return false;}
+        if(offline||tick>expired){*this=Recovery{};return false;}
         // Leave room for a 34 ms host block plus the interval in flight.
         constexpr auto pressure=Requests::capacity-36;
         if(queued>=pressure)draining=true;
@@ -404,11 +410,8 @@ class Stream {
                     }else{
                         pack(q,vm.io);vm.render();publish(vm.io);
                     }
-                    // Finish a recovery as soon as the last expired interval has
-                    // rendered. Another interruption may arrive before the next
-                    // request and must not inherit a cleared backlog. If the host
-                    // advanced the deadline meanwhile, keep tracking this one.
-                    if(q.tick+count-1==frontier&&expired.load()==frontier)recovery={};
+                    // A moving deadline belongs to the same interruption.
+                    if(q.tick+count-1==frontier&&expired.load()==frontier)recovery.reachedEdge();
                 }catch(const std::exception& e){
                     std::lock_guard<std::mutex> lock(mutex);error=e.what();
                 }

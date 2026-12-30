@@ -2,6 +2,7 @@
 #include <atomic>
 #include <thread>
 #include <chrono>
+#include <cstring>
 namespace {
 std::atomic<bool> hold{false},waiting{false},afterEdits{false};
 void afterGate(const std::atomic<bool>& exiting){
@@ -19,9 +20,16 @@ void workerGate(const std::atomic<bool>& exiting){
     waiting=false;
 }
 }
+// Count only real render calls. A discarded request costs no render slot.
+static std::atomic<unsigned> remainingRenders{0};
+static void countRender(const char* section){
+    if(remainingRenders&&std::strcmp(section,"audioSpan")==0&&--remainingRenders==0)hold=true;
+}
+#define RACK_TIME_SCOPE(section) countRender(#section)
 #define RACK_WORKER_TEST workerGate
 #define RACK_AFTER_EDITS afterGate
 #include "Stream.h"
+#undef RACK_TIME_SCOPE
 #undef RACK_WORKER_TEST
 #undef RACK_AFTER_EDITS
 #include <iostream>
@@ -76,6 +84,47 @@ static int interruption(const char* path,bool overflow,int bursts=0,int pause=85
     else if(bursts)std::cout<<"Two interruptions ("<<pause<<" + "<<burst<<" ms): 9600 recovered stereo frames matched"<<std::endl;
     else if(overflow)std::cout<<"Input overflow: bounce completed"<<std::endl;
     else std::cout<<pause<<" ms interruption: 4800 recovered stereo frames matched"<<std::endl;
+    return 0;
+}
+// A 4 ms callback supplies exactly four render slots. The worker can
+// repeatedly reach the end of the expired region while remaining silent.
+// Keep the host live through the interruption and the return of headroom.
+static int sustainedPlayback(const char* path){
+    auto s=std::make_unique<rack::Stream>(path,rack::Ensemble::Scheduling::serial);
+    int delay=s->prepare(48000,192);
+    auto waitForGate=[]{
+        for(int i=0;i<4000&&(remainingRenders||!waiting);i++)
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        if(waiting&&!remainingRenders)return true;
+        remainingRenders=0;hold=false;return false;
+    };
+    hold=true;s->snapshot();
+    if(!waitForGate())return 95;
+    double energy=0;
+    auto play=[&](int frames){
+        for(int k=0;k<frames;k++){
+            float l,r;s->sample(l,r,110,true,false);
+            energy+=l*l+r*r;
+        }
+    };
+    s->event(144,52,115);play(delay+8*48);
+    for(int i=0;i<249;i++){
+        remainingRenders=i?4:7;hold=false;
+        if(!waitForGate())return 96;
+        play(192);
+    }
+    const unsigned lost=s->misses();
+    const double during=energy;energy=0;
+    for(int i=0;i<25;i++){
+        remainingRenders=i?4:8;hold=false;
+        if(!waitForGate())return 97;
+        play(192);
+    }
+    hold=false;
+    std::cout<<"Live recovery: missed "<<lost<<" of 1004 intervals, "
+             <<s->misses()-lost<<" of 100 after headroom returned"<<std::endl;
+    if(lost!=356||s->misses()!=lost||!std::isfinite(during+energy)||
+       during<.0001||energy<.0001)return 98;
     return 0;
 }
 // A strike issued immediately after prepare must be audible even when
@@ -531,6 +580,7 @@ int main(int argc,char** argv){
  // The recovery windows must end even when a new delay arrives before
  // the worker can request its first on-time step.
  if(int e=interruption(argv[1],false,2,65,64))return e;
+ if(int e=sustainedPlayback(argv[1]))return e;
  if(int e=noteAfterOverflow(argv[1]))return e;
  if(int e=strikeAfterPrepare(argv[1]))return e;
  if(int e=interruption(argv[1],false))return e;
