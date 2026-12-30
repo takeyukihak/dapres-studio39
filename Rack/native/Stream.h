@@ -23,6 +23,10 @@ template<class T, unsigned capacity> class Pipe {
 public:
     unsigned queued()const{return wr.load(std::memory_order_acquire)-rd.load(std::memory_order_relaxed);}
     unsigned published()const{return wr.load(std::memory_order_acquire);}
+    void startAt(unsigned cursor){
+        rd.store(cursor,std::memory_order_relaxed);
+        wr.store(cursor,std::memory_order_relaxed);
+    }
     unsigned before(unsigned boundary)const{
         // Both cursors wrap. A future position is at most one pipe away.
         const unsigned distance=boundary-rd.load(std::memory_order_relaxed);
@@ -62,6 +66,40 @@ struct Result {
     unsigned generation=0;
     long long tick=-1;
     float samples[96]{};
+};
+// A reset can arrive with a complete buffer still waiting for the
+// renderer. Start a fresh queue without touching any request the worker
+// can still be reading. Only the host writes or resets. The worker
+// retains a single page for the entire dispatch, including peek/pop.
+class Requests {
+    using Page=Pipe<Request,256>;
+    Page pages[3];
+    std::atomic<unsigned> current{0},claimed{0};
+    unsigned writer=0,reader=0;
+public:
+    void reset(){
+        unsigned next=(writer+1)%3;
+        if(next==claimed.load())next=(next+1)%3;
+        pages[next].startAt(pages[writer].published());
+        writer=next;
+        current.store(next);
+    }
+    bool push(const Request& q){return pages[writer].push(q);}
+    unsigned published()const{return pages[current.load()].published();}
+    void acquire(){
+        for(;;){
+            const auto index=current.load();
+            if(index==reader)return;
+            claimed.store(index);
+            reader=index;
+            if(index==current.load())return;
+        }
+    }
+    bool valid()const{return reader==current.load();}
+    unsigned before(unsigned boundary)const{return pages[reader].before(boundary);}
+    unsigned queued()const{return pages[reader].queued();}
+    bool peek(Request& q)const{return pages[reader].peek(q);}
+    bool pop(Request& q){return pages[reader].pop(q);}
 };
 // Posts are coalesced. A post between the last queue check and wait()
 // remains pending. Only the worker can wait on this semaphore.
@@ -130,7 +168,7 @@ struct Recovery {
 class Stream {
     Wake wake;
     Ensemble vm;
-    Pipe<Request,256> input;
+    Requests input;
     Pipe<Result,512> output;
     std::mutex mutex;
     struct Edit {
@@ -191,6 +229,7 @@ class Stream {
         unsigned available=0;
         {
             std::lock_guard<std::mutex> lock(mutex);
+            if(!input.valid())return 0;
             while(!updates.empty()){
                 available=input.before(updates.front().boundary);
                 if(available)break;
@@ -238,12 +277,14 @@ class Stream {
             // Acquire the request before checking edits. A Strike posted
             // before the request must reach this interval. Keep the head
             // visible to the warm-up guard while applying the patch.
+            input.acquire();
             const bool live=input.queued()!=0;
             const unsigned beforeEdit=change.load()?accept():0;
 #if defined(RACK_AFTER_EDITS)
             RACK_AFTER_EDITS(exiting);
 #endif
             Request q;
+            if(!input.valid())continue;
             if(live)input.pop(q);
             else if(input.queued())continue;
             if(!live&&active!=desired.load()){
@@ -407,6 +448,7 @@ public:
         change=true;
         const unsigned boundary=input.published();
         if(recall){
+            while(!updates.empty()&&updates.front().generation!=generation)updates.pop_front();
             while(!updates.empty()&&updates.back().boundary==boundary)updates.pop_back();
             key.clear();editsFull=false;
         }
@@ -461,7 +503,7 @@ public:
         reset();return delay;
     }
     void reset(){
-        ++epoch;pending=0;expired.store(-1);desired.store(epoch);inputTick=hostPos=0;lastRead=received=submitted=-1;next=Result{};
+        ++epoch;pending=0;expired.store(-1);input.reset();desired.store(epoch);inputTick=hostPos=0;lastRead=received=submitted=-1;next=Result{};
         for(auto& frame:window)frame=Result{};
         req=Request{};panic=false;
         Result discard;while(output.pop(discard)){}
