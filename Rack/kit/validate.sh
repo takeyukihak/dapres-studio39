@@ -6,7 +6,11 @@ ln -sfn "$PWD/Derived/Resources" build/Resources
 if [ "$1" = rack ]; then
    cmake --build build --target View_StudioRack --parallel 3 && build/View_StudioRack || status=1
    cmake --build build --target DapresProbe --parallel 3
-   for item in "$PWD"/Packages/Studio-Rack/*; do
+   units=("$PWD"/Packages/Studio-Rack/*)
+   if [[ "${HOSTED_TEST_MACHINE:-}" = github-hosted && "${GITHUB_ACTIONS:-}" = true ]]; then
+       units=("/Library/Audio/Plug-Ins/Components/Studio Rack.component" "/Library/Audio/Plug-Ins/VST3/Studio Rack.vst3")
+   fi
+   for item in "${units[@]}"; do
        for rate in 44100 48000 96000; do build/DapresProbe "$item" "$rate" || status=1; done
    done
 else

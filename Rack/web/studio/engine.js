@@ -94,14 +94,15 @@ export class Instrument{
  if(p.id==='yarns')this.midi=new MidiRun(this.dsp)
 
  this.n=['elements','clouds','stages'].includes(p.id)?32:['warps','braids'].includes(p.id)?96:48
- this.left=new Float32Array(48);this.right=new Float32Array(48)
- // Retain all intermediate doubles through the DC blocker. Only the final
- // monitor and the device-specific voltage arrays round to Float32.
- this.mixL=new Float64Array(48);this.mixR=new Float64Array(48)
- this.info=new Float32Array(4);this.levels=new Float32Array(4);this.phase=new Float64Array(8);this.drum=new Float32Array(4);this.cv=new Float32Array(4)
+ // The native monitor owns these views for the lifetime of the instrument.
+ // Keep double precision up to the DC blocker and round only its outputs.
+ const bank=this.macMeter=globalThis.nativeMeterBank?.()
+ this.left=bank?.left??new Float32Array(48);this.right=bank?.right??new Float32Array(48)
+ this.mixL=bank?.mixL??new Float64Array(48);this.mixR=bank?.mixR??new Float64Array(48)
+ this.info=new Float32Array(4);this.levels=bank?.levels??new Float32Array(4);this.phase=new Float64Array(8);this.drum=new Float32Array(4);this.cv=new Float32Array(4)
  if(models[p.id])this.circuit=new Circuit(p.id,this.info)
  this.lag=new Float32Array(4096)
- this.inputs=[new Float32Array(96),new Float32Array(96)]
+ this.inputs=bank?[bank.inputL,bank.inputR]:[new Float32Array(96),new Float32Array(96)]
  levelInit(this)
  if(p.id==='peaks')this.peaksTrace=new Float32Array(this.mem.buffer,this.dsp.peaksTrace(),48*16)
  if(p.id==='frames'){
@@ -345,7 +346,8 @@ export class Instrument{
  const left=this.mixL,right=this.mixR
  if(this.circuit){
   const c=this.circuit,il=I[0],ir=I[1]
-  for(let i=0;i<48;i++){
+  if(!c.recordHistory)c.renderRack(p,il,ir,left,right)
+  else for(let i=0;i<48;i++){
    c.tick(p,i,il[i],ir[i])
    left[i]=c.l;right[i]=c.r
   }
@@ -613,6 +615,12 @@ export class Instrument{
   }
  }
  monitor(){
+  if(this.macMeter){
+   const bank=this.macMeter,h=bank.history
+   h[0]=this.dcL;h[1]=this.dcR
+   if(!bank.monitor())throw Error('Nonfinite signal: '+this.id)
+   this.dcL=h[0];this.dcR=h[1];return
+  }
   const {id,levels:L,inputs:I,left,right,mixL,mixR}=this,il=I[0],ir=I[1]
   if(globalThis.nativeMonitor){
    const history=this.macHistory??=new Float64Array(2)

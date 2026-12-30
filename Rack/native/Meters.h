@@ -5,75 +5,119 @@
 #include <algorithm>
 #include <cmath>
 #include <array>
-#include <cstring>
+#include <memory>
 
 namespace rack {
 namespace meters {
-// These are whole, non-shared, zero-offset typed arrays owned by the loaded
-// engine. Validate the shape before obtaining any native pointers.
-template<typename T> inline T* array(JSContextRef ctx, JSValueRef value, size_t n){
-    const auto kind=sizeof(T)==4?kJSTypedArrayTypeFloat32Array:kJSTypedArrayTypeFloat64Array;
-    if(!value||JSValueGetTypedArrayType(ctx,value,nullptr)!=kind)return nullptr;
-    auto obj=JSValueToObject(ctx,value,nullptr);
-    if(!obj||JSObjectGetTypedArrayLength(ctx,obj,nullptr)<n||JSObjectGetTypedArrayByteOffset(ctx,obj,nullptr)!=0)return nullptr;
-    return static_cast<T*>(JSObjectGetTypedArrayBytesPtr(ctx,obj,nullptr));
+// The monitor is written once per completed 48-frame DSP block. Every
+// instrument owns a separate bank. The post-VCA scan is a separate operation
+// so the display measures the played waveform, including MIDI envelopes.
+struct Bank {
+    std::array<double,48> mixL{},mixR{};
+    std::array<float,96> inputL{},inputR{};
+    std::array<float,48> left{},right{};
+    std::array<double,7> stats{};
+    std::array<double,3> history{};
+    std::array<float,4> levels{};
+
+    bool monitor(){
+#if defined(__clang__)
+#pragma clang fp contract(off)
+#endif
+        double dcL=history[0],dcR=history[1],pl=0,pr=0;
+        float u=0,v=0;
+        for(int j=0;j<48;j++){
+            const double x=mixL[j],y=mixR[j];
+            if(!std::isfinite(x+y))return false;
+            pl=std::max(pl,std::abs(x));pr=std::max(pr,std::abs(y));
+            u=std::max(u,std::abs(inputL[j]));v=std::max(v,std::abs(inputR[j]));
+            dcL+=.0013*(x-dcL);dcR+=.0013*(y-dcR);
+            const double a=x-dcL,b=y-dcR;
+            const float sample=a==0?float(a):float(.58*std::tanh(.66*a));
+            left[j]=sample;
+            right[j]=b==0?float(b):a==b?sample:float(.58*std::tanh(.66*b));
+        }
+        history[0]=dcL;history[1]=dcR;
+        levels[0]=float(pl);levels[1]=float(pr);levels[2]=u;levels[3]=v;
+        return true;
+    }
+    void scan(){
+#if defined(__clang__)
+#pragma clang fp contract(off)
+#endif
+        double last=history[2],pl=0,pr=0,aa=0,bb=0,ab=0,dd=0,z=0;
+        for(int j=0;j<48;j++){
+            const double x=left[j],y=right[j],dx=x-last;
+            aa+=x*x;bb+=y*y;ab+=x*y;dd+=dx*dx;
+            pl=std::max(pl,std::abs(x));pr=std::max(pr,std::abs(y));
+            if(last<=0&&x>0)++z;
+            last=x;
+        }
+        stats[0]=pl;stats[1]=pr;stats[2]=aa;stats[3]=bb;stats[4]=ab;stats[5]=dd;stats[6]=z;
+    }
+};
+
+using Owner=std::shared_ptr<Bank>;
+struct Callback { Owner bank; bool scan; };
+inline void releaseBuffer(void*,void* ref){delete static_cast<Owner*>(ref);}
+inline void releaseCallback(JSObjectRef fn){delete static_cast<Callback*>(JSObjectGetPrivate(fn));}
+inline JSValueRef invoke(JSContextRef ctx,JSObjectRef fn,JSObjectRef,size_t,const JSValueRef[],JSValueRef*){
+    const auto* call=static_cast<Callback*>(JSObjectGetPrivate(fn));
+    if(!call)return JSValueMakeBoolean(ctx,false);
+    if(!call->scan)return JSValueMakeBoolean(ctx,call->bank->monitor());
+    call->bank->scan();
+    return JSValueMakeUndefined(ctx);
 }
+struct CallbackClass {
+    JSClassRef cls;
+    CallbackClass(){
+        JSClassDefinition def=kJSClassDefinitionEmpty;
+        def.attributes=kJSClassAttributeNoAutomaticPrototype;
+        def.callAsFunction=invoke;def.finalize=releaseCallback;
+        cls=JSClassCreate(&def);
+    }
+    ~CallbackClass(){JSClassRelease(cls);}
+};
+inline bool set(JSContextRef ctx,JSObjectRef obj,const char* key,JSValueRef value,JSValueRef* err){
+    if(!value||*err)return false;
+    auto name=JSStringCreateWithUTF8CString(key);
+    JSObjectSetProperty(ctx,obj,name,value,kJSPropertyAttributeReadOnly|kJSPropertyAttributeDontDelete,err);
+    JSStringRelease(name);
+    return !*err;
+}
+// Never cache JavaScriptCore's temporary typed-array pointers. Native memory
+// remains valid independently for each JS view and each retained callback.
 template<typename T,size_t N>
-inline bool copy(JSContextRef ctx,JSValueRef value,std::array<T,N>& v,bool write=false){
-    auto ptr=array<T>(ctx,value,N);
-    if(!ptr)return false;
-    if(write)std::memcpy(ptr,v.data(),sizeof(T)*N);
-    else std::memcpy(v.data(),ptr,sizeof(T)*N);
-    return true;
+inline bool expose(JSContextRef ctx,JSObjectRef obj,const char* key,const Owner& bank,
+                   std::array<T,N>& values,JSValueRef* err){
+    auto type=sizeof(T)==sizeof(float)?kJSTypedArrayTypeFloat32Array:kJSTypedArrayTypeFloat64Array;
+    auto array=JSObjectMakeTypedArrayWithBytesNoCopy(ctx,type,values.data(),N*sizeof(T),releaseBuffer,new Owner(bank),err);
+    return set(ctx,obj,key,array,err);
 }
-inline JSValueRef scan(JSContextRef c,JSObjectRef,JSObjectRef,size_t n,const JSValueRef a[],JSValueRef*){
-    if(n!=4||!JSValueIsNumber(c,a[2]))return JSValueMakeBoolean(c,false);
-    double last=JSValueToNumber(c,a[2],nullptr);
-    std::array<float,48> l,r;
-    std::array<double,7> d;
-    if(!copy(c,a[0],l)||!copy(c,a[1],r))return JSValueMakeBoolean(c,false);
-    double pl=0,pr=0,aa=0,bb=0,ab=0,dd=0,z=0;
-    for(int j=0;j<48;j++){
-        const double x=l[j],y=r[j],dx=x-last;
-        aa+=x*x;bb+=y*y;ab+=x*y;dd+=dx*dx;
-        pl=std::max(pl,std::abs(x));pr=std::max(pr,std::abs(y));
-        if(last<=0&&x>0)++z;
-        last=x;
-    }
-    d[0]=pl;d[1]=pr;d[2]=aa;d[3]=bb;d[4]=ab;d[5]=dd;d[6]=z;
-    return JSValueMakeBoolean(c,copy(c,a[3],d,true));
-}
-inline JSValueRef monitor(JSContextRef c,JSObjectRef,JSObjectRef,size_t n,const JSValueRef a[],JSValueRef*){
-    if(n!=8)return JSValueMakeBoolean(c,false);
-    std::array<double,48> xl,xr;
-    std::array<float,48> il,ir,l,r;
-    std::array<float,4> levels;
-    std::array<double,2> state;
-    if(!copy(c,a[0],xl)||!copy(c,a[1],xr)||!copy(c,a[2],il)||
-       !copy(c,a[3],ir)||!copy(c,a[7],state))return JSValueMakeBoolean(c,false);
-    double dcL=state[0],dcR=state[1],pl=0,pr=0;
-    float u=0,v=0;
-    for(int j=0;j<48;j++){
-        const double x=xl[j],y=xr[j];
-        if(!std::isfinite(x+y))return JSValueMakeBoolean(c,false);
-        pl=std::max(pl,std::abs(x));pr=std::max(pr,std::abs(y));
-        u=std::max(u,std::abs(il[j]));v=std::max(v,std::abs(ir[j]));
-        dcL+=.0013*(x-dcL);dcR+=.0013*(y-dcR);
-        l[j]=float(.58*std::tanh(.66*(x-dcL)));
-        r[j]=float(.58*std::tanh(.66*(y-dcR)));
-    }
-    state[0]=dcL;state[1]=dcR;
-    levels[0]=float(pl);levels[1]=float(pr);levels[2]=u;levels[3]=v;
-    return JSValueMakeBoolean(c,copy(c,a[4],l,true)&&copy(c,a[5],r,true)&&copy(c,a[6],levels,true)&&copy(c,a[7],state,true));
+inline JSValueRef make(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t,const JSValueRef[],JSValueRef* exception){
+    JSValueRef error=nullptr;
+    auto err=exception?exception:&error;
+    try {
+        const auto b=std::make_shared<Bank>();
+        auto obj=JSObjectMake(ctx,nullptr,nullptr);
+        if(!obj||
+           !expose(ctx,obj,"left",b,b->left,err)||!expose(ctx,obj,"right",b,b->right,err)||
+           !expose(ctx,obj,"mixL",b,b->mixL,err)||!expose(ctx,obj,"mixR",b,b->mixR,err)||
+           !expose(ctx,obj,"inputL",b,b->inputL,err)||!expose(ctx,obj,"inputR",b,b->inputR,err)||
+           !expose(ctx,obj,"levels",b,b->levels,err)||!expose(ctx,obj,"stats",b,b->stats,err)||
+           !expose(ctx,obj,"history",b,b->history,err))return JSValueMakeNull(ctx);
+        const CallbackClass type;
+        auto monitor=JSObjectMake(ctx,type.cls,new Callback{b,false});
+        auto scan=JSObjectMake(ctx,type.cls,new Callback{b,true});
+        if(!set(ctx,obj,"monitor",monitor,err)||!set(ctx,obj,"scan",scan,err))return JSValueMakeNull(ctx);
+        return obj;
+    }catch(...){return JSValueMakeNull(ctx);}
 }
 inline void install(JSGlobalContextRef ctx){
-    auto put=[ctx](const char* key,JSObjectCallAsFunctionCallback function){
-        auto name=JSStringCreateWithUTF8CString(key);
-        auto value=JSObjectMakeFunctionWithCallback(ctx,name,function);
-        JSObjectSetProperty(ctx,JSContextGetGlobalObject(ctx),name,value,kJSPropertyAttributeReadOnly,nullptr);
-        JSStringRelease(name);
-    };
-    put("nativeMonitor",monitor);put("nativeScan",scan);
+    auto name=JSStringCreateWithUTF8CString("nativeMeterBank");
+    auto value=JSObjectMakeFunctionWithCallback(ctx,name,make);
+    JSObjectSetProperty(ctx,JSContextGetGlobalObject(ctx),name,value,kJSPropertyAttributeReadOnly,nullptr);
+    JSStringRelease(name);
 }
 }
 }

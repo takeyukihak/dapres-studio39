@@ -87,8 +87,17 @@ class Harmonics {
    f[i]=this.prior[i]/scale;prior=prior||f[i]>0
    ink[2*i]=this.live[i]/scale
   }
-  const order=Array.from({length:16},(_,i)=>i).sort((a,b)=>ink[b*2]-ink[a*2])
-  for(let i=0;i<3;i++){f[32+i]=order[i];f[35+i]=ink[2*order[i]]}
+  // The plate shows only the first three bands. Keep equal values in
+  // ascending band order, as in a stable sort.
+  let a=-1,b=-1,c=-1
+  for(let i=0;i<16;i++){
+   const v=ink[2*i]
+   if(a<0||v>ink[2*a]){c=b;b=a;a=i}
+   else if(b<0||v>ink[2*b]){c=b;b=i}
+   else if(c<0||v>ink[2*c])c=i
+  }
+  f[32]=a;f[33]=b;f[34]=c
+  f[35]=ink[2*a];f[36]=ink[2*b];f[37]=ink[2*c]
   f[38]=+prior;f[39]=1
  }
 }
@@ -106,6 +115,9 @@ class Record {
   this.state={frame:new Float32Array(256),ink:new Float32Array(32),trace:new Float32Array(32),time:0,index:0,value:0,rhythmAlt:false}
   this.m={time:0,mode,hit:0,note:52,bpm:112,info:new Float32Array(4),channels:new Float32Array(4),voltages:zero,p:zero,l:0,r:0,il:0,ir:0,a:0,b:0,pl:0,pr:0,peak:0,z:0,corr:0,rough:0}
   this.follow=0;this.hold=0;this.quiet=0;this.running=false;this.last=0
+  // rackFrame serializes this scratch copy synchronously. The renderer
+  // rounds only the copy, leaving the measuring history at full precision.
+  this.view={time:0,index:0,value:0,rhythmAlt:false,frame:new Array(256).fill(0),ink:new Array(32).fill(0),trace:new Array(32).fill(0)}
   this.held=null
   if(n===17)this.spectrum=new Harmonics()
   else this.observe=(n<8?voiceMeter:n<19?rhythmMeter:circuitMeter)(n,this.state)
@@ -187,7 +199,11 @@ class Record {
  snapshot(){
   const s=this.state
   if(this.n===17)this.spectrum.expose(s)
-  return {time:s.time,index:s.index,value:s.value,rhythmAlt:s.rhythmAlt,frame:Array.from(s.frame),ink:Array.from(s.ink),trace:Array.from(s.trace)}
+  const v=this.view
+  v.time=s.time;v.index=s.index;v.value=s.value;v.rhythmAlt=s.rhythmAlt
+  for(let i=0;i<256;i++)v.frame[i]=s.frame[i]
+  for(let i=0;i<32;i++){v.ink[i]=s.ink[i];v.trace[i]=s.trace[i]}
+  return v
  }
 }
 export class Imprint{

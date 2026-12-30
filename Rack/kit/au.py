@@ -14,10 +14,19 @@ subprocess.run(["sudo","mkdir","-p",base],check=True)
 # the middle of a copy can miss the next bundles in the same directory.
 for f in plugins:
     if (base/f.name).exists():raise RuntimeError("Unexpected pre-existing component")
-if sys.argv[1]=="installed":
-    files=list(Path("singles").glob("Studio-Hardware-*.pkg"))
-    assert len(files)==1 and len(plugins)==29
+if sys.argv[1] in ("installed","rack"):
+    folder=Path("out" if sys.argv[1]=="rack" else "singles")
+    files=list(folder.glob(root.name+"-*.pkg"))
+    assert len(files)==1 and len(plugins)==(1 if sys.argv[1]=="rack" else 29)
+    vst=base.parent/"VST3"
+    for f in plugins:
+        if (vst/f.with_suffix(".vst3").name).exists():raise RuntimeError("Unexpected pre-existing VST3")
     subprocess.run(["sudo","installer","-pkg",files[0],"-target","/"],check=True)
+    for f in plugins:
+        for staged,dest in ((f,base/f.name),(f.with_suffix(".vst3"),vst/f.with_suffix(".vst3").name)):
+            subprocess.run(["diff","-qr",staged,dest],check=True)
+            subprocess.run(["codesign","--verify","--strict","--all-architectures",dest],check=True)
+    print("Installed bundles match package sources",2*len(plugins),flush=True)
 else:
     with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as tmp:
         for f in plugins:

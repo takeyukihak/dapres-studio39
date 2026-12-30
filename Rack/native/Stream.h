@@ -9,7 +9,10 @@
 #include <condition_variable>
 #if defined(__APPLE__)
 #include <pthread/qos.h>
-#include <mach/mach_time.h>
+#include <dispatch/dispatch.h>
+#else
+#include <cerrno>
+#include <semaphore.h>
 #endif
 namespace rack {
 // The audio callback never calls the VM. One worker owns the entire graph,
@@ -45,7 +48,49 @@ struct Result {
     long long tick=-1;
     float samples[96]{};
 };
+// Posts are coalesced. A post between the last queue check and wait()
+// remains pending. Only the worker can wait on this semaphore.
+class Wake {
+    std::atomic<bool> posted{false};
+    #if defined(__APPLE__)
+    dispatch_semaphore_t sem=dispatch_semaphore_create(0);
+    #else
+    sem_t sem{};
+    #endif
+public:
+    Wake(){
+        #if !defined(__APPLE__)
+        if(sem_init(&sem,0,0)!=0)throw std::runtime_error("Cannot start audio worker");
+        #endif
+    }
+    ~Wake(){
+        #if defined(__APPLE__)
+        #if !OS_OBJECT_USE_OBJC
+        dispatch_release(sem);
+        #endif
+        #else
+        sem_destroy(&sem);
+        #endif
+    }
+    void signal() noexcept {
+        if(posted.exchange(true,std::memory_order_acq_rel))return;
+        #if defined(__APPLE__)
+        dispatch_semaphore_signal(sem);
+        #else
+        sem_post(&sem);
+        #endif
+    }
+    void wait(){
+        #if defined(__APPLE__)
+        dispatch_semaphore_wait(sem,DISPATCH_TIME_FOREVER);
+        #else
+        while(sem_wait(&sem)!=0)if(errno!=EINTR)throw std::runtime_error("Audio worker wait failed");
+        #endif
+        posted.exchange(false,std::memory_order_acq_rel);
+    }
+};
 class Stream {
+    Wake wake;
     Machine vm;
     Pipe<Request,256> input;
     Pipe<Result,512> output;
@@ -76,9 +121,11 @@ class Stream {
         try {
             auto init=vm.open();
             // Exercise cold code paths away from the DAW callback.
+            vm.call(vm.primeFn);
             vm.io[97]=1;
             for(int k=0;k<120;k++)vm.render();
             vm.io[97]=0;vm.reset();
+            JSGarbageCollect(vm.ctx);
             {std::lock_guard<std::mutex> lock(mutex);current=display=init;started=true;}
             ready.notify_all(); work();
         }catch(const std::exception& e){
@@ -106,35 +153,26 @@ class Stream {
         }
     }
     void work(){
-        #if defined(__APPLE__)
-        mach_timebase_info_data_t timebase{};
-        mach_timebase_info(&timebase);
-        const uint64_t interval=250000ULL*timebase.denom/timebase.numer;
-        #endif
         Request deferred{};
-        bool catchingUp=false;
-        unsigned idle=0;
+        unsigned frameAge=0;
         while(!exiting){
             if(change.load())accept();
             Request q;
             bool live=input.pop(q);
-            if(live)idle=0;
-            else if(idle<256)++idle;
-            const bool qIdle=idle==256;
             if(!live&&active!=desired.load()){
                 auto wanted=desired.load();vm.reset();active=wanted;selective=false;
             }
             if(live){
                 if(q.generation!=desired.load())continue;
-                if(deferred.generation!=q.generation){deferred={};deferred.generation=q.generation;catchingUp=false;}
+                if(deferred.generation!=q.generation){deferred={};deferred.generation=q.generation;}
                 // Under load keep the full signal path to Listen. If the host has
-                // already missed a deadline, resume near its current write head
-                // instead of spending the next callbacks synthesizing stale audio.
+                // already missed a deadline, discard only expired requests.
+                // Never skip the remaining, still playable part of the queue.
                 // Fold note events forward in order, including pedal and note-off.
                 auto depth=input.queued();
                 if(!q.offline&&depth>q.margin)selective=true;
-                if(!q.offline&&(q.tick<=expired.load()||catchingUp)&&depth>1){
-                    selective=true;catchingUp=true;
+                if(!q.offline&&q.tick<=expired.load()){
+                    selective=true;
                     for(unsigned i=0;i<q.count;++i){
                         if(deferred.count==deferred.events.size()){
                             deferred.count=0;
@@ -144,7 +182,6 @@ class Stream {
                     }
                     continue;
                 }
-                catchingUp=false;
                 if(deferred.count){
                     if(deferred.count+q.count<=q.events.size()){
                         std::move_backward(q.events.begin(),q.events.begin()+q.count,q.events.begin()+q.count+deferred.count);
@@ -172,20 +209,16 @@ class Stream {
                 }
                 if(!output.push(b))++overruns;
             }
-            if(needFrame.exchange(false)){
+            // Defer graphics during a burst. Keep the pending request for the
+            // next drain, with a bound on the time between snapshots.
+            if(live)++frameAge;
+            if((!live||input.queued()<3||frameAge>=84)&&needFrame.exchange(false)){
+                frameAge=0;
                 try {
                     auto m=vm.frame();std::lock_guard<std::mutex> lock(mutex);meter=std::move(m);
                 }catch(const std::exception& e){std::lock_guard<std::mutex> lock(mutex);error=e.what();}
             }
-            if(!live){
-                // Keep short live wakeups on the monotonic audio time base.
-                // An instance with no transport or editor work can sleep longer.
-                #if defined(__APPLE__)
-                mach_wait_until(mach_absolute_time()+interval*(qIdle?8:1));
-                #else
-                std::this_thread::sleep_for(std::chrono::microseconds(qIdle?2000:250));
-                #endif
-            }
+            if(!live)wake.wait();
         }
     }
     void readUntil(long long t,bool bounce){
@@ -220,7 +253,7 @@ public:
         std::unique_lock<std::mutex> lock(mutex);
         ready.wait(lock,[this]{return started;});
     }
-    ~Stream(){exiting=true;if(worker.joinable())worker.join();}
+    ~Stream(){exiting=true;wake.signal();if(worker.joinable())worker.join();}
     unsigned version()const{return revision.load();}
     std::string patch(){
         std::lock_guard<std::mutex> lock(mutex);return display;
@@ -229,12 +262,13 @@ public:
         std::lock_guard<std::mutex> lock(mutex);
         if(recall)updates.clear();
         if(updates.size()>128)updates.pop_front();
-        updates.emplace_back(raw,recall);display=persistent;change=true;
+        updates.emplace_back(raw,recall);display=persistent;change=true;wake.signal();
     }
     std::string snapshot(){
-        needFrame=true;std::lock_guard<std::mutex> lock(mutex);
+        needFrame=true;wake.signal();std::lock_guard<std::mutex> lock(mutex);
         std::string f;f.swap(meter);return f;
     }
+    unsigned misses()const{return overruns.load();}
     std::string status(){
         std::lock_guard<std::mutex> lock(mutex);
         if(!error.empty())return error;
@@ -243,13 +277,15 @@ public:
     }
     int prepare(double sampleRate,int maxBlock){
         rate=std::clamp(sampleRate,8000.,384000.);
-        delay=int(std::ceil(rate*.024))+2*std::clamp(maxBlock,1,int(rate*.052));
+        // Fixed for this prepare cycle. Small blocks retain a short lead.
+        delay=int(std::ceil(rate*.032))+6*std::clamp(maxBlock,1,int(rate*.022));
         margin=std::max(10u,5u+unsigned(std::ceil(std::clamp(maxBlock,1,int(rate*.052))*1000./rate)));
         reset();return delay;
     }
     void reset(){
         ++epoch;expired.store(-1);desired.store(epoch);inputTick=hostPos=0;lastRead=-1;next=Result{};req=Request{};panic=false;
         Result discard;while(output.pop(discard)){}
+        wake.signal();
     }
     void event(unsigned char s,unsigned char a,unsigned char b){
         if(s<128||s>=240)return;
@@ -266,11 +302,14 @@ public:
                 if(!offline||fatal){++overruns;panic=true;break;}
                 std::this_thread::sleep_for(std::chrono::microseconds(90));
             }
-            req.count=0;
+            wake.signal();req.count=0;
         }
         if(hostPos<=delay||fatal){l=r=0;return;}
         double pos=double(hostPos-1-delay)*48000./rate;
         auto n=(long long)pos;auto x=float(pos-double(n));
+        if(x==0){
+            readUntil(n/48,offline);l=at(n,0);r=at(n,1);return;
+        }
         readUntil((n+2)/48,offline);
         auto cubic=[&](int c){
             auto a=at(n-1,c),b=at(n,c),d=at(n+1,c),e=at(n+2,c);

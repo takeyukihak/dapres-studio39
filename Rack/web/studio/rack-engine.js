@@ -179,21 +179,36 @@ function prepareLane(s,ch){
  return lane
 }
 function capture(lane){
- const {s,ch,data,source,offset,gain}=lane
+ const {s,ch,data,gain}=lane
+ let {source,offset}=lane
  if(s.circuit)data.set(source)
  else if(!s.ms)data.fill(0)
  else if(lane.mask){
   const mask=lane.mask
   for(let k=0;k<size;k++)data[k]=(source[k]&mask)?5:0
- }else if(source){
+ }else{
+  // Some lanes are attached lazily. Resolve the current buffer once for
+  // the whole block, including after a panel or firmware edit.
+  let scale=gain
+  if(!source)switch(s.id){
+   case 'stages':source=ch?s.stageOutputs:s.stageMonitor;offset=ch?(ch-1)*size:0;break
+   case 'beads':source=s.beadsOutputs;offset=(ch-1)*size;break
+   case 'tides':source=s.tidesOutputs;offset=ch*size;break
+   case 'yarns':if(!s.p?.yarns?.enabled){source=s.left;scale=5}break
+   case 'volts':data.fill(5);return
+  }
+  if(!source){
+   for(let k=0;k<size;k++){
+    const v=sourceVolts(s,ch,k)
+    data[k]=Number.isFinite(v)?v:0
+   }
+   return
+  }
   const at=offset+(lane.buffer?s.outPtr:0),stride=lane.stride
   for(let k=0;k<size;k++){
-   const v=source[at+stride*k]*gain
+   const v=source[at+stride*k]*scale
    data[k]=Number.isFinite(v)?v:0
   }
- }else for(let k=0;k<size;k++){
-  const v=sourceVolts(s,ch,k)
-  data[k]=Number.isFinite(v)?v:0
  }
 }
 // A held MIDI key can play a continuously oscillating source even when

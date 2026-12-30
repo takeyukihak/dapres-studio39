@@ -41,20 +41,25 @@ struct Harmonics {
         for(size_t k=0;k<count;k++){
             const auto o=k*stride;
             const double x=bank[o],y=bank[o+1],gain=bank[o+2];
+            // Interleave independent left and right recurrences. Each side
+            // retains its exact sample order and four double-precision states.
+            double a[]={bank[o+3],bank[o+7]},b[]={bank[o+4],bank[o+8]};
+            double c[]={bank[o+5],bank[o+9]},d[]={bank[o+6],bank[o+10]};
+            for(size_t i=0;i<blockSize;i++){
+                const double sample[]={left[i],right[i]};
+                for(size_t side=0;side<2;side++){
+                    const double a0=a[side],c0=c[side];
+                    a[side]=x*a0-y*b[side]+gain*sample[side];
+                    b[side]=y*a0+x*b[side];
+                    c[side]=x*c0-y*d[side]+gain*a[side];
+                    d[side]=y*c0+x*d[side]+gain*b[side];
+                }
+            }
             double energy=0;
             for(size_t side=0;side<2;side++){
-                const auto& input=side?right:left;
                 const auto j=o+3+side*4;
-                double a=bank[j],b=bank[j+1],c=bank[j+2],d=bank[j+3];
-                for(float sample:input){
-                    const double a0=a,c0=c;
-                    a=x*a0-y*b+gain*sample;
-                    b=y*a0+x*b;
-                    c=x*c0-y*d+gain*a;
-                    d=y*c0+x*d+gain*b;
-                }
-                bank[j]=a;bank[j+1]=b;bank[j+2]=c;bank[j+3]=d;
-                energy+=c*c+d*d;
+                bank[j]=a[side];bank[j+1]=b[side];bank[j+2]=c[side];bank[j+3]=d[side];
+                energy+=c[side]*c[side]+d[side]*d[side];
             }
             const double level=std::sqrt(2*energy);
             live[k]=peak>1.e-9&&level>1.e-8?float(level):0.f;

@@ -6,16 +6,26 @@ set_source_files_properties("${RACK}/Screen.mm" PROPERTIES COMPILE_OPTIONS "-fob
 set_target_properties(DapresFramework PROPERTIES OBJCXX_STANDARD 17)
 target_link_libraries(DapresFramework PUBLIC "-framework WebKit" "-framework JavaScriptCore" "-framework Cocoa")
 juce_add_plugin(StudioRack
-    BUILD_VERSION "80.1" COMPANY_NAME "D’APRÈS" COMPANY_WEBSITE "https://dapres-audio.com/"
+    VERSION "0.8.1" BUILD_VERSION "81.1" COMPANY_NAME "D’APRÈS" COMPANY_WEBSITE "https://dapres-audio.com/"
     BUNDLE_ID "com.dapres-audio.studiorack" PLUGIN_MANUFACTURER_CODE Dapr PLUGIN_CODE Dr80
     PRODUCT_NAME "Studio Rack" IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE NEEDS_MIDI_OUTPUT FALSE
     AU_SANDBOX_SAFE TRUE COPY_PLUGIN_AFTER_BUILD FALSE VST3_CATEGORIES Instrument Synth
     FORMATS AU VST3)
+# The rack needs only the deployed processors. The separate plug-ins
+# retain their complete firmware and scripting host in studio_host.
+set(rack_sources ${GENERATED})
+list(FILTER rack_sources EXCLUDE REGEX "/alt[^/]*[.]c$")
+add_library(RackKernels STATIC host/rt/wasm-rt-impl.c host/rt/wasm-rt-exceptions-impl.c
+    host/rt/wasm-rt-mem-impl.c ${rack_sources})
+target_include_directories(RackKernels PRIVATE host/rt host/gen)
+target_compile_definitions(RackKernels PRIVATE WASM_RT_USE_MMAP=0 _GNU_SOURCE)
+set_target_properties(RackKernels PROPERTIES C_VISIBILITY_PRESET hidden C_STANDARD 11)
+target_compile_options(RackKernels PRIVATE -fwrapv -fno-strict-aliasing)
 add_library(RackNative STATIC host/MacBindings.cpp)
 target_include_directories(RackNative PRIVATE host host/gen host/rt PUBLIC "${RACK}")
 target_compile_definitions(RackNative PUBLIC RACK_NATIVE_DSP=1 WASM_RT_USE_MMAP=0)
 target_compile_options(RackNative PUBLIC -ffp-contract=off)
-target_link_libraries(RackNative PUBLIC studio_host "-framework JavaScriptCore")
+target_link_libraries(RackNative PUBLIC RackKernels "-framework JavaScriptCore")
 target_sources(StudioRack PRIVATE "${RACK}/Plugin.cpp")
 target_link_libraries(StudioRack PRIVATE RackNative)
 add_custom_target(RackChecks)

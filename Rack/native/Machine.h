@@ -31,7 +31,7 @@ struct Machine {
     std::array<float,dataSize> io{};
     const std::string root;
     JSGlobalContextRef ctx=nullptr;
-    JSObjectRef startFn=nullptr,patchFn=nullptr,frameFn=nullptr,processFn=nullptr,resetFn=nullptr;
+    JSObjectRef startFn=nullptr,primeFn=nullptr,patchFn=nullptr,frameFn=nullptr,processFn=nullptr,resetFn=nullptr;
     static std::string read(const std::string& file){
         std::ifstream in(file,std::ios::binary|std::ios::ate);
         if(!in||in.tellg()<=0||in.tellg()>32000000)throw std::runtime_error("Missing or invalid instrument resources");
@@ -92,7 +92,7 @@ struct Machine {
             if(!obj||!JSObjectIsFunction(ctx,obj))throw std::runtime_error(std::string("Missing method ")+name);
             return obj;
         };
-        startFn=method("rackStart");patchFn=method("rackSet");frameFn=method("rackFrame");
+        startFn=method("rackStart");primeFn=method("rackPrime");patchFn=method("rackSet");frameFn=method("rackFrame");
         processFn=method("rackRender");resetFn=method("rackReset");
         return utf8(ctx,call(startFn));
     }

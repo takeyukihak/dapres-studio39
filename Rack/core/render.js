@@ -3,7 +3,7 @@
 // is needed. Each call advances the entire graph by one 48 kHz millisecond.
 import {makeRackProcessor} from '../web/studio/rack-machine.js'
 import {modulePath} from '../web/studio/catalog.js'
-import {readRack,startRack} from '../web/studio/rack-state.js'
+import {readRack,startRack,rows,makeNode,wire} from '../web/studio/rack-state.js'
 import {Imprint} from '../ui/measure.js'
 if(!globalThis.structuredClone) globalThis.structuredClone=x=>JSON.parse(JSON.stringify(x))
 const compiled=new Map(),modules=Object.create(null)
@@ -110,6 +110,19 @@ function rackReset(){
  return rackSet(JSON.stringify(old))
 }
 function rackStart(){patch=null;return rackReset()}
+// Initialize the various control, circuit and DSP paths once, before the
+// host's first callback. Drop all temporary nodes and their histories.
+function rackPrime(){
+ const types=[...rows.keys(),'inflection']
+ const nodes=types.map((id,i)=>makeNode('n'+(i+1),id))
+ const edges=nodes.slice(1).map((n,i)=>wire('w'+(i+1),nodes[i].key,0,n.key,'pitch',.1))
+ rackSet(JSON.stringify({version:1,nodes,edges,listen:nodes[0].key}))
+ const io=globalThis.audioIO
+ io[97]=1
+ for(let i=0;i<384;i++)rackRender()
+ io.fill(0)
+ rackStart()
+}
 function midi(status,a,b){
  const kind=status&240,ch=status&15,id=ch*128+a
  if(!voice)return
@@ -157,7 +170,13 @@ function sample(){
   let d=metrics.get(s)
   if(!d){d={l:0,r:0,last:0,i:0,n:0};metrics.set(s,d)}
   let l=0,r=0
-  if(globalThis.nativeScan){
+  if(s.macMeter){
+   const bank=s.macMeter
+   s.macPrevious=s.macLast||0
+   bank.history[2]=s.macPrevious
+   bank.scan();s.macScan=bank.stats
+   l=bank.stats[0];r=bank.stats[1];s.macLast=s.left[47]
+  }else if(globalThis.nativeScan){
    const stats=s.macScan??=new Float64Array(7)
    s.macPrevious=s.macLast||0
    if(globalThis.nativeScan(s.left,s.right,s.macPrevious,stats)){
@@ -241,4 +260,4 @@ function rackFrame(){
  }
  return JSON.stringify(f)
 }
-Object.assign(globalThis,{rackStart,rackSet,rackReset,rackRender,rackFrame})
+Object.assign(globalThis,{rackStart,rackPrime,rackSet,rackReset,rackRender,rackFrame})

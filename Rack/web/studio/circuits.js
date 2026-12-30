@@ -68,7 +68,7 @@ export class Circuit{
   this.eqHistory=id==='shelves'?Array.from({length:48},()=>new Float64Array(10)):null
   this.jack=new Float64Array(48*n);this.occupied=new Uint8Array(n)
   this.taps=new Uint8Array(m)
-  this.active=new Uint8Array(n);this.count=0
+  this.moving=new Uint8Array(n);this.active=new Uint8Array(n);this.count=0
   this.volts=new Float64Array(inputs.length)
   this.volts[3]=5;this.volts[4]=-5
   this.useLfo=true;this.useSine=true
@@ -114,6 +114,50 @@ export class Circuit{
    else io.input[k]=0*w.trim[k]
   }
   for(let k=0;k<io.patched.length;k++)io.patched[k]=w.patched[k]||this.taps[k]
+ }
+ // The rack consumes raw jacks, stereo audition and final readback only.
+ // Keep active input and phase state in locals across the 48 samples.
+ renderRack(p,il,ir,left,right){
+  const {io,w,volts:v,active,count,occupied,jack,engine,constantControls,raw,time,hit,inc,lfoInc,useSine,useLfo}=this
+  const {out,input}=io,{inputs,trim,dc,monitor}=w,ml=monitor[0],mr=monitor[1]
+  let {random,phase,slow}=this
+  v[5]=io.gate?5:0
+  // Fixed voltage normals can be read once per block. Keep the exact
+  // gate, trim, clamp and jack precedence of a single-sample render.
+  const moving=this.moving
+  let n=0,noise=false
+  for(let a=0;a<count;a++){
+   const k=active[a],source=inputs[k]
+   if(occupied[k]||source<3||source===6||source===7||source===8){
+    moving[n++]=k
+    if(source===7)noise=true
+   }else input[k]=Math.min(12,Math.max(-12,(source===9?dc[k]:v[source])*trim[k]))
+  }
+  for(let i=0;i<48;i++){
+   io.ms=time+i/48;io.hit=hit&&!i;io.hold=constantControls&&i>0
+   random=(Math.imul(1664525,random)+1013904223)>>>0
+   v[1]=il[i]*5;v[2]=ir[i]*5
+   if(noise||i===47)v[7]=5*(random/2147483648-1)
+   if(useLfo||i===47)v[6]=5*Math.sin(tau*slow)
+   if(useSine||i===47)v[8]=5*Math.sin(tau*phase)
+   slow+=lfoInc;phase+=inc
+   if(slow>=1||slow<0)slow%=1
+   if(phase>=1||phase<0)phase%=1
+   for(let a=0;a<n;a++){
+    const k=moving[a]
+    const y=occupied[k]?jack[k*48+i]:v[inputs[k]]
+    input[k]=Math.min(12,Math.max(-12,y*trim[k]))
+   }
+   engine.tick(p,io)
+   for(let k=0;k<out.length;k++){
+    const y=out[k]
+    if(!Number.isFinite(y))throw new Error(p.id+' nonfinite jack '+k)
+    raw[k][i]=y
+   }
+   left[i]=out[ml]*.2;right[i]=out[mr]*.2
+  }
+  this.random=random;this.phase=phase;this.slow=slow
+  this.l=out[ml]*.2;this.r=out[mr]*.2
  }
  tick(p,i,l,r){
   const {io,w,volts:v}=this

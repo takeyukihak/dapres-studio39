@@ -7,12 +7,18 @@ permissions:
 jobs:
   mac:
     if: "!startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Individual packages')"
-    runs-on: macos-26-intel
+    runs-on: macos-15
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Identify host test and distribution capabilities
+        run: |
+          uname -m
+          if test -d "/Applications/Logic Pro.app"; then echo 'Logic Pro present'; else echo 'Logic Pro absent'; fi
+          count=$(security find-identity -v -p codesigning | grep -c 'Developer ID Application:' || true)
+          echo "Developer ID Application identities $count"
       - name: Verify the system JavaScriptCore runtime
         run: |
           cat > "$RUNNER_TEMP/test.cpp" <<'CPP'
@@ -42,17 +48,30 @@ jobs:
           retention-days: 14
           compression-level: 0
           if-no-files-found: error
-      - name: Register Studio Rack and run auval
+      - name: Install Studio Rack, verify both formats and run auval
         if: ${{ !cancelled() && hashFiles('out/Studio-Rack*.zip') != '' }}
         env:
           HOSTED_TEST_MACHINE: ${{ runner.environment }}
         run: python3 Rack/kit/au.py rack
       - name: Check native editor and plug-in audio in both hosts
         if: ${{ !cancelled() && hashFiles('out/Studio-Rack*.zip') != '' }}
+        env:
+          HOSTED_TEST_MACHINE: ${{ runner.environment }}
         run: bash Rack/kit/validate.sh rack
       - name: Check routings and independent engines
         if: ${{ !cancelled() && hashFiles('build/libRackNative.a') != '' }}
         run: bash Rack/kit/stress.sh
+      - name: Preserve the native checks for this build
+        if: ${{ !cancelled() && hashFiles('build/Rack_live') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Rack-Checks-macOS
+          path: |
+            build/DapresProbe
+            build/Rack_live
+            build/Rack_stream
+            test-*.json
+          retention-days: 7
   panels:
     if: "!startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Rack package')"
     strategy:
@@ -150,29 +169,15 @@ jobs:
 
   playback:
     if: "startsWith(github.event.head_commit.message, 'Timing check')"
-    runs-on: macos-26-intel
-    timeout-minutes: 8
+    runs-on: macos-15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          fetch-depth: 2
-      - name: Reuse validated groups from the identical source tree
-        if: startsWith(github.event.head_commit.message, 'Individual packages · resume final group')
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Build the native timing test
         run: |
-          set -euo pipefail
-          # Only a workflow-only change may resume the prior build.
-          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/rack.yml
-          parent=$(git rev-parse HEAD^)
-          run=$(gh run list --repo "$GITHUB_REPOSITORY" --branch studio-rack --commit "$parent" --event push --workflow rack.yml --json databaseId --jq '.[0].databaseId')
-          [[ "$run" =~ ^[0-9]+$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" > "$RUNNER_TEMP/previous-jobs.json"
-          for group in 0 1; do
-            jq -e --arg job "panels ($group)" '.jobs | any(.name == $job and .conclusion == "success")' "$RUNNER_TEMP/previous-jobs.json"
-            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "Panels-$group" --dir slices
-            test -s "slices/Panels-$group.tar.gz"
-          done
-      - name: Pace three patches against the host clock
+          bash Rack/kit/setup.sh
+          cmake --build build --target Rack_live --parallel 3
+      - name: Compare four patches against offline audio
         run: bash Rack/kit/live.sh

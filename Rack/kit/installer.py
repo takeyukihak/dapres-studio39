@@ -17,8 +17,9 @@ data=plistlib.loads(meta.read_bytes())
 for entry in data:
     entry.update(BundleIsRelocatable=False,BundleIsVersionChecked=True,BundleOverwriteAction="upgrade")
 meta.write_bytes(plistlib.dumps(data))
-package=folder/(name+"-0.8.0-macOS.pkg")
-subprocess.run(["pkgbuild","--root",stage,"--component-plist",meta,"--install-location","/Library/Audio/Plug-Ins","--identifier","com.dapres-audio."+name.lower()+".pkg","--version","0.8.0","--ownership","recommended",package],check=True)
+version="0.8.1" if rack else "0.8.0"
+package=folder/(name+"-"+version+"-macOS.pkg")
+subprocess.run(["pkgbuild","--root",stage,"--component-plist",meta,"--install-location","/Library/Audio/Plug-Ins","--identifier","com.dapres-audio."+name.lower()+".pkg","--version",version,"--ownership","recommended",package],check=True)
 items=subprocess.check_output(["pkgutil","--payload-files",package],text=True).splitlines()
 for sub in ("Components","VST3"):
     assert len([s for s in items if s.lstrip("./").startswith(sub+"/") and s.endswith("/Contents/Info.plist")])==(1 if rack else 29)
