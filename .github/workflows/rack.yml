@@ -178,14 +178,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26-intel]
+        os: [macos-15, macos-26, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
       - name: Verify the unmodified package and matching host from the parent build
         env:
           GH_TOKEN: ${{ github.token }}
@@ -204,6 +204,30 @@ jobs:
           for unit in "$PWD"/Packages/Studio-Rack/*; do codesign --verify --strict --all-architectures "$unit"; done
           shasum -a 256 checks/build/DapresProbe checks/test-29-active.json
           chmod +x checks/build/DapresProbe
+      - name: Check the preceding build and the common audio fixture
+        if: startsWith(github.event.head_commit.message, 'Timing check · paired builds')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          previous=$(git rev-parse HEAD^^)
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$previous&branch=studio-rack&event=push" --jq '.workflow_runs[] | select(.path == ".github/workflows/rack.yml") | .id')
+          [[ "$run" =~ ^[0-9]+$ ]]
+          echo "Previous source $previous, package and test run $run"
+          gh run download "$run" --name Studio-Rack-macos-15 --dir archive-before
+          gh run download "$run" --name Rack-Checks-macos-15 --dir prior-checks
+          (cd archive-before && shasum -a 256 -c ./*.sha256 && shasum -a 256 ./*.pkg ./*.zip)
+          cmp prior-checks/test-29-active.json checks/test-29-active.json
+          mkdir -p Previous
+          ditto -x -k archive-before/*-macOS.zip Previous
+          for suffix in component vst3; do
+            for dir in Previous Packages; do
+              unit="$PWD/$dir/Studio-Rack/Studio Rack.$suffix"
+              codesign --verify --strict --all-architectures "$unit"
+              echo "$dir $suffix $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$unit/Contents/Info.plist")"
+              shasum -a 256 "$unit/Contents/MacOS/Studio Rack"
+            done
+          done
       - name: Compare the same sound on two host clocks with identical deadlines
         env:
           RACK_COMPARE_PLAYBACK: '1'
@@ -232,6 +256,31 @@ jobs:
               done
             done
           done
+          if [[ -d Previous/Studio-Rack ]]; then
+            # Use one host and the original clock. Reverse the order in the
+            # second pair. Each process compares its own live audio to its bounce.
+            unset RACK_HOST_CLOCK RACK_HOST_PRIORITY
+            for suffix in component vst3; do
+              for patch in starter wide; do
+                unset RACK_RECALL_PATCH
+                rates=(44100 48000 96000)
+                if [[ "$patch" == wide ]]; then
+                  export RACK_RECALL_PATCH="$PWD/checks/test-29-active.json"
+                  rates=(48000 96000)
+                fi
+                for hz in "${rates[@]}"; do
+                  order=(Previous Packages Packages Previous)
+                  if [[ "$hz" == 96000 ]]; then order=(Packages Previous Previous Packages); fi
+                  index=0
+                  for dir in "${order[@]}"; do
+                    index=$((index+1))
+                    echo "Build pair $dir $suffix $patch $hz $index"
+                    checks/build/DapresProbe "$PWD/$dir/Studio-Rack/Studio Rack.$suffix" "$hz" || status=1
+                  done
+                done
+              done
+            done
+          fi
           exit "$status"
 
   playback:
