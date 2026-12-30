@@ -4,7 +4,9 @@
 #include <chrono>
 namespace {
 std::atomic<bool> hold{false},waiting{false};
+std::atomic<unsigned> untilPause{0};
 void workerGate(const std::atomic<bool>& exiting){
+    if(untilPause&&--untilPause==0)hold=true;
     if(!hold)return;
     waiting=true;
     while(hold&&!exiting)std::this_thread::sleep_for(std::chrono::microseconds(100));
@@ -18,7 +20,7 @@ void workerGate(const std::atomic<bool>& exiting){
 #include <vector>
 // Pause the worker, never the host. This reproduces a specific queue
 // depth independently of timer jitter or the number of available cores.
-static int interruption(const char* path,bool overflow){
+static int interruption(const char* path,bool overflow,bool twice=false){
     auto live=std::make_unique<rack::Stream>(path);
     // 192 gives an integral number of internal 48-frame intervals.
     int delay=live->prepare(48000,192);
@@ -27,10 +29,22 @@ static int interruption(const char* path,bool overflow){
     for(int k=0;!waiting&&k<4000;++k)std::this_thread::sleep_for(std::chrono::milliseconds(1));
     if(!waiting){hold=false;return 21;}
     int missed=overflow?300:85;
-    const int end=delay+missed*48;
+    int end=delay+missed*48;
     for(int k=0;k<end;k++){
         if(k==240)live->event(144,52,115);
         float l,r;live->sample(l,r,110,true,false);
+    }
+    if(twice){
+        // Let the graph run through 64 missed steps, then add a burst
+        // of 65. One more expired interval is not sustained congestion.
+        untilPause=64;hold=false;
+        for(int k=0;(untilPause||!waiting)&&k<4000;++k)
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        if(untilPause||!waiting){untilPause=0;hold=false;return 36;}
+        for(int k=0;k<65*48;k++){
+            float l,r;live->sample(l,r,110,true,false);
+        }
+        end+=65*48;missed+=65;
     }
     hold=false;
     if(!overflow&&live->misses()!=unsigned(missed))return 22;
@@ -38,7 +52,8 @@ static int interruption(const char* path,bool overflow){
     auto ref=std::make_unique<rack::Stream>(path,rack::Ensemble::Scheduling::serial);
     if(delay!=ref->prepare(48000,192))return 20;
     double energy=0;
-    for(int k=0;k<end+4800;k++){
+    int tail=twice?9600:4800;
+    for(int k=0;k<end+tail;k++){
         if(k==240)ref->event(144,52,115);
         float l,r,a,b;
         ref->sample(a,b,110,true,true);
@@ -50,7 +65,8 @@ static int interruption(const char* path,bool overflow){
     }
     live->finishOfflineBlock();
     if(!overflow&&(live->misses()!=unsigned(missed)||energy<.0001))return 26;
-    std::cout<<(overflow?"Input overflow: bounce completed":"85 ms interruption: 4800 recovered stereo frames matched")<<std::endl;
+    if(twice)std::cout<<"Two interruptions: 9600 recovered stereo frames matched"<<std::endl;
+    else std::cout<<(overflow?"Input overflow: bounce completed":"85 ms interruption: 4800 recovered stereo frames matched")<<std::endl;
     return 0;
 }
 // A strike issued immediately after prepare must be audible even when
@@ -129,12 +145,16 @@ static int noteAfterOverflow(const char* path){
 }
 int main(int argc,char** argv){
  if(argc<2)return 2;
+ if(int e=interruption(argv[1],false,true))return e;
  if(int e=noteAfterOverflow(argv[1]))return e;
  if(int e=strikeAfterPrepare(argv[1]))return e;
  if(int e=interruption(argv[1],false))return e;
  if(int e=interruption(argv[1],true))return e;
  // Replay a transient miss followed by a sustained stall. A drop
  // decision may never consume a future or offline request.
+ rack::Recovery sustained;
+ if(sustained.skip(0,20,60,false)||sustained.skip(64,85,61,false)||
+    !sustained.skip(128,150,62,false)||sustained.skip(151,150,220,false))return 37;
  rack::Recovery recovery;
  for(int t=0;t<136;t+=8)if(recovery.skip(t,135,204-t,false))return 8;
  if(recovery.skip(136,135,230,false))return 9;

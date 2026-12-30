@@ -100,15 +100,19 @@ public:
 // expired work only under sustained pressure or near queue exhaustion.
 struct Recovery {
     long long start=-1,behind=0;
-    bool draining=false;
+    bool draining=false,stalled=false;
     bool skip(long long tick,long long expired,unsigned queued,bool offline){
-        if(offline||tick>expired){start=-1;draining=false;return false;}
+        if(offline||tick>expired){start=-1;draining=stalled=false;return false;}
         // Leave room for a 34 ms host block plus the interval in flight.
         if(queued>=220)draining=true;
         const long long distance=expired-tick+1;
         if(start<0){start=tick;behind=distance;}
         if(tick-start>=64){
-            if(distance>=behind)draining=true;
+            // One callback burst can hold the backlog level even when
+            // the graph is catching up. If there is still a full window
+            // of headroom, require a second non-improving window.
+            if(distance>=behind&&(stalled||queued>=220-64))draining=true;
+            stalled=distance>=behind;
             start=tick;behind=distance;
         }
         return draining;
@@ -166,6 +170,9 @@ class Stream {
         }
     }
     void accept(){
+        #if defined(RACK_TIME_SCOPE)
+        RACK_TIME_SCOPE(edit);
+        #endif
         std::deque<Edit> batch;
         {std::lock_guard<std::mutex> lock(mutex);updates.swap(batch);change=false;}
         for(auto& item:batch){
@@ -256,6 +263,9 @@ class Stream {
                     if((q.offline||b.tick>expired.load())&&!output.push(b))++overruns;
                 };
                 try{
+                    #if defined(RACK_TIME_SCOPE)
+                    RACK_TIME_SCOPE(audioSpan);
+                    #endif
                     if(active!=q.generation){vm.reset();active=q.generation;selective=false;}
                     if(vm.concurrent()&&!q.offline){
                         // Consume only contiguous host requests already available.
@@ -286,12 +296,20 @@ class Stream {
             // next drain, with a bound on the time between snapshots.
             if(live)++frameAge;
             if((!live||input.queued()<3||frameAge>=84)&&needFrame.exchange(false)){
+                #if defined(RACK_TIME_SCOPE)
+                RACK_TIME_SCOPE(display);
+                #endif
                 frameAge=0;
                 try {
                     auto m=vm.frame();std::lock_guard<std::mutex> lock(mutex);meter=std::move(m);
                 }catch(const std::exception& e){std::lock_guard<std::mutex> lock(mutex);error=e.what();}
             }
-            if(!live)wake.wait();
+            if(!live){
+                #if defined(RACK_TIME_SCOPE)
+                RACK_TIME_SCOPE(waitForInput);
+                #endif
+                wake.wait();
+            }
         }
     }
     void readUntil(long long t,bool bounce){

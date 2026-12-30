@@ -1,10 +1,35 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-#include "Stream.h"
 #include <iostream>
 #include <thread>
 #include <chrono>
+#include <atomic>
 #include <cmath>
 #include <vector>
+// Only the graph worker writes these observations. Read them after joining
+// that worker. No allocation, locks or console output during a measurement.
+namespace pacing {
+using Clock=std::chrono::steady_clock;
+struct Timing {
+    long long peak=0;
+    unsigned overTen=0;
+};
+std::atomic<bool> recording{false};
+Timing audioSpan,edit,display,waitForInput;
+struct Observation {
+    Timing& part;
+    const bool enabled=recording.load(std::memory_order_relaxed);
+    const Clock::time_point start=enabled?Clock::now():Clock::time_point{};
+    ~Observation(){
+        if(!enabled)return;
+        const auto us=std::chrono::duration_cast<std::chrono::microseconds>(Clock::now()-start).count();
+        if(us>part.peak)part.peak=us;
+        if(us>10000)++part.overTen;
+    }
+};
+}
+#define RACK_TIME_SCOPE(name) ::pacing::Observation observation{::pacing::name}
+#include "Stream.h"
+#undef RACK_TIME_SCOPE
 #if defined(__APPLE__)
 #include <mach/mach_time.h>
 #endif
@@ -51,6 +76,7 @@ int main(int argc,char** argv){
     std::vector<float> audio(frames*2);
     std::vector<steady_clock::time_point> arrivals((frames+block-1)/block);
     std::vector<unsigned> lost(arrivals.size());
+    pacing::recording=true;
     #if defined(__APPLE__)
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE,0);
     mach_timebase_info_data_t info{};
@@ -117,6 +143,7 @@ int main(int argc,char** argv){
             }
         }
     }
+    pacing::recording=false;
     misses+=u->misses();bool failed=!u->status().empty();
     if(argc>3&&std::string(argv[3]).find("test-29-active.json")!=std::string::npos&&active!=29)failed=true;
     if(gestures&&swaps!=48)failed=true;
@@ -176,6 +203,12 @@ int main(int argc,char** argv){
         std::cout<<"Bounce to live: two resets, 61952 stereo frames matched"<<std::endl;
     }
     u.reset();
+    auto report=[](const char* name,const pacing::Timing& part){
+        std::cout<<" "<<name<<"="<<part.peak<<"/"<<part.overTen;
+    };
+    std::cout<<"Worker peak (us) / count above 10 ms:";
+    report("render",pacing::audioSpan);report("edit",pacing::edit);report("display",pacing::display);report("input-wait",pacing::waitForInput);
+    std::cout<<std::endl;
     // Run an independent, unpaced full graph only after the live pass.
     auto ref=std::make_unique<rack::Stream>(argv[1],rack::Ensemble::Scheduling::serial);
     if(load(*ref)!=delay)return 5;
