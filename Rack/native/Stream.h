@@ -95,16 +95,22 @@ public:
         posted.exchange(false,std::memory_order_acq_rel);
     }
 };
-// Simulate a short slip so all DSP history stays sample-aligned. A
-// persistent deficit must not trap the worker rendering expired intervals.
-// Drain only frames already reported missing, then resume at the first
-// playable request. Every queued MIDI event still passes through in order.
+// Work through a transient backlog so the next audible interval has
+// the correct envelope, pitch, feedback and transport history. Drop
+// expired work only under sustained pressure or near queue exhaustion.
 struct Recovery {
-    unsigned late=0;
+    long long start=-1,behind=0;
     bool draining=false;
     bool skip(long long tick,long long expired,unsigned queued,bool offline){
-        if(offline||tick>expired){late=0;draining=false;return false;}
-        if(queued>=192||++late>48)draining=true;
+        if(offline||tick>expired){start=-1;draining=false;return false;}
+        // Leave room for a 34 ms host block plus the interval in flight.
+        if(queued>=220)draining=true;
+        const long long distance=expired-tick+1;
+        if(start<0){start=tick;behind=distance;}
+        if(tick-start>=64){
+            if(distance>=behind)draining=true;
+            start=tick;behind=distance;
+        }
         return draining;
     }
 };
@@ -126,7 +132,7 @@ class Stream {
     std::condition_variable ready;
     bool started=false;
     Request req{};
-    long long hostPos=0,inputTick=0,lastRead=-1;
+    long long hostPos=0,inputTick=0,lastRead=-1,submitted=-1;
     int delay=0;
     unsigned margin=10;
     double rate=48000;
@@ -179,6 +185,9 @@ class Stream {
         Request deferred{};Recovery recovery;Ensemble::Batch data{};
         unsigned frameAge=0;
         while(!exiting){
+#if defined(RACK_WORKER_TEST)
+            RACK_WORKER_TEST(exiting);
+#endif
             if(change.load())accept();
             Request q;
             bool live=input.pop(q);
@@ -194,7 +203,8 @@ class Stream {
                 // Fold note events forward in order, including pedal and note-off.
                 auto depth=input.queued();
                 if(!q.offline&&depth>q.margin)selective=true;
-                if(recovery.skip(q.tick,expired.load(),depth,q.offline)){
+                const auto frontier=expired.load();
+                if(recovery.skip(q.tick,frontier,depth,q.offline)){
                     selective=true;
                     for(unsigned i=0;i<q.count;++i){
                         if(deferred.count==deferred.events.size()){
@@ -228,13 +238,14 @@ class Stream {
                 bool ok=false;
                 try{
                     if(active!=q.generation){vm.reset();active=q.generation;selective=false;}
-                    if(vm.concurrent()&&!q.offline&&q.tick>expired.load()){
+                    if(vm.concurrent()&&!q.offline){
                         // Consume only contiguous host requests already available.
                         // Never wait for a span to fill or predict future input.
                         pack(q,data[0]);
                         Request more;
                         while(count<Ensemble::span&&!change.load()&&input.peek(more)&&
-                              !more.offline&&more.generation==q.generation&&more.tick==q.tick+count){
+                              !more.offline&&more.generation==q.generation&&more.tick==q.tick+count&&
+                              (q.tick>frontier||more.tick<=frontier)){
                             input.pop(more);pack(more,data[count++]);
                         }
                         vm.renderBatch(data,count);
@@ -278,7 +289,10 @@ class Stream {
                     break;
                 }
                 if(!output.pop(next)){
-                    if(!bounce||exiting)break;
+                    // An overflowing live callback can leave a hole just
+                    // before a bounce. No worker can deliver a request
+                    // the host never queued.
+                    if(!bounce||exiting||want>submitted)break;
                     std::this_thread::sleep_for(std::chrono::microseconds(90));
                 }
             }
@@ -337,7 +351,7 @@ public:
         reset();return delay;
     }
     void reset(){
-        ++epoch;pending=0;expired.store(-1);desired.store(epoch);inputTick=hostPos=0;lastRead=-1;next=Result{};req=Request{};panic=false;
+        ++epoch;pending=0;expired.store(-1);desired.store(epoch);inputTick=hostPos=0;lastRead=submitted=-1;next=Result{};req=Request{};panic=false;
         Result discard;while(output.pop(discard)){}
         wake.signal();
     }
@@ -361,11 +375,12 @@ public:
             req.generation=epoch;req.tick=inputTick++;
             req.tempo=bpm;req.running=transport;req.offline=offline;req.margin=margin;
             if(offline)req.offlineTicket=pending=++issued;
-            while(!input.push(req)){
+            for(;;){
+                if(input.push(req)){submitted=req.tick;wake.signal();break;}
                 if(!offline||fatal){++overruns;panic=true;break;}
                 std::this_thread::sleep_for(std::chrono::microseconds(90));
             }
-            wake.signal();req.count=0;
+            req.count=0;
         }
         if(hostPos<=delay||fatal){l=r=0;return;}
         double pos=double(hostPos-1-delay)*48000./rate;
