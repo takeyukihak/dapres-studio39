@@ -233,17 +233,26 @@ public:
     // Hosts can incur compilation stalls after the first second of
     // a wide graph. Exercise its three contexts during an idle recall.
     // Keep no rendered sound, envelope, clock, note or display history.
-    template<typename Idle> std::string prepareVoices(Idle idle){
+    template<typename Idle> std::string prepareVoices(Idle idle,bool batch=false){
         if(!pool||!fresh||!idle())return {};
         std::string panelError;
         auto saved=io;
         io.fill(0);io[97]=1;io[291]=2;
-        for(int k=0;k<2048;k++){
+        for(unsigned k=0;k<2048;){
             if(k&&!idle())break;
-            render();
+            // Only batch while the host is waiting for a cold load.
+            // Stop at the same meter boundaries as single-step rendering.
+            if(batch&&concurrent()){
+                const auto n=std::min({span,48-k%48,2048-k});
+                std::fill_n(pool->requests.begin(),n,io);
+                pool->dispatch(*this,Pool::Task::audio,owner,n);
+                k+=n;
+            }else{
+                render();++k;
+            }
             // A failed preview must not discard a valid restored project.
             // Keep processing its voices and report the display failure.
-            if(k%48==47&&panelError.empty()){
+            if(k%48==0&&panelError.empty()){
                 try{frame();}
                 catch(const std::exception& e){panelError=e.what();}
             }

@@ -171,12 +171,14 @@ class Stream {
     Requests input;
     Pipe<Result,512> output;
     std::mutex mutex;
+    using Clock=std::chrono::steady_clock;
     struct Edit {
         std::string raw;
         bool recall;
         unsigned generation;
         unsigned boundary;
         unsigned long long ticket;
+        Clock::time_point deadline;
     };
     unsigned long long requestedRecall=0,finishedRecall=0;
     std::deque<Edit> updates;
@@ -247,8 +249,15 @@ class Stream {
                 }
                 auto j=vm.patch(item.raw);
                 std::string panelError;
-                if(item.recall&&item.raw.find("\"actions\"")==std::string::npos)
-                    panelError=vm.prepareVoices([&]{return !input.queued()&&!change&&!exiting&&active==desired.load();});
+                if(item.recall&&item.raw.find("\"actions\"")==std::string::npos){
+                    const bool loading=item.deadline!=Clock::time_point{};
+                    // Leave time to clear the temporary histories before
+                    // the host can send its first buffer. Never wait here.
+                    panelError=vm.prepareVoices([&]{
+                        return !input.queued()&&!change&&!exiting&&active==desired.load()&&
+                            (!loading||Clock::now()+std::chrono::seconds(1)<item.deadline);
+                    },loading);
+                }
                 std::lock_guard<std::mutex> lock(mutex);
                 current=j;
                 if(updates.empty() && &item==&batch.back())display=j;
@@ -461,15 +470,16 @@ public:
             editsFull=true;++revision;return;
         }
         const auto ticket=recall?++requestedRecall:0;
+        const auto deadline=ticket&&loading?Clock::now()+std::chrono::seconds(5):Clock::time_point{};
         if(merge)updates.back().raw=raw;
-        else updates.push_back({raw,recall,generation,boundary,ticket});
+        else updates.push_back({raw,recall,generation,boundary,ticket,deadline});
         pendingKey=std::move(key);display=persistent;wake.signal();
         // The host can submit its first live block as soon as a project
         // restore returns. Only an idle message-thread restore waits.
         // A newer recall supersedes this one, even in the same generation.
         if(ticket)ready.notify_all();
         if(ticket&&loading)
-            ready.wait_for(lock,std::chrono::seconds(5),[&]{
+            ready.wait_until(lock,deadline,[&]{
                 return finishedRecall>=ticket||requestedRecall!=ticket||fatal||exiting;
             });
     }

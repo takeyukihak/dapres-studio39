@@ -130,7 +130,7 @@ static int muteInBatch(const char* path,const std::string& patch,bool queued=fal
     return 0;
 }
 // A failed drawing update can never replace a valid loaded instrument.
-static int previewFailure(const char* path,const std::string& scene){
+static int previewFailure(const char* path,const std::string& scene,bool batch){
     rack::Ensemble audio(path);
     rack::Machine serial(path);
     audio.open();serial.open();
@@ -143,7 +143,9 @@ static int previewFailure(const char* path,const std::string& scene){
     };
     run("globalThis.savedJoin=rackJoin;globalThis.rackJoin=()=>{throw Error('Preview unavailable')}");
     int ticks=0;
-    auto warning=audio.prepareVoices([&]{return ++ticks<=65;});
+    // Both paths must reach the first display boundary. Stop after
+    // 64 intervals, with the same saved state and empty audio histories.
+    auto warning=audio.prepareVoices([&]{return ++ticks<=(batch?9:64);},batch);
     run("globalThis.rackJoin=globalThis.savedJoin;delete globalThis.savedJoin");
     if(warning.find("Preview unavailable")==std::string::npos)return 32;
     serial.reset();
@@ -158,13 +160,14 @@ static int previewFailure(const char* path,const std::string& scene){
         if(i%24==0&&audio.frame()!=serial.frame())return 34;
     }
     if(!(energy>0))return 35;
-    std::cout<<"Recall after preview failure: 13824 exact stereo frames and 12 displays"<<std::endl;
+    std::cout<<(batch?"Batched":"Single-step")<<" recall after preview failure: 13824 exact stereo frames and 12 displays"<<std::endl;
     return 0;
 }
 int main(int argc,char** argv){
  if(argc<3)return 2;
  try{
-    if(int result=previewFailure(argv[1],rack::Machine::read(argv[2])))return result;
+    for(bool batch:{false,true})
+        if(int result=previewFailure(argv[1],rack::Machine::read(argv[2]),batch))return result;
     if(int result=delivery(argv[1],rack::Machine::read(argv[2])))return result;
     if(int result=muteInBatch(argv[1],rack::Machine::read(argv[2])))return result;
     if(int result=muteInBatch(argv[1],rack::Machine::read(argv[2]),true))return result;
