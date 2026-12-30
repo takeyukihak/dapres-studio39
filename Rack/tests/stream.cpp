@@ -367,8 +367,47 @@ static int discardedEdits(const char* path){
     std::cout<<"Recall after reset: discarded 129 pending edits, new project restored"<<std::endl;
     return 0;
 }
+// After playback, a main-thread host may restart immediately after
+// prepare. Hold the worker across setup to check that the old graph
+// clears first. A transport reset must still return with the gate closed.
+static int playbackSetup(const char* path){
+    using namespace std::chrono;
+    auto s=std::make_unique<rack::Stream>(path);
+    const auto latency=s->prepare(48000,128,true);
+    std::vector<float> reference;
+    for(int pass=0;pass<3;pass++){
+        if(pass){
+            hold=true;s->snapshot();
+            for(int i=0;!waiting&&i<4000;++i)std::this_thread::sleep_for(milliseconds(1));
+            if(!waiting){hold=false;return 65;}
+            s->reset();
+            if(s->prepare(48000,128)!=latency){hold=false;return 66;}
+            std::thread release([]{
+                std::this_thread::sleep_for(milliseconds(30));
+                hold=false;
+            });
+            const auto current=s->prepare(48000,128,true);
+            const bool premature=hold.load();
+            release.join();
+            if(premature||current!=latency)return 67;
+        }
+        double energy=0;
+        for(int i=0;i<7200;i++){
+            if(!i)s->event(144,52,113);
+            float l,r;s->sample(l,r,110,true,true);
+            if(!pass){reference.push_back(l);reference.push_back(r);}
+            else if(l!=reference[2*i]||r!=reference[2*i+1])return 68;
+            energy+=l*l+r*r;
+        }
+        s->finishOfflineBlock();
+        if(!(energy>0)||s->misses()||!s->status().empty())return 69;
+    }
+    std::cout<<"Main-thread setup after playback: two restarts, 14400 stereo frames matched"<<std::endl;
+    return 0;
+}
 int main(int argc,char** argv){
  if(argc<2)return 2;
+ if(int e=playbackSetup(argv[1]))return e;
  if(int e=discardedEdits(argv[1]))return e;
  if(int e=largeBlock(argv[1]))return e;
  if(int e=loadProject(argv[1]))return e;

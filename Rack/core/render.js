@@ -160,6 +160,7 @@ function rackReset(){
  // prepare it again. Keep the already cleared histories and all their
  // buffers, including the freshly initialized firmware instances.
  if(pristine&&patch&&!group){
+  bpm=0
   focus(globalThis.audioIO?.[291])
   rack.version=++serial
   return JSON.stringify(patch)
@@ -281,8 +282,9 @@ function sample(){
  }
  measure.sample(plan)
 }
+// A silent host probe of a cleared graph must not force another rebuild.
+function rackIdle(){return pristine&&!patch.running&&!tail&&!keys.size}
 function rackRender(){
- pristine=false
  const io=globalThis.audioIO
  focus(io[291])
  const start=!transport&&io[97]>0
@@ -295,6 +297,7 @@ function rackRender(){
   midi(io[j]&255,io[j+1]&127,io[j+2]&127)
  }
  const run=transport||patch.running||keys.size>0||tail>0
+ if(run||count)pristine=false
  if(!run){
   if(playing){rack.gain=0;peak=0}
   io.fill(0,0,96);playing=false;return
@@ -388,4 +391,4 @@ function rackJoin(a,b){
  if(rackOwner())f.peak=others[rackOwner()].peak
  return JSON.stringify(f)
 }
-Object.assign(globalThis,{rackCanBatch,rackPeak,rackWide,rackOwner,rackJoin,rackDivide,rackStart,rackPrime,rackSet,rackReset,rackRender,rackFrame})
+Object.assign(globalThis,{rackIdle,rackCanBatch,rackPeak,rackWide,rackOwner,rackJoin,rackDivide,rackStart,rackPrime,rackSet,rackReset,rackRender,rackFrame})

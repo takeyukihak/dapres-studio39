@@ -270,6 +270,10 @@ public:
     }
     void render(){
         if(fresh){
+            // Do not partition a cleared silent graph during host pre-roll.
+            if(pool&&io[97]==0&&io[98]==0&&JSValueToBoolean(ctx,call(Pool::method(*this,"rackIdle")))){
+                Machine::render();return;
+            }
             fresh=false;
             // A host can switch between bounce and live playback without
             // resetting. Keep each voice on its own worker across both.

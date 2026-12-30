@@ -10,7 +10,11 @@ public:
     Instrument():AudioProcessor(BusesProperties().withOutput("Output",AudioChannelSet::stereo(),true)),
         engine(resources().getFullPathName().toStdString()){}
     const String getName()const override{return "Studio Rack";}
-    void prepareToPlay(double sr,int n)override {rendered=false;setLatencySamples(engine.prepare(sr,n));}
+    void prepareToPlay(double sr,int n)override {
+        rendered=false;
+        auto* messages=MessageManager::getInstanceWithoutCreating();
+        setLatencySamples(engine.prepare(sr,n,messages&&messages->isThisTheMessageThread()));
+    }
     void releaseResources()override{}
     void reset()override{engine.reset();}
     bool isBusesLayoutSupported(const BusesLayout& b)const override{

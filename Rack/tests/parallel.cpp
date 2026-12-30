@@ -149,6 +149,16 @@ static int previewFailure(const char* path,const std::string& scene,bool batch){
     run("globalThis.rackJoin=globalThis.savedJoin;delete globalThis.savedJoin");
     if(warning.find("Preview unavailable")==std::string::npos)return 32;
     serial.reset();
+    // The host can probe several silent blocks before the first note, then
+    // reset for playback. No voice or meter should have advanced.
+    for(int k=0;k<3;k++){
+        serial.io.fill(0);serial.io[96]=152;serial.io[291]=2;
+        audio.io=serial.io;audio.render();serial.render();
+        if(audio.concurrent()||audio.frame()!=serial.frame())return 37;
+        for(int j=0;j<96;j++)if(audio.io[j]!=0||serial.io[j]!=0)return 38;
+    }
+    serial.reset();audio.reset();
+    if(audio.frame()!=serial.frame())return 39;
     double energy=0;
     for(int i=0;i<288;++i){
         serial.io.fill(0);serial.io[96]=110;serial.io[97]=1;serial.io[291]=2;

@@ -188,7 +188,16 @@ class Stream {
     std::atomic<bool> exiting{false},fatal{false},change{false},needFrame{false};
     std::atomic<unsigned> desired{1};
     std::atomic<long long> expired{-1};
-    unsigned active=1;
+    std::atomic<bool> preparing{false};
+    unsigned active=1,prepared=1;
+    void activate(unsigned generation){
+        vm.reset();active=generation;selective=false;
+        if(preparing.load()){
+            std::lock_guard<std::mutex> lock(mutex);
+            prepared=generation;
+            ready.notify_all();
+        }
+    }
     bool selective=false;
     std::atomic<unsigned> overruns{0},revision{0};
     std::thread worker;
@@ -245,7 +254,7 @@ class Stream {
                 // Honor the host reset that preceded this edit. A Strike
                 // queued after prepare must survive, one before it must not.
                 if(item.recall||active!=item.generation){
-                    vm.reset();active=item.generation;selective=false;
+                    activate(item.generation);
                 }
                 auto j=vm.patch(item.raw);
                 std::string panelError;
@@ -297,7 +306,7 @@ class Stream {
             if(live)input.pop(q);
             else if(input.queued())continue;
             if(!live&&active!=desired.load()){
-                auto wanted=desired.load();vm.reset();active=wanted;selective=false;
+                activate(desired.load());
             }
             if(live){
                 if(q.generation!=desired.load())continue;
@@ -355,7 +364,7 @@ class Stream {
                     #if defined(RACK_TIME_SCOPE)
                     RACK_TIME_SCOPE(audioSpan);
                     #endif
-                    if(active!=q.generation){vm.reset();active=q.generation;selective=false;}
+                    if(active!=q.generation)activate(q.generation);
                     if(vm.concurrent()&&!q.offline){
                         // Consume only contiguous host requests already available.
                         // Never wait for a span to fill or predict future input.
@@ -495,7 +504,7 @@ public:
         if(editsFull){editsFull=false;return "Edit queue full. The last edit was not applied.";}
         return {};
     }
-    int prepare(double sampleRate,int maxBlock){
+    int prepare(double sampleRate,int maxBlock,bool messageThread=false){
         rate=std::clamp(sampleRate,8000.,384000.);
         // Fixed for this prepare cycle. Small blocks retain a short lead.
         // Reserve headroom for bursts of adjacent host callbacks. Keep
@@ -510,7 +519,20 @@ public:
         // samples. Preserve the existing delay for normal block sizes.
         delay=std::max(delay,int(std::ceil(rate*.016))+std::clamp(maxBlock,1,int(rate*.20)));
         margin=std::max(10u,5u+unsigned(std::ceil(std::clamp(maxBlock,1,int(rate*.052))*1000./rate)));
-        reset();return delay;
+        // Rebuilding a previously played graph can outlast the lead of
+        // a small block. Only an explicit message-thread prepare can
+        // wait for it. Transport resets and audio callbacks never wait.
+        if(messageThread)preparing.store(true);
+        reset();
+        if(messageThread){
+            const auto target=epoch;
+            std::unique_lock<std::mutex> lock(mutex);
+            ready.wait_for(lock,std::chrono::seconds(1),[&]{
+                return prepared==target||desired.load()!=target||fatal||exiting;
+            });
+            preparing.store(false);
+        }
+        return delay;
     }
     void reset(){
         ++epoch;pending=0;expired.store(-1);input.reset();desired.store(epoch);inputTick=hostPos=0;lastRead=received=submitted=-1;next=Result{};
