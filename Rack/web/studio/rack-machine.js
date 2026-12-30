@@ -21,6 +21,7 @@ import {ribbonMeters,captureRibbon} from './rack-rear.js'
 // reduction. Failed or unsupported views fall through to the sample path.
 const track=globalThis.nativeTrackLamps
 const maximum=globalThis.nativeTrackPeak
+const scanCables=globalThis.nativeTrackCables
 function trackClock(s,a,n,b){
  const v=s.macLamps
  for(let j=0;j<4;j++)v[2+j]=b?a[n+6+j]:0
@@ -249,11 +250,12 @@ export const makeRackProcessor=Base=>class RackWorklet extends Base{
     this.traces=this.graph.edges.map(e=>{
      const tap=this.graph.routes.get(e.id)
      if(!tap.midi){
-      if(!byBuffer.has(tap.samples))byBuffer.set(tap.samples,{at:-1,peak:0})
+      if(!byBuffer.has(tap.samples))byBuffer.set(tap.samples,{at:-1,peak:0,staged:-1,slot:0})
       tap.meter=byBuffer.get(tap.samples)
      }
      return tap
     })
+    this.cableScratch=scanCables&&byBuffer.size>=4?new Float64Array(48*byBuffer.size):null
    }
    this.port.postMessage({serial,delayed:Array.from(this.graph.delayed)})
   }catch(e){
@@ -295,6 +297,21 @@ export const makeRackProcessor=Base=>class RackWorklet extends Base{
    if(s.id==='yarns'&&b===47)captureVoices(s,this.voices,i*8)
    if(this.scope)for(let t=0;t<8;t++)this.scope[i*192+step*8+t]=a[t*6]
   }
+  // Read the same final buffers as the single-cable path. This is after
+  // the key envelope and includes the previous block for feedback taps.
+  let peaks=this.cableScratch
+  if(peaks){
+   let count=0
+   for(let j=0;j<this.traces.length;j++){
+    const tap=this.traces[j]
+    if(tap.remote||tap.sleeping||tap.midi)continue
+    const m=tap.meter
+    if(m.staged===this.renderFrame)continue
+    m.staged=this.renderFrame;m.slot=count
+    peaks.set(tap.samples,count++*48)
+   }
+   if(!count||!scanCables(peaks,count))peaks=null
+  }
   for(let j=0;j<this.traces.length;j++){
    const tap=this.traces[j]
    if(tap.remote||tap.sleeping)continue
@@ -305,7 +322,7 @@ export const makeRackProcessor=Base=>class RackWorklet extends Base{
    }
    const {samples,meter,amount}=tap
    if(meter.at!==this.renderFrame){
-    let high=maximum?.(samples)
+    let high=peaks?peaks[meter.slot]:maximum?.(samples)
     if(high===undefined){
      high=0
      for(let k=0;k<48;k++)high=Math.max(high,Math.abs(samples[k]))

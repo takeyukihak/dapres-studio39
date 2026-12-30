@@ -244,7 +244,17 @@ class Stream {
                         io[100+3*k]=msg.events[k].a;io[101+3*k]=msg.events[k].b;
                     }
                 };
-                bool ok=false;
+                // Publish each interval when its final sample is ready.
+                // The sole writer may be a pool lane. Dispatch joins both
+                // lanes before this stack-bound receiver can go out of scope.
+                unsigned sent=0;
+                auto publish=[&](const Ensemble::Block& data) noexcept {
+                    Result b;b.generation=q.generation;b.tick=q.tick+sent++;
+                    for(int k=0;k<96;k++){
+                        const float v=data[k];b.samples[k]=std::isfinite(v)?std::clamp(v,-1.0f,1.0f):0.f;
+                    }
+                    if((q.offline||b.tick>expired.load())&&!output.push(b))++overruns;
+                };
                 try{
                     if(active!=q.generation){vm.reset();active=q.generation;selective=false;}
                     if(vm.concurrent()&&!q.offline){
@@ -257,21 +267,18 @@ class Stream {
                               (q.tick>frontier||more.tick<=frontier)){
                             input.pop(more);pack(more,data[count++]);
                         }
-                        vm.renderBatch(data,count);
+                        Ensemble::Receiver sink{&publish,[](void* p,const Ensemble::Block& b) noexcept {
+                            (*static_cast<decltype(publish)*>(p))(b);
+                        }};
+                        vm.renderBatch(data,count,&sink);
                     }else{
-                        pack(q,vm.io);vm.render();data[0]=vm.io;
+                        pack(q,vm.io);vm.render();publish(vm.io);
                     }
-                    ok=true;
                 }catch(const std::exception& e){
                     std::lock_guard<std::mutex> lock(mutex);error=e.what();
                 }
-                for(unsigned j=0;j<count;j++){
-                    Result b;b.generation=q.generation;b.tick=q.tick+j;
-                    if(ok)for(int k=0;k<96;k++){
-                        const float v=data[j][k];b.samples[k]=std::isfinite(v)?std::clamp(v,-1.0f,1.0f):0.f;
-                    }
-                    if((q.offline||b.tick>expired.load())&&!output.push(b))++overruns;
-                }
+                // If a later interval failed, do not replay an earlier one.
+                while(sent<count)publish(Ensemble::Block{});
                 if(q.offline)delivered.store(q.offlineTicket,std::memory_order_release);
                 frameAge+=count-1;
             }

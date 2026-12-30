@@ -1,11 +1,70 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-#include "Ensemble.h"
+#include <atomic>
+#include <chrono>
+#include <thread>
+namespace {
+std::atomic<bool> holdWorker{false},holdSecond{false},waiting{false},insideSpan{false};
+void beforeSecond(){
+    if(!holdSecond)return;
+    insideSpan=true;
+    for(int i=0;holdSecond&&i<10000;++i)
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    insideSpan=false;
+}
+void beforeBatch(const std::atomic<bool>& closing){
+    if(!holdWorker)return;
+    waiting=true;
+    while(holdWorker&&!closing)std::this_thread::sleep_for(std::chrono::microseconds(100));
+    waiting=false;
+}
+}
+#define RACK_WORKER_TEST beforeBatch
+#define RACK_BEFORE_SECOND beforeSecond
+#include "Stream.h"
+#undef RACK_BEFORE_SECOND
+#undef RACK_WORKER_TEST
 #include <iostream>
 #include <fstream>
-#include <chrono>
+// Delay the second interval of an eight-interval span. At the deadline
+// for its first interval the host must already have the exact stereo pair.
+static int delivery(const char* path,const std::string& patch){
+    using namespace std::chrono;
+    auto s=std::make_unique<rack::Stream>(path);
+    int delay=s->prepare(48000,192);
+    s->apply(patch,patch,true);
+    for(int k=0;!s->version()&&k<20000;++k)std::this_thread::sleep_for(milliseconds(1));
+    if(!s->version()||!s->status().empty())return 19;
+    float l,r;
+    for(int k=0;k<96*48;++k)s->sample(l,r,110,true,true);
+    s->finishOfflineBlock();
+    if(!s->status().empty())return 20;
+    holdWorker=true;s->snapshot();
+    for(int k=0;!waiting&&k<4000;k++)std::this_thread::sleep_for(milliseconds(1));
+    if(!waiting){holdWorker=false;return 21;}
+    for(int k=0;k<8*48;++k)s->sample(l,r,110,true,false);
+    holdSecond=true;holdWorker=false;
+    for(int k=0;!insideSpan&&k<4000;k++)std::this_thread::sleep_for(milliseconds(1));
+    if(!insideSpan){holdSecond=false;return 22;}
+    float samples[96]{};double energy=0;
+    for(int k=8*48;k<delay+48;k++){
+        s->sample(l,r,110,true,false);
+        if(k>=delay){samples[2*(k-delay)]=l;samples[2*(k-delay)+1]=r;energy+=l*l+r*r;}
+    }
+    bool ready=insideSpan&&!s->misses()&&energy>0;
+    holdSecond=false;
+    if(!ready)return 23;
+    s.reset();
+    rack::Machine ref(path);ref.open();ref.patch(patch);
+    ref.io.fill(0);ref.io[96]=110;ref.io[97]=1;ref.io[291]=2;
+    for(int k=0;k<97;k++)ref.render();
+    for(int k=0;k<96;k++)if(samples[k]!=ref.io[k])return 24;
+    std::cout<<"First 48 stereo frames delivered before second interval, exact match"<<std::endl;
+    return 0;
+}
 int main(int argc,char** argv){
  if(argc<3)return 2;
  try{
+    if(int result=delivery(argv[1],rack::Machine::read(argv[2])))return result;
     rack::Machine reference(argv[1]);
     rack::Ensemble live(argv[1]);
     live.open();reference.open();

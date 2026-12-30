@@ -39,6 +39,17 @@ template<class T> inline double peak(const T* p){
     }
     return high;
 }
+// Reduce a private copy of each distinct local cable in one call. The
+// prefix is written only after its corresponding input has been read.
+inline JSValueRef cables(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t n,const JSValueRef args[],JSValueRef*){
+    if(n!=2||!JSValueIsNumber(ctx,args[1]))return JSValueMakeBoolean(ctx,false);
+    const double count=JSValueToNumber(ctx,args[1],nullptr);
+    if(!(count>=1&&count<=128&&count==std::floor(count)))return JSValueMakeBoolean(ctx,false);
+    auto values=view<double>(ctx,args[0],0,48*size_t(count));
+    if(!values)return JSValueMakeBoolean(ctx,false);
+    for(size_t i=0;i<size_t(count);++i)values[i]=peak(values+i*48);
+    return JSValueMakeBoolean(ctx,true);
+}
 inline JSValueRef maximum(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t n,const JSValueRef args[],JSValueRef*){
     if(n==1||n==2){
         const int start=n==2&&JSValueToBoolean(ctx,args[1])?48:0;
@@ -193,6 +204,7 @@ inline void install(JSGlobalContextRef ctx){
         JSStringRelease(name);
     };
     add("nativeTrackPeak",maximum);
+    add("nativeTrackCables",cables);
     add("nativeTrackLamps",lamps);
     add("nativeTrackPlot",plot);
 }

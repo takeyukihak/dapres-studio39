@@ -18,6 +18,10 @@ public:
     static constexpr unsigned span=8;
     using Block=decltype(Machine::io);
     using Batch=std::array<Block,span>;
+    struct Receiver {
+        void* context;
+        void (*receive)(void*,const Block&) noexcept;
+    };
 private:
     struct Pool {
         using Wires=std::array<double,128*48*span>;
@@ -34,6 +38,7 @@ private:
         std::string problem;
         enum class Task { audio, edit, reset };
         Task task=Task::audio;
+        const Receiver* receiver=nullptr;
         const std::string* edit=nullptr;
         ~Pool(){
             {std::lock_guard<std::mutex> lock(mutex);shutdown=true;changed.notify_all();}
@@ -90,9 +95,17 @@ private:
         }
         void process(Machine& m,unsigned rank){
             for(unsigned i=0;i<count;i++){
+#if defined(RACK_BEFORE_SECOND)
+                if(i==1&&rank==destination)RACK_BEFORE_SECOND();
+#endif
                 m.io=requests[i];m.io[292]=float(i);
                 m.render();
-                if(destination==rank)responses[i]=m.io;
+                if(destination==rank){
+                    // Only Listen writes the output. No other rank may
+                    // publish until the dispatch barrier has completed.
+                    if(receiver)receiver->receive(receiver->context,m.io);
+                    if(!receiver||i+1==count)responses[i]=m.io;
+                }
             }
         }
         void run(int i){
@@ -118,14 +131,15 @@ private:
         }
         // Finish an edit on all three contexts between render spans.
         // The caller owns the immutable patch until both workers return.
-        std::string dispatch(Machine& master,Task operation,int owner=0,unsigned size=0,const std::string* patch=nullptr){
+        std::string dispatch(Machine& master,Task operation,int owner=0,unsigned size=0,const std::string* patch=nullptr,
+                             const Receiver* sink=nullptr){
             std::string result;
             {
                 std::lock_guard<std::mutex> lock(mutex);
                 if(broken)throw std::runtime_error(problem);
                 task=operation;
                 if(task==Task::reset)for(auto& m:lanes)m->io=master.io;
-                edit=patch;
+                edit=patch;receiver=sink;
                 completed.fill(0);count=size;destination=unsigned(owner);
                 finished=0;++serial;changed.notify_all();
             }
@@ -136,7 +150,7 @@ private:
             }catch(const std::exception& e){fail(e.what());}
             std::unique_lock<std::mutex> lock(mutex);
             changed.wait(lock,[&]{return finished==2;});
-            edit=nullptr;
+            edit=nullptr;receiver=nullptr;
             if(broken)throw std::runtime_error(problem);
             if(operation==Task::audio)master.io=responses[size-1];
             return result;
@@ -227,11 +241,11 @@ public:
         reset();
     }
     bool concurrent()const{return committed&&batchable;}
-    void renderBatch(Batch& data,unsigned n){
+    void renderBatch(Batch& data,unsigned n,const Receiver* sink=nullptr){
         if(!n||n>span||!concurrent())throw std::runtime_error("Invalid processing span");
         std::copy_n(data.begin(),n,pool->requests.begin());
-        pool->dispatch(*this,Pool::Task::audio,owner,n);
-        std::copy_n(pool->responses.begin(),n,data.begin());
+        pool->dispatch(*this,Pool::Task::audio,owner,n,nullptr,sink);
+        if(!sink)std::copy_n(pool->responses.begin(),n,data.begin());
     }
     void render(){
         if(fresh){

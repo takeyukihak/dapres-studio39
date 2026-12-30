@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15]
+        os: [macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
@@ -219,11 +219,11 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: Studio-Rack-macos-15
+          name: Studio-Rack-macos-26
           path: out
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: Rack-Checks-macos-15
+          name: Rack-Checks-macos-26
           path: checks
       - name: Check the identical universal installer and tests
         run: |
@@ -252,8 +252,8 @@ jobs:
             for hz in 44100 48000 96000; do checks/build/DapresProbe "$unit" "$hz"; done
           done
 
-      - name: Compare real-time and serial playback on Intel
-        if: ${{ !cancelled() && matrix.os == 'macos-26-intel' && hashFiles('checks/build/Rack_live') != '' }}
+      - name: Compare real-time and serial playback after installation
+        if: ${{ !cancelled() && hashFiles('checks/build/Rack_live') != '' }}
         run: |
           set -eu
           cd checks
@@ -295,8 +295,8 @@ jobs:
           parent=$(git rev-parse HEAD^)
           run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$parent&branch=studio-rack&event=push" --jq '.workflow_runs[] | select(.path == ".github/workflows/rack.yml") | .id')
           [[ "$run" =~ ^[0-9]+$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs[] | select(.name == "mac (macos-15)") | .steps[] | select(.name == "Build universal AU and VST3, validate and package") | .conclusion' | grep -x success
-          gh run download "$run" --name Studio-Rack-macos-15 --dir out
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs[] | select(.name == "mac (macos-26)") | .steps[] | select(.name == "Build universal AU and VST3, validate and package") | .conclusion' | grep -x success
+          gh run download "$run" --name Studio-Rack-macos-26 --dir out
           (cd out && shasum -a 256 -c ./*.sha256)
           mkdir -p Packages
           ditto -x -k out/*-macOS.zip Packages
