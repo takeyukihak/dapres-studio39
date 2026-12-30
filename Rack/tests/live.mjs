@@ -24,3 +24,15 @@ edges.push(wire('w51','n29',0,'n1','pitch',.08));scene.listen='n29'
 edit(3)
 edges.at(-1).to='n5'
 edit(4)
+// Reuse the same graph during a knob move, polarity change and reorder,
+// then change the monitor. Compare every step with the serial renderer.
+edges.pop();edges[9].to='n29';nodes.reverse()
+edit(5)
+nodes[0].p.v[0]=.73
+edit(6)
+edges[0].amount=-.17
+edit(7)
+nodes.reverse()
+edit(8)
+scene.listen='n4'
+edit(9)

@@ -153,10 +153,11 @@ function rackSet(json){
   // Direct panel packets are consumed synchronously by rackFrame().
   // Preserve the final meter values when process() clears the live taps.
   if(rack.cablePacket?.length!==rack.values.length)rack.cablePacket=new Float32Array(rack.values.length)
-  if(group)bind()
  }
  const k=choose(p),s=rack.graph.nodes.get(k)
  if(s!==voice){clearNotes();voice=s;target=k;tail=0}
+ // Rewiring invalidates the focus key. Bind once after resolving the
+ // active voices. Knobs and cable gains keep the existing routes.
  focus(globalThis.audioIO?.[291])
  if(patch?.running&&!p.running)tail=0
  if(!patch?.running&&p.running&&manual&&!keys.size)clearNotes()
