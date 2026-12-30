@@ -46,6 +46,11 @@ int main(int argc,char** argv){
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE,0);
     mach_timebase_info_data_t info{};
     mach_timebase_info(&info);
+    // A single long timer can be coalesced by the test machine. Use
+    // absolute deadlines and a short final spin on the driver thread.
+    // Neither the audio worker nor the host callback uses this loop.
+    const auto ticks=[&](uint64_t ns){return ns*info.denom/info.numer;};
+    const auto guard=ticks(400000),chunk=ticks(200000);
     auto origin=mach_absolute_time();
     #endif
     auto start=steady_clock::now();
@@ -56,7 +61,13 @@ int main(int argc,char** argv){
     for(int k=0;k<frames;k+=block){
         auto base=start+nanoseconds((long long)k*1000000000/rate);
         #if defined(__APPLE__)
-        mach_wait_until(origin+(uint64_t)k*1000000000/rate*info.denom/info.numer);
+        auto target=origin+ticks((uint64_t)k*1000000000/rate);
+        for(;;){
+            auto now=mach_absolute_time();
+            if(now>=target)break;
+            if(target-now>guard)mach_wait_until(std::min<uint64_t>(target-guard,now+chunk));
+            else std::atomic_signal_fence(std::memory_order_acq_rel);
+        }
         #else
         std::this_thread::sleep_until(base);
         #endif
@@ -95,12 +106,16 @@ int main(int argc,char** argv){
         }
     }
     misses+=u->misses();bool failed=!u->status().empty();
-    if(argc>3&&std::string(argv[3])=="test-29-active.json"&&active!=29)failed=true;
+    if(argc>3&&std::string(argv[3]).find("test-29-active.json")!=std::string::npos&&active!=29)failed=true;
+    if(gestures&&swaps!=48)failed=true;
+    const double seconds=duration<double>(steady_clock::now()-start).count();
+    if(seconds<double(frames-block)/rate-0.001)failed=true;
     u.reset();
     // Run an independent, unpaced full graph only after the live pass.
     auto ref=open();
     if(load(*ref)!=delay)return 5;
     int diff=0,first=-1;
+    auto referenceStart=steady_clock::now();
     for(int i=0;i<frames;++i){
         float l,r;events(*ref,i);ref->sample(l,r,110,true,true);
         if(l!=audio[2*i]||r!=audio[2*i+1]){
@@ -114,6 +129,7 @@ int main(int argc,char** argv){
              <<" active="<<active<<" fixed rails="<<rails<<" view changes="<<swaps<<" latency="<<delay<<" samples energy="<<energy<<" UI checks="<<snaps
              <<" checks with underruns (first 3 s)="<<cold<<" (last 9 s)="<<warm
              <<" audible host blocks after warmup="<<audible<<"/"<<blocks<<" host wakes over 6 ms late="<<late
+             <<" live seconds="<<seconds<<" full graph seconds="<<duration<double>(steady_clock::now()-referenceStart).count()
              <<" worst wake (us)="<<worst<<" overruns="<<misses
              <<" differing stereo frames="<<diff<<"/"<<frames<<" first="<<first<<std::endl;
     return !failed&&!cold&&!warm&&!misses&&!diff&&energy>1e-8&&post>1e-8?0:6;

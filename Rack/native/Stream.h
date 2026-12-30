@@ -171,7 +171,10 @@ class Stream {
                 // Fold note events forward in order, including pedal and note-off.
                 auto depth=input.queued();
                 if(!q.offline&&depth>q.margin)selective=true;
-                if(!q.offline&&q.tick<=expired.load()){
+                // A scheduling slip must not shift a whole performance. Advance
+                // oscillators, delays and MIDI through a short late interval.
+                // Bound recovery work only if the pipe itself risks overflow.
+                if(!q.offline&&depth>=192&&q.tick<=expired.load()){
                     selective=true;
                     for(unsigned i=0;i<q.count;++i){
                         if(deferred.count==deferred.events.size()){
@@ -207,7 +210,9 @@ class Stream {
                 }catch(const std::exception& e){
                     std::lock_guard<std::mutex> lock(mutex);error=e.what();
                 }
-                if(!output.push(b))++overruns;
+                // The host has already counted any missed deadline. Never
+                // enqueue expired audio in front of a playable block.
+                if((q.offline||q.tick>expired.load())&&!output.push(b))++overruns;
             }
             // Defer graphics during a burst. Keep the pending request for the
             // next drain, with a bound on the time between snapshots.
@@ -278,7 +283,9 @@ public:
     int prepare(double sampleRate,int maxBlock){
         rate=std::clamp(sampleRate,8000.,384000.);
         // Fixed for this prepare cycle. Small blocks retain a short lead.
-        delay=int(std::ceil(rate*.032))+6*std::clamp(maxBlock,1,int(rate*.022));
+        // One block to collect input, one for the worker plus a fixed
+        // scheduling allowance. Report exactly the number of samples used.
+        delay=int(std::ceil(rate*.012))+2*std::clamp(maxBlock,1,int(rate*.052));
         margin=std::max(10u,5u+unsigned(std::ceil(std::clamp(maxBlock,1,int(rate*.052))*1000./rate)));
         reset();return delay;
     }

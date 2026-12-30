@@ -169,9 +169,16 @@ export class Instrument{
  const env=.17+.83*Math.exp(-age/100),decay=Math.exp(-age/15)
  // Always advance the oscillator and RNG, even during external playback.
  // A later disconnect must resume the same deterministic audition source.
- let a=phase[5],b=phase[6],seed=this.seed
+ const startA=phase[5],startB=phase[6]
+ let a=startA,b=startB,seed=this.seed
  const left=inputs[0],right=inputs[1]
- for(let i=0;i<n;i++){
+ const render=globalThis.nativeSource
+ const end=render&&!source?(feed?
+  render(left,right,phase,n,seed,incA,incB,env,decay,l,r,feed.left,feed.right,feedGain):
+  render(left,right,phase,n,seed,incA,incB,env,decay,l,r)):false
+ if(end!==false){
+  a=phase[5];b=phase[6];seed=end
+ }else for(let i=0;i<n;i++){
   a=wrapTurn(a+incA);b=wrapTurn(b+incB)
   seed=(Math.imul(1664525,seed)+1013904223)>>>0
   let A,B
@@ -189,10 +196,10 @@ export class Instrument{
   left[i]=clip(A*l+B*r);right[i]=clip(B*l-A*r)
  }
  if(memo){
-  memo.speed=speed;memo.age=age;memo.seed=this.seed;memo.a=phase[5];memo.b=phase[6]
+  memo.speed=speed;memo.age=age;memo.seed=this.seed;memo.a=startA;memo.b=startB
   memo.endSeed=seed;memo.endA=a;memo.endB=b
   // The second half of an input buffer is not part of this 48-frame call.
-  for(let i=0;i<48;i++){memo.left[i]=left[i];memo.right[i]=right[i]}
+  memo.left.set(this.memoLeft??=left.subarray(0,48));memo.right.set(this.memoRight??=right.subarray(0,48))
  }
  this.seed=seed;phase[5]=a;phase[6]=b;this.pos=pos+48
  if(this.mem&&!isCore(this.id)){this.mem.set(left,this.inputPtr);this.mem.set(right,this.inputPtr+96)}
@@ -212,8 +219,7 @@ export class Instrument{
    applyEdgeTrim(this,p)
   }
   else {
-   const extras=p.extras,start=this.controlPtr
-   for(let j=0;j<extras.length;j++)m[start+j]=extras[j]
+   m.set(p.extras,this.controlPtr)
   }
  }
  const params=p.v,a=params[0],b=params[1],c=params[2],d=params[3],ext=params[4],x=p.original?0:ext,mode=p.mode,note=p.note,ms=this.ms
@@ -335,15 +341,18 @@ export class Instrument{
  const k=this.randomBlock?this.randomBlock(this,j,loopLength)/4:
    this.marblesClock?this.marblesClock.block(this,j,loopLength,rate)/4:
    v.clockblock(rate,loopLength,a,c,b,mode)/4
- for(let i=0;i<8;i++)this.gateBits[j*8+i]=m[this.outGates+i]
- for(let w=0;w<40;w++)this.trace[40*j+w]=m[k+8+w]
+ this.gateBits.set(this.gateView??=m.subarray(this.outGates,this.outGates+8),j*8)
+ if(this.traceBase!==k){
+  this.traceBase=k;this.traceView=m.subarray(k+8,k+48)
+ }
+ this.trace.set(this.traceView,40*j)
  if(j===5&&(p.marblesTake||this.marblesRecorder))jackScan(this,I,extAudio)
  }
  }
  if(this.circuit)this.circuit.begin(p,f,ms,gate,hit,true)
  // Select the rendering law once per block. A 28-module patch would
  // otherwise branch on instrument type 1,344,000 times each second.
- const left=this.mixL,right=this.mixR
+ const left=this.mixL,right=this.mixR,mix=globalThis.nativeMix
  if(this.circuit){
   const c=this.circuit,il=I[0],ir=I[1]
   if(!c.recordHistory)c.renderRack(p,il,ir,left,right)
@@ -354,6 +363,7 @@ export class Instrument{
   c.clear()
  }else switch(id){
   case 'plaits':
+   if(!p.original&&mix?.plaits(m,q,left,right,t,x))break
    if(p.original)this.stereo(q)
    else for(let i=0;i<48;i++){
     const l=m[q+i],r=m[q+96+i],mid=(l+r)*.5,side=(l-r)*x
@@ -362,6 +372,9 @@ export class Instrument{
    break
   case 'braids':{
    const braid=this.braid
+   if(mix?.braids(m,q,left,right,t,braid.outputs,braid.state.byteOffset/4)){
+    braid.out=left[47];break
+   }
    for(let i=0;i<48;i++){
     braid.sample(this,q,i)
     left[i]=right[i]=braid.out
@@ -370,6 +383,7 @@ export class Instrument{
   }
   case 'edges':{
    const k=2**(12-10*x),track=this.pulseTracks
+   if(mix?.edges(m,q,left,right,t,k,this.edgeMix,track,(ms*48)%512,p.original))break
    for(let i=0;i<48;i++){
     let sum=0
     for(let h=0;h<4;h++){
@@ -382,6 +396,7 @@ export class Instrument{
    break
   }
   case 'peaks':
+   if(!p.original&&mix?.peaks(m,q,left,right))break
    if(p.original)this.stereo(q)
    else for(let i=0;i<48;i++){
     const l=m[q+i],r=m[q+96+i]
@@ -390,6 +405,7 @@ export class Instrument{
    break
   case 'streams':{
    const il=I[0],ir=I[1]
+   if(mix?.streams(m,q,left,right,t,x,il,ir))break
    for(let i=0;i<48;i++){
     const z=q+i
     t[0]=m[z+240];t[1]=m[z+336];t[2]=m[z+192];t[3]=m[z+288]
@@ -401,6 +417,9 @@ export class Instrument{
    left.set(this.cloud.left);right.set(this.cloud.right);break
   case 'warps':{
    const run=this.warp
+   if(mix?.warps(m,q,left,right,t,run.outputs,run.state.byteOffset/4,run.left,run.right)){
+    run.l=left[47];run.r=right[47];break
+   }
    for(let i=0;i<48;i++){
     run.sample(this,q,i)
     left[i]=run.l;right[i]=run.r
@@ -409,6 +428,10 @@ export class Instrument{
   }
   case 'tides2':{
    const run=this.tide
+   if(globalThis.nativeSlopes?.(m,q,left,right,t,this.phase,this.slopeOutputs,c,d,run.turn,run.freq,
+     run.left,run.right,run.legacy,run.control)){
+    run.ptr=q;run.l=left[47];run.r=right[47];break
+   }
    for(let i=0;i<48;i++){
     run.sample(this,q,i)
     left[i]=run.l;right[i]=run.r
@@ -421,6 +444,7 @@ export class Instrument{
    this.rhythm(q,f,c,d,x,loopLength)
    break
   case 'yarns':
+   if(mix?.yarns(m,q,left,right,t,d))break
    for(let i=0;i<48;i++){
     let l=0,r=0
     for(let h=0;h<4;h++){
@@ -455,12 +479,15 @@ export class Instrument{
  }
  stereo(q){
   const {mem:m,mixL:left,mixR:right}=this
+  if(globalThis.nativeMix?.stereo(m,q,left,right))return
   for(let i=0;i<48;i++){
    left[i]=m[q+i];right[i]=m[q+i+96]
   }
  }
  resample(q,f,x){
   const {mem:m,mixL:left,mixR:right,info:t}=this,stage=this.id==='stages'
+  const mix=globalThis.nativeMix
+  if(mix&&this.n===32&&(stage?mix.stages(m,q,left,right,t,x,this.phase,f):mix.elements(m,q,left,right)))return
   for(let i=0;i<48;i++){
    const j=this.n===32?Math.floor(i*32/48):i,z=q+j
    let l=m[z],r=m[z+96]
@@ -501,6 +528,10 @@ export class Instrument{
     const strum=m[this.controlPtr+11]
     this.strums[i+(precise?local:0)]=strum
     t[2]=i?t[2]||strum:strum;t[3]=m[this.controlPtr+12]
+    if(!blue&&!transition&&!this.ringTap&&globalThis.nativePlate?.(m,T,left,right,this.ringsOutputs,i)){
+     i+=23
+     continue
+    }
    }
    if(blue){l=this.slack.odd[i%24];r=this.slack.even[i%24]}
    else{l=m[T+i%24];r=m[T+i%24+24]}
@@ -524,6 +555,31 @@ export class Instrument{
   // Re-evaluate each changing voltage, including single-sample edits.
   const marbles=id==='marbles',branches=id==='branches'
   const edit=!marbles||p.original||p.paintBypass||this.marblesRecorder?.stage===1?null:p.paint
+  const render=globalThis.nativeRhythm
+  // Edited loops and recorder histories need the full event stream below.
+  if(render&&(!marbles||!edit&&!this.rackHistory)){
+   const {phase,drum,cv}=this
+   let result
+   if(marbles){
+    result=render(phase,drum,cv,t,left,right,f,c,d,x,2,this.trace,this.gateBits,this.previousGates,
+      this.positions,this.gatePlaces,this.rawMap,oscPitch,oscLast,this.pulses)
+    if(result!==false){
+     this.previousGates=result&255;this.gateRises=(result>>8)&255;this.pulses+=result>>16
+     this.overlays.fill(0);this.muted=0
+     for(let z=0;z<4;z++)this.voltages[z]=this.rawMap[188+z]
+    }
+   }else if(branches){
+    const lanes=(p.extras[2]?1:0)|(p.extras[3]?2:0)
+    result=render(phase,drum,cv,t,left,right,f,c,d,x,1,m,q,lanes,this.step)
+   }else{
+    const st=this.gridState
+    result=render(phase,drum,cv,t,left,right,f,c,d,x,0,m,st.byteOffset/4,mode,p.extras[9])
+    if(result!==false){
+     this.gridStep=st[143];this.step=st[23*48+47];this.gridSwing=st[4*48+47]
+    }
+   }
+   if(result!==false)return
+  }
   for(let i=0;i<48;i++){
    const z=q+i
    let l=0,r=0
@@ -599,6 +655,10 @@ export class Instrument{
  quartet(q,d,x,extAudio,f){
   const {mem:m,info:t,inputs:I,p,mixL:left,mixR:right}=this
   for(let h=0;h<4;h++)this.frameSpeed[h]=f*2**(h*(p.mode===4?p.extras[11]:d))
+  const w=this.levelWires
+  if(globalThis.nativeFrames?.(m,q,left,right,t,this.phase,this.frameSpeed,this.frameCommon,this.frameInputs,
+    this.frameOutputs,this.frameBlend,x,p.extras[12],this.levelMask,this.frameTaps||0,extAudio,
+    I[0],I[1],w[0],w[1],w[2],w[3],w[4]))return
   for(let i=0;i<48;i++){
    const z=q+i,u=I[0][i],w=I[1][i]
    let l=0,r=0

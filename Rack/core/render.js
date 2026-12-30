@@ -82,8 +82,18 @@ function focus(mode){
   }
  }
 }
+let viewKey=null
 function rackSet(json){
- const raw=JSON.parse(json),p={volume:.5,view:'hardware',midi:'auto',running:false,muted:false,sync:true,zoom:1,...readRack(raw)}
+ const raw=JSON.parse(json)
+ // Bypass patch restoration only when every property except the page
+ // matches the last accepted edit. Commands must always be consumed.
+ const key=(raw.view==='hardware'||raw.view==='imprint')&&raw.actions===undefined?
+  JSON.stringify({...raw,view:undefined}):null
+ if(key!==null&&key===viewKey&&signature&&patch){
+  patch.view=raw.view
+  return JSON.stringify(patch)
+ }
+ const p={volume:.5,view:'hardware',midi:'auto',running:false,muted:false,sync:true,zoom:1,...readRack(raw)}
  p.active??=p.listen
  // Position, zoom, selection and page changes never rewire or retrigger.
  const sig=JSON.stringify([p.nodes.map(n=>[n.key,n.p,n.rear,n.strumLag]),p.edges,p.listen])
@@ -103,6 +113,7 @@ function rackSet(json){
   if(a.strike===target&&manual&&!keys.size)clearNotes()
   rack.enqueue(a);tail=Math.max(tail,1600)
  }
+ viewKey=key
  return JSON.stringify(patch)
 }
 function rackReset(){
@@ -190,8 +201,11 @@ function sample(){
   d.l=Math.max(l,d.l*.985);d.r=Math.max(r,d.r*.985)
   if(s.id==='rings'&&s.p.mode===12){
    const a=s.ringsOutputs
-   let plate=0,metal=0
-   for(let i=0;i<48;i++){plate=Math.max(plate,Math.abs(a[i]));metal=Math.max(metal,Math.abs(a[i+48]))}
+   let plate=globalThis.nativeTrackPeak?.(a),metal=globalThis.nativeTrackPeak?.(a,true)
+   if(plate===undefined||metal===undefined){
+    plate=metal=0
+    for(let i=0;i<48;i++){plate=Math.max(plate,Math.abs(a[i]));metal=Math.max(metal,Math.abs(a[i+48]))}
+   }
    const buf=d.history??=new Float32Array(1500)
    buf[d.i++]=d.plate=plate*.2;buf[d.i++]=d.metal=metal*.2
    buf[d.i++]=Math.max(0,(s.slackCount||0)-d.last);d.last=s.slackCount||0
@@ -248,8 +262,8 @@ function meter(s,i){
   m.slack=[]
   if(d)for(let j=0;j<d.n;j++)m.slack.push(point(d.history[(d.i-d.n+j+1500)%1500]))
  }
- measure.read(m,s)
- if(m.print)for(const a of [m.print.frame,m.print.ink,m.print.trace])
+ const quantized=measure.read(m,s)
+ if(m.print&&!quantized)for(const a of [m.print.frame,m.print.ink,m.print.trace])
   for(let i=0;i<a.length;i++)if(a[i])a[i]=point(a[i])
  if(s.sleeping||s.railOnly||!playing&&d)m.held=true
  return m

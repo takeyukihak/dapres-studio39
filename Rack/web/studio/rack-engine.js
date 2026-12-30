@@ -205,6 +205,17 @@ function capture(lane){
    return
   }
   const at=offset+(lane.buffer?s.outPtr:0),stride=lane.stride
+  if(stride===1&&at>=0&&at+size<=source.length&&source.subarray&&globalThis.rackBus){
+   if(source!==lane.storage||at!==lane.base){
+    lane.storage=source;lane.base=at
+    lane.slice=source.subarray(at,at+size)
+   }
+   const bus=lane.bus??=globalThis.rackBus()
+   if(bus){
+    bus.x.set(lane.slice);bus.p[0]=scale;bus.run(5);data.set(bus.a)
+    return
+   }
+  }
   for(let k=0;k<size;k++){
    const v=source[at+stride*k]*scale
    data[k]=Number.isFinite(v)?v:0

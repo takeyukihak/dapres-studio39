@@ -17,7 +17,7 @@ data=plistlib.loads(meta.read_bytes())
 for entry in data:
     entry.update(BundleIsRelocatable=False,BundleIsVersionChecked=True,BundleOverwriteAction="upgrade")
 meta.write_bytes(plistlib.dumps(data))
-version="0.8.2" if rack else "0.8.0"
+version="0.8.3" if rack else "0.8.0"
 package=folder/(name+"-"+version+"-macOS.pkg")
 subprocess.run(["pkgbuild","--root",stage,"--component-plist",meta,"--install-location","/Library/Audio/Plug-Ins","--identifier","com.dapres-audio."+name.lower()+".pkg","--version",version,"--ownership","recommended",package],check=True)
 items=subprocess.check_output(["pkgutil","--payload-files",package],text=True).splitlines()

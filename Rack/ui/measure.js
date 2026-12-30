@@ -112,13 +112,20 @@ class Record {
   this.onset=n===9||n===10||n===14||n===18||n===27
   this.knobs=n===4||n===14||n===19||n===21||n===23||n===26
   this.inputs=n===22||n===23||n===24||n===26
+  this.stereo=n===6||n===10||n===15||n===16||n===22||n===23
+  this.pitch=n===14||n===17||n===28
+  this.separate=n===8||n===13
+  this.stats=this.rms||this.difference||n===15
   this.state={frame:new Float32Array(256),ink:new Float32Array(32),trace:new Float32Array(32),time:0,index:0,value:0,rhythmAlt:false}
   this.m={time:0,mode,hit:0,note:52,bpm:112,info:new Float32Array(4),channels:new Float32Array(4),voltages:zero,p:zero,l:0,r:0,il:0,ir:0,a:0,b:0,pl:0,pr:0,peak:0,z:0,corr:0,rough:0}
   this.follow=0;this.hold=0;this.quiet=0;this.running=false;this.last=0
   // rackFrame serializes this scratch copy synchronously. The renderer
   // rounds only the copy, leaving the measuring history at full precision.
   this.view={time:0,index:0,value:0,rhythmAlt:false,frame:new Array(256).fill(0),ink:new Array(32).fill(0),trace:new Array(32).fill(0)}
-  this.held=null
+  // Freeze into preallocated storage. Conversion to a drawing packet
+  // can wait until a display actually asks for the held frame.
+  this.freeze={time:0,index:0,value:0,rhythmAlt:false,frame:new Float32Array(256),ink:new Float32Array(32),trace:new Float32Array(32)}
+  this.held=null;this.ready=false;this.quantized=false
   if(n===17)this.spectrum=new Harmonics()
   else this.observe=(n<8?voiceMeter:n<19?rhythmMeter:circuitMeter)(n,this.state)
  }
@@ -129,7 +136,8 @@ class Record {
   // same previous sample as this mode. A program change restarts the plot.
   const scan=s.macScan
   if(scan&&s.macPrevious===last){
-   pl=scan[0];pr=scan[1];aa=scan[2];bb=scan[3];ab=scan[4];dd=scan[5];z=scan[6]
+   pl=scan[0];pr=scan[1]
+   if(this.stats){aa=scan[2];bb=scan[3];ab=scan[4];dd=scan[5];z=scan[6]}
   }else for(let i=0;i<48;i++){
    const a=l[i],b=r[i],dif=a-last
    aa+=a*a;bb+=b*b;ab+=a*b;dd+=dif*dif
@@ -143,14 +151,20 @@ class Record {
   if(peak>1e-6){this.running=true;this.quiet=0;this.held=null}
   else this.quiet++
   if(!this.running||this.quiet>2100)return
-  if(this.quiet===80)this.held=this.snapshot()
+  if(this.quiet===80){
+   const f=this.freeze,s=this.state
+   if(n===17)this.spectrum.expose(s)
+   f.time=s.time;f.index=s.index;f.value=s.value;f.rhythmAlt=s.rhythmAlt
+   f.frame.set(s.frame);f.ink.set(s.ink);f.trace.set(s.trace)
+   this.held=f;this.ready=false
+  }
   if(this.onset){
    if(this.hold)this.hold--
    m.hit=+(s.age===1||(!this.hold&&peak>1e-5&&peak>this.follow*1.85))
    if(m.hit)this.hold=24
    this.follow=Math.max(peak,this.follow*.96)
   }
-  if(n===14||n===17||n===28)m.note=Number.isFinite(s.lastNote)?s.lastNote:s.p.note
+  if(this.pitch)m.note=Number.isFinite(s.lastNote)?s.lastNote:s.p.note
   if(this.knobs)m.p=s.p.v
   if(this.knobs&&row?.knobs){
    // The graph restores host knob values after rendering. The terminal
@@ -159,7 +173,9 @@ class Record {
    this.patched[4]=m.p[4];m.p=this.patched
   }
   if(n===8)m.bpm=s.p.bpm
-  m.l=this.last;m.r=r[47];m.pl=pl;m.pr=pr;m.peak=peak;m.z=z
+  m.peak=peak
+  if(this.stereo){m.l=this.last;m.r=r[47];m.z=z}
+  if(this.separate){m.pl=pl;m.pr=pr}
   if(this.rms){m.a=Math.sqrt(aa/48);m.b=Math.sqrt(bb/48)}
   if(this.difference)m.rough=Math.sqrt(dd/48)
   if(n===1){
@@ -184,23 +200,35 @@ class Record {
   else if(s.info&&!s.gridState)m.info.set(s.info)
   if(n===8&&s.gridState){
    m.info[0]=0;m.info[1]=-1;m.info[2]=0;m.info[3]=-1
-   for(let i=0;i<48;i++)if(s.gridState[i+48]&8){
+   // Only the final marked step survives a block.
+   for(let i=47;i>=0;i--)if(s.gridState[i+48]&8){
     m.info[0]=s.gridState[i];m.info[3]=s.gridState[i+96]&31
+    break
    }
   }
   if(n===18)m.voltages=s.voltages||zero
   const state=this.state,ix=Math.floor((m.time-1)/62.5)%32
-  if(state.index!==ix)state.trace[ix]=0
-  state.trace[ix]=Math.max(state.trace[ix],clamp(peak))
+  if(state.index!==ix||peak>state.trace[ix])state.trace[ix]=peak>1?1:peak
   state.index=ix;state.time=m.time
   if(n===17)this.spectrum.read(s,l,r,resonatorNote(s,m.note),peak)
   else this.observe(m)
  }
  snapshot(){
-  const s=this.state
-  if(this.n===17)this.spectrum.expose(s)
+  if(this.held&&this.ready)return this.view
+  const s=this.held||this.state
+  if(this.n===17&&!this.held)this.spectrum.expose(s)
+  this.ready=!!this.held
   const v=this.view
   v.time=s.time;v.index=s.index;v.value=s.value;v.rhythmAlt=s.rhythmAlt
+  this.quantized=false
+  const plot=globalThis.nativeTrackPlot
+  if(plot){
+   const frame=plot(s.frame),ink=plot(s.ink),trace=plot(s.trace)
+   if(frame&&ink&&trace){
+    this.quantized=true;v.frame=frame;v.ink=ink;v.trace=trace
+    return v
+   }
+  }
   for(let i=0;i<256;i++)v.frame[i]=s.frame[i]
   for(let i=0;i<32;i++){v.ink[i]=s.ink[i];v.trace[i]=s.trace[i]}
   return v
@@ -233,8 +261,9 @@ export class Imprint{
  read(m,s){
   const d=this.records.get(s)
   if(d?.running){
-   m.print=d.held||d.snapshot()
+   m.print=d.snapshot()
    m.held=!!d.held
+   return d.quantized
   }
  }
 }

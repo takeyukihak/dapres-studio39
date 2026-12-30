@@ -44,7 +44,15 @@ export class RackInflection {
   for(let n=0;n<2;++n)this.voices[n].block(g.cv,g.edge,amp,pitch,g.slope)
   const a=this.voices[0],b=this.voices[1],vol=p.v[2]*(.5+.5*this.velocity),out=this.cvOut
   const end=c.at(g.phase),width=p.v[4]
-  for(let i=0;i<48;++i){
+  const bank=globalThis.rackBus&&(this.pair??=globalThis.rackBus())
+  if(bank){
+   bank.x.set(a.left);bank.y.set(a.right);bank.u.set(b.left);bank.v.set(b.right)
+   const t=bank.p
+   t[0]=this.mix;t[1]=p.mode;t[2]=this.gain;t[3]=vol;t[4]=width
+   t[5]=g.cv;t[6]=end;t[7]=g.gate?5:0;t[8]=g.edge?5:0;t[9]=(pitch-48)/12
+   bank.run(3)
+   this.mix=t[0];this.gain=t[2];this.left.set(bank.a);this.right.set(bank.b);out.set(bank.cv)
+  }else for(let i=0;i<48;++i){
    this.mix+=.0018*(p.mode-this.mix)
    this.gain+=.003*(vol-this.gain)
    const ga=(1-this.mix)*this.gain,gb=this.mix*this.gain

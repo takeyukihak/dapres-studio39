@@ -3,6 +3,18 @@
 #include <JavaScriptCore/JavaScript.h>
 #include <JavaScriptCore/JSTypedArray.h>
 #include "Meters.h"
+#if __has_include("Routes.h")
+#include "Routes.h"
+#endif
+#if __has_include("Circuit.h")
+#include "Circuit.h"
+#endif
+#if __has_include("Sources.h")
+#include "Sources.h"
+#endif
+#if __has_include("Tracking.h")
+#include "Tracking.h"
+#endif
 #if defined(RACK_NATIVE_DSP)
 #include "Bindings.h"
 #endif
@@ -79,6 +91,18 @@ struct Machine {
         auto arr=JSObjectMakeTypedArrayWithBytesNoCopy(ctx,kJSTypedArrayTypeFloat32Array,io.data(),io.size()*sizeof(float),[](void*,void*){},nullptr,&exc);check(exc);
         JSObjectSetProperty(ctx,g,JSName("audioIO"),arr,kJSPropertyAttributeReadOnly,&exc);check(exc);
         meters::install(ctx);
+        #if __has_include("Routes.h")
+        routes::install(ctx);
+        #endif
+        #if __has_include("Circuit.h")
+        circuits::install(ctx);
+        #endif
+        #if __has_include("Sources.h")
+        sources::install(ctx);
+        #endif
+        #if __has_include("Tracking.h")
+        tracking::install(ctx);
+        #endif
         #if defined(RACK_NATIVE_DSP)
         installBindings(ctx);
         #endif

@@ -15,6 +15,55 @@ import {RackEngine} from './rack-engine.js'
 import {Listener} from './listening.js'
 import {ribbonMeters,captureRibbon} from './rack-rear.js'
 
+// Retain the same per-instrument memory when the host supplies a block
+// reduction. Failed or unsupported views fall through to the sample path.
+const track=globalThis.nativeTrackLamps
+const maximum=globalThis.nativeTrackPeak
+function trackClock(s,a,n,b){
+ const v=s.macLamps
+ for(let j=0;j<4;j++)v[2+j]=b?a[n+6+j]:0
+ if(!track(1,v,s.trace,s.gateBits))return false
+ if(!b)a.fill(0,n,n+10)
+ a[n]|=v[0];a[n+5]|=v[1]
+ for(let j=0;j<4;j++){
+  a[n+6+j]=v[2+j]
+  if(b===47)a[n+1+j]=s.trace[47*5+1+j]
+ }
+ const r=s.randomPanel,m=s.lampMemory
+ const d=Math.abs(s.p.v[2]+(r?.mask&32?r.value[5]:0)-.5)
+ if(d>.03)m.lock=false
+ else if(d<.02)m.lock=true
+ a[n+10]=+m.lock
+ if(b===47)a[n+14]=s.ms&1023
+ return true
+}
+function trackAvr(s,a,n,b){
+ const v=s.macLamps,m=s.avrLight
+ if(s.id==='branches'){
+  for(let j=0;j<2;j++){
+   v[j]=m.delay[j];v[2+j]=m.decision[j];v[4+j]=+!!s.p.extras[j]
+  }
+  if(!track(3,v,s.branchesTrace,null))return false
+  if(!b)a.fill(0,n,n+4)
+  for(let j=0;j<2;j++){
+   m.delay[j]=v[j];m.decision[j]=v[2+j]
+   if(v[4+j])a[n+j]=v[4+j]
+  }
+ }else if(s.id==='grids'){
+  v[0]=m.mask;v[1]=m.hold;v[2]=m.pattern
+  if(!track(2,v,s.gridLedStates,null))return false
+  m.mask=v[0];m.hold=v[1];m.pattern=v[2]
+  if(!b)a.fill(0,n,n+4)
+  for(let j=0;j<3;j++)if(v[3]&(1<<j))a[n+j]=1
+ }else if(s.id==='edges'){
+  v[0]=s.avrPatch?.mask||0;v[1]=s.inputPtr
+  if(!track(4,v,s.edgesTrace,s.mem))return false
+  if(!b)a.fill(0,n,n+4)
+  for(let j=0;j<4;j++)if(v[0]&(1<<j))a[n+j]=1
+ }else return false
+ return true
+}
+
 // A rack meter packet spans 48 blocks. Latch even a one-sample Peaks gate
 // until that packet leaves the processor. Streams and Frames report their
 // firmware's own held LED state on the final sample, not a peak or average.
@@ -39,7 +88,7 @@ function captureLamps(s,a,n,b){
  if(s.id==='elements'){
   if(b===47&&s.element?.panel)for(let i=0;i<16;i++)a[n+i]=s.element.panel[16+i]
  }else if(s.lampMemory){
-  captureClockLamps(s,a,n,b)
+  if(!s.macLamps||s.id!=='marbles'||!trackClock(s,a,n,b))captureClockLamps(s,a,n,b)
   if(b===47)probeSample(s,a,n)
  }else if(s.braid?.panel){
   if(b===47){
@@ -51,7 +100,7 @@ function captureLamps(s,a,n,b){
  }else if(s.id==='beads'){
   captureBeadsLamps(s,a,n,b)
  }else if(s.avrLight){
-  captureAvrLamps(s,a,n,b)
+  if(!s.macLamps||!trackAvr(s,a,n,b))captureAvrLamps(s,a,n,b)
   if(s.id==='edges')edgeMidiLamps(s,a,n,b)
   if(s.id==='grids'&&b===47){a[n+4]=s.dsp.gridLock?.()||0;a[n+5]=s.avrPatch?.mask&1}
  }else if(s.id==='shelves'){
@@ -61,7 +110,9 @@ function captureLamps(s,a,n,b){
  }else if(s.peaksTrace){
   const tr=s.peaksTrace
   let x=b?a[n]:0,y=b?a[n+1]:0
-  for(let i=0;i<48*16&&!(x&&y);i+=16){
+  if(!(x&&y)&&s.macLamps&&track(0,s.macLamps,tr,null)){
+   x|=s.macLamps[0];y|=s.macLamps[1]
+  }else for(let i=0;i<48*16&&!(x&&y);i+=16){
    x|=tr[i]&1;y|=tr[i+8]&1
   }
   a[n]=x;a[n+1]=y
@@ -166,6 +217,7 @@ export const makeRackProcessor=Base=>class RackWorklet extends Base{
    if(!stable)for(const s of this.sources){
     if(clockLamps(s.id))s.lampMemory??=lampMemory()
     if(hasAvrLamps(s.id))s.avrLight??=avrLampMemory()
+    if(track&&(s.avrLight||s.peaksTrace||s.id==='marbles'))s.macLamps??=new Float64Array(6)
    }
    if(!stable){
     // Cable amounts can change between blocks. Keep one unscaled peak
@@ -231,8 +283,11 @@ export const makeRackProcessor=Base=>class RackWorklet extends Base{
    }
    const {samples,meter,amount}=tap
    if(meter.at!==this.renderFrame){
-    let high=0
-    for(let k=0;k<48;k++)high=Math.max(high,Math.abs(samples[k]))
+    let high=maximum?.(samples)
+    if(high===undefined){
+     high=0
+     for(let k=0;k<48;k++)high=Math.max(high,Math.abs(samples[k]))
+    }
     meter.at=this.renderFrame;meter.peak=high
    }
    this.values[j*2]=samples[47]*amount
@@ -249,6 +304,14 @@ export const makeRackProcessor=Base=>class RackWorklet extends Base{
    if(this.index===48){this.next();this.index=0}
    const end=Math.min(a.length,offset+48-this.index),s=this.audition,volume=this.volume
    let i=this.index,gain=this.gain,peak=this.peak
+   const mix=globalThis.rackBus&&(this.outputMix??=globalThis.rackBus())
+   if(mix&&i===0&&end-offset===48&&s?.left?.length===48&&s?.right?.length===48){
+    mix.x.set(s.left);mix.y.set(s.right)
+    mix.p[0]=gain;mix.p[1]=volume;mix.p[2]=peak
+    mix.run(0)
+    a.set(mix.a,offset);b.set(mix.b,offset)
+    gain=mix.p[0];peak=mix.p[2];offset=end;i=48
+   }
    for(;offset<end;offset++,i++){
     gain+=.003*(volume-gain)
     const l=(s?.left[i]||0)*gain,r=(s?.right[i]||0)*gain
