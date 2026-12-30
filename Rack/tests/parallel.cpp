@@ -73,6 +73,14 @@ int main(int argc,char** argv){
     // and a new live start after the last batch, with no intervening edits.
     for(int pass=0;pass<3;++pass){
         reference.reset();live.reset();
+        if(pass==1){
+            // Force the reference to rebuild while the live path can reuse
+            // a freshly reset graph. The first frame must already agree.
+            reference.patch(fan);
+            reference.reset();live.reset();
+            if(reference.frame()!=live.frame())return 18;
+            ++meters;
+        }
         for(int i=0;i<144;++i){
             reference.io.fill(0);reference.io[96]=120;reference.io[97]=1;
             reference.io[291]=pass==0?(i<48?0:2):(pass==1&&i>=48&&i<96?0:2);

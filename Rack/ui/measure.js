@@ -102,13 +102,21 @@ class Harmonics {
  }
 }
 
+const rms=(n,mode)=>n===1||n===2||n===5&&mode>=4||n===6||n===7||n===9||n===14&&mode>=6||n===18&&mode>=4
+const difference=(n,mode)=>n===2||n===8&&mode>=2&&mode<=8||n===18&&mode>=4
+// Share program selection with the native monitor. Tides counts crossings.
+export function meterDepth({id,mode}){
+ const n=numbers[id]
+ return rms(n,mode)||difference(n,mode)||n===15?2:1
+}
+
 class Record {
  constructor(n,mode){
   this.n=n;this.mode=mode;this.patched=new Float64Array(5)
   // Select statistics once per program. A signed trace, a gate contour
   // and a stereophonic correlation plot consume different observations.
-  this.rms=n===1||n===2||n===5&&mode>=4||n===6||n===7||n===9||n===14&&mode>=6||n===18&&mode>=4
-  this.difference=n===2||n===8&&mode>=2&&mode<=8||n===18&&mode>=4
+  this.rms=rms(n,mode)
+  this.difference=difference(n,mode)
   this.onset=n===9||n===10||n===14||n===18||n===27
   this.knobs=n===4||n===14||n===19||n===21||n===23||n===26
   this.inputs=n===22||n===23||n===24||n===26
@@ -135,7 +143,7 @@ class Record {
   // Reuse the native peak pass only when its differentiator has the
   // same previous sample as this mode. A program change restarts the plot.
   const scan=s.macScan
-  if(scan&&s.macPrevious===last){
+  if(scan&&(!this.stats||s.macPrevious===last)){
    pl=scan[0];pr=scan[1]
    if(this.stats){aa=scan[2];bb=scan[3];ab=scan[4];dd=scan[5];z=scan[6]}
   }else for(let i=0;i<48;i++){

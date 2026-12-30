@@ -5,7 +5,7 @@ import {makeRackProcessor} from '../web/studio/rack-machine.js'
 import {modulePath} from '../web/studio/catalog.js'
 import {readRack,startRack,rows,makeNode,wire} from '../web/studio/rack-state.js'
 import {wide,partition} from '../web/studio/parallel.js'
-import {Imprint} from '../ui/measure.js'
+import {Imprint,meterDepth} from '../ui/measure.js'
 if(!globalThis.structuredClone) globalThis.structuredClone=x=>JSON.parse(JSON.stringify(x))
 const compiled=new Map(),modules=Object.create(null)
 function prepare(id){
@@ -96,8 +96,9 @@ function rackCanBatch(){return !!rack.graph.split?.independent}
 function rackWide(){return wide(rack.graph,rack.master)}
 function rackPeak(v){if(v!==undefined)peak=v;return peak}
 function rackOwner(){return rack.graph.nodes.get(rack.master).owner||0}
-let viewKey=null
+let viewKey=null,pristine=false
 function rackSet(json){
+ pristine=false
  const raw=JSON.parse(json)
  // Bypass patch restoration only when every property except the page
  // matches the last accepted edit. Commands must always be consumed.
@@ -105,7 +106,7 @@ function rackSet(json){
   JSON.stringify({...raw,view:undefined}):null
  if(key!==null&&key===viewKey&&signature&&patch){
   patch.view=raw.view
-  return JSON.stringify(patch)
+  return group?.rank?undefined:JSON.stringify(patch)
  }
  const p={volume:.5,view:'hardware',midi:'auto',running:false,muted:false,sync:true,zoom:1,...readRack(raw)}
  p.active??=p.listen
@@ -114,7 +115,7 @@ function rackSet(json){
  if(sig!==signature){
   for(const n of p.nodes)prepare(n.p.id)
   rack.port.onmessage({data:{rack:p,modules,serial:++serial}})
-  rack.update();signature=sig;rack.snapshot=null
+  rack.update();signature=sig;rack.snapshot=null;slots=plan=null
   if(group)bind()
  }
  const k=choose(p),s=rack.graph.nodes.get(k)
@@ -129,15 +130,25 @@ function rackSet(json){
   rack.enqueue(a);tail=Math.max(tail,1600)
  }
  viewKey=key
- return JSON.stringify(patch)
+ return group?.rank?undefined:JSON.stringify(patch)
 }
 function rackReset(){
+ // A cold recall finishes by restoring the graph. A host can immediately
+ // prepare it again. Keep the already cleared histories and all their
+ // buffers, including the freshly initialized firmware instances.
+ if(pristine&&patch&&!group){
+  focus(globalThis.audioIO?.[291])
+  rack.version=++serial
+  return JSON.stringify(patch)
+ }
  group=null
  const old=patch||startRack()
  rack=new Rack();measure=new Imprint();metrics=new WeakMap();signature=null
  voice=null;target=null;playing=false;transport=false;tail=0;peak=0;bpm=0
  clearNotes()
- return rackSet(JSON.stringify(old))
+ const restored=rackSet(JSON.stringify(old))
+ pristine=true
+ return restored
 }
 function rackStart(){patch=null;return rackReset()}
 // Initialize the various control, circuit and DSP paths once, before the
@@ -194,18 +205,35 @@ function midi(status,a,b){
   }
  }
 }
-function sample(){
- for(const s of rack.sources){
+// Source order can change without replacing the graph. Refresh the local
+// slots on either a parameter edit or a change in focus or partition.
+let plan,slots
+function localSlots(){
+ const graph=rack.graph.split?.view||rack.graph.livePlan||rack.graph
+ if(plan===graph)return
+ plan=graph;slots=[]
+ const sources=rack.sources
+ for(let i=0;i<sources.length;i++){
+  const s=sources[i]
   if(s.remote||s.sleeping||s.railOnly)continue
   let d=metrics.get(s)
   if(!d){d={l:0,r:0,last:0,i:0,n:0};metrics.set(s,d)}
+  const p=patch.nodes[i].p
+  slots.push({s,p,d,bank:s.macMeter,depth:meterDepth(p)})
+ }
+}
+function sample(){
+ for(let j=0;j<slots.length;j++){
+  const {s,d,bank}=slots[j]
   let l=0,r=0
-  if(s.macMeter){
-   const bank=s.macMeter
-   s.macPrevious=s.macLast||0
-   bank.history[2]=s.macPrevious
-   bank.scan();s.macScan=bank.stats
-   l=bank.stats[0];r=bank.stats[1];s.macLast=s.left[47]
+  if(bank){
+   const h=bank.history
+   // A VCA changes the rounded output after monitor(). Scan it here,
+   // also supporting old hosts whose history has only three elements.
+   if(!h[3])bank.scan()
+   s.macPrevious=h[2];h[2]=s.left[47]
+   s.macScan=bank.stats
+   l=bank.stats[0];r=bank.stats[1]
   }else if(globalThis.nativeScan){
    const stats=s.macScan??=new Float64Array(7)
    s.macPrevious=s.macLast||0
@@ -228,9 +256,10 @@ function sample(){
    d.i%=1500;d.n=Math.min(1500,d.n+3)
   }else if(d.history){d.history=null;d.i=d.n=d.last=0}
  }
- measure.sample(rack.graph.split?.view||rack.graph.livePlan||rack.graph)
+ measure.sample(plan)
 }
 function rackRender(){
+ pristine=false
  const io=globalThis.audioIO
  focus(io[291])
  const start=!transport&&io[97]>0
@@ -248,9 +277,10 @@ function rackRender(){
   io.fill(0,0,96);playing=false;return
  }
  playing=true
- for(let i=0;i<rack.sources.length;i++){
-  const s=rack.sources[i],p=patch.nodes[i].p
-  if(s.remote||s.sleeping||s.railOnly)continue
+ localSlots()
+ for(let i=0;i<slots.length;i++){
+  const {s,p,bank,depth}=slots[i]
+  if(bank)bank.history[3]=s.hostVCA?0:depth
   s.p.bpm=bpm||p.bpm
   s.p.note=s===voice&&sounding>=0&&!s.hostMidi?Math.max(12,Math.min(105,sounding+bend)):p.note
  }

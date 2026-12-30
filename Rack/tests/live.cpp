@@ -41,6 +41,10 @@ int main(int argc,char** argv){
         // absolute deadlines from the first sample.
         for(int k=0;k<20000&&!stream.version();++k)std::this_thread::sleep_for(milliseconds(1));
         if(!stream.version()||!stream.status().empty())throw std::runtime_error("Cannot prepare test patch");
+        // Some hosts prepare again immediately after restoring a preset.
+        // At 96 kHz start the live test directly after that second prepare.
+        if(rate==96000&&stream.prepare(rate,block)!=delay)
+            throw std::runtime_error("Latency changed after repeated prepare");
         return delay;
     };
     const int delay=load(*u),frames=rate*12;

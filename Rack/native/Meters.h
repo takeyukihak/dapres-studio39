@@ -10,22 +10,26 @@
 namespace rack {
 namespace meters {
 // The monitor is written once per completed 48-frame DSP block. Every
-// instrument owns a separate bank. The post-VCA scan is a separate operation
-// so the display measures the played waveform, including MIDI envelopes.
+// instrument owns a separate bank. history[2] is the previous played sample.
+// history[3] requests peak (1) or full (2) observations on rounded outputs.
+// Zero defers measurement until after the MIDI envelope, if present.
 struct Bank {
     std::array<double,48> mixL{},mixR{};
     std::array<float,96> inputL{},inputR{};
     std::array<float,48> left{},right{};
     std::array<double,7> stats{};
-    std::array<double,3> history{};
+    std::array<double,4> history{};
     std::array<float,4> levels{};
 
     bool monitor(){
+        return history[3]==1?render<true>():render<false>();
+    }
+    template<bool measurePeak> bool render(){
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #endif
         double dcL=history[0],dcR=history[1],pl=0,pr=0;
-        float u=0,v=0;
+        float u=0,v=0,leftPeak=0,rightPeak=0;
         for(int j=0;j<48;j++){
             const double x=mixL[j],y=mixR[j];
             if(!std::isfinite(x+y))return false;
@@ -36,9 +40,16 @@ struct Bank {
             const float sample=a==0?float(a):float(.58*std::tanh(.66*a));
             left[j]=sample;
             right[j]=b==0?float(b):a==b?sample:float(.58*std::tanh(.66*b));
+            if constexpr(measurePeak){
+                leftPeak=std::max(leftPeak,std::abs(left[j]));
+                rightPeak=std::max(rightPeak,std::abs(right[j]));
+            }
         }
         history[0]=dcL;history[1]=dcR;
         levels[0]=float(pl);levels[1]=float(pr);levels[2]=u;levels[3]=v;
+        if constexpr(measurePeak){
+            stats[0]=leftPeak;stats[1]=rightPeak;
+        }else if(history[3]==2)scan();
         return true;
     }
     void scan(){

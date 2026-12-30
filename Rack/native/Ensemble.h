@@ -32,6 +32,9 @@ private:
         std::unique_ptr<Machine> lanes[2];
         std::thread threads[2];
         std::string problem;
+        enum class Task { audio, edit, reset };
+        Task task=Task::audio;
+        const std::string* edit=nullptr;
         ~Pool(){
             {std::lock_guard<std::mutex> lock(mutex);shutdown=true;changed.notify_all();}
             for(auto& t:threads)if(t.joinable())t.join();
@@ -102,23 +105,41 @@ private:
                 changed.wait(lock,[&]{return serial!=seen||shutdown;});
                 if(shutdown)return;
                 seen=serial;lock.unlock();
-                try{process(*lanes[i],unsigned(i+1));}
+                try{
+                    if(task==Task::reset)lanes[i]->reset();
+                    else if(task==Task::edit){
+                        auto& m=*lanes[i];
+                        m.call(m.patchFn,JSValueMakeString(m.ctx,JSName(*edit)));
+                    }else process(*lanes[i],unsigned(i+1));
+                }
                 catch(const std::exception& e){fail(e.what());}
                 lock.lock();++finished;changed.notify_all();
             }
         }
-        void render(Machine& master,int owner,unsigned size){
+        // Finish an edit on all three contexts between render spans.
+        // The caller owns the immutable patch until both workers return.
+        std::string dispatch(Machine& master,Task operation,int owner=0,unsigned size=0,const std::string* patch=nullptr){
+            std::string result;
             {
                 std::lock_guard<std::mutex> lock(mutex);
                 if(broken)throw std::runtime_error(problem);
+                task=operation;
+                if(task==Task::reset)for(auto& m:lanes)m->io=master.io;
+                edit=patch;
                 completed.fill(0);count=size;destination=unsigned(owner);
                 finished=0;++serial;changed.notify_all();
             }
-            try{process(master,0);}catch(const std::exception& e){fail(e.what());}
+            try{
+                if(operation==Task::reset)master.reset();
+                else if(operation==Task::edit)result=master.patch(*patch);
+                else process(master,0);
+            }catch(const std::exception& e){fail(e.what());}
             std::unique_lock<std::mutex> lock(mutex);
             changed.wait(lock,[&]{return finished==2;});
+            edit=nullptr;
             if(broken)throw std::runtime_error(problem);
-            master.io=responses[size-1];
+            if(operation==Task::audio)master.io=responses[size-1];
+            return result;
         }
     };
     std::unique_ptr<Pool> pool;
@@ -165,21 +186,28 @@ public:
     void reset(){
         // The host may reset after state restoration without resending the
         // patch. Keep the workers and clear their histories together.
-        auto state=call(resetFn);
         fresh=true;committed=false;batchable=false;owner=0;
-        if(!wide()){pool.reset();return;}
-        if(pool&&pool->broken)pool.reset();
-        if(!pool){allocate(utf8(ctx,state));return;}
-        for(auto& m:pool->lanes){m->io=io;m->reset();}
+        if(pool&&!pool->broken){
+            pool->dispatch(*this,Pool::Task::reset);
+            if(!wide())pool.reset();
+            return;
+        }
+        auto state=call(resetFn);
+        pool.reset();
+        if(wide())allocate(utf8(ctx,state));
     }
     std::string patch(const std::string& raw){
+        if(committed){
+            auto value=pool->dispatch(*this,Pool::Task::edit,owner,0,&raw);
+            updateOwner();
+            return value;
+        }
         auto value=Machine::patch(raw);
         // A cold recall may replace a wide patch with a small one. Leave
         // the worker assignment alone once rendering has started.
         if(fresh&&!wide())pool.reset();
         if(pool){
             for(auto& m:pool->lanes)m->patch(raw);
-            if(committed)updateOwner();
         }else if(fresh&&wide())allocate(raw);
         return value;
     }
@@ -202,7 +230,7 @@ public:
     void renderBatch(Batch& data,unsigned n){
         if(!n||n>span||!concurrent())throw std::runtime_error("Invalid processing span");
         std::copy_n(data.begin(),n,pool->requests.begin());
-        pool->render(*this,owner,n);
+        pool->dispatch(*this,Pool::Task::audio,owner,n);
         std::copy_n(pool->responses.begin(),n,data.begin());
     }
     void render(){
@@ -212,7 +240,7 @@ public:
             // resetting. Keep each voice on its own worker across both.
             if(pool)connect();
         }
-        if(committed){pool->requests[0]=io;pool->render(*this,owner,1);}
+        if(committed){pool->requests[0]=io;pool->dispatch(*this,Pool::Task::audio,owner,1);}
         else Machine::render();
     }
     std::string frame(){
