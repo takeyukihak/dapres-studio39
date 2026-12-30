@@ -128,6 +128,7 @@ inline JSValueRef rhythm(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t count,c
     }
     for(int i=0;i<48;i++){
         if(grid){
+            if(!(state[i]>=0&&state[i]<=255&&state[48+i]>=0&&state[48+i]<=255))return c.result(false);
             const int mask=int(state[i]),flags=int(state[48+i]);
             for(int h=0;h<3;h++){
                 cv[h]=float((mask>>h)&1);
@@ -142,6 +143,7 @@ inline JSValueRef rhythm(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t count,c
             const unsigned bits=gates[i],up=bits&~previous;
             for(int h=0;h<3;h++)if((up&(1u<<h))&&places[h]<0)places[h]=int16_t(i);
             previous=bits;rises|=up;
+            if(!(state[i*5]>=0&&state[i*5]<=255))return c.result(false);
             const int mask=int(state[i*5]);
             if(mask&2)hits++;
             for(int h=0;h<4;h++){
@@ -292,12 +294,13 @@ inline JSValueRef pair(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t count,con
     float m[384],info[4],u[48],v[48],pins[96];
     double l[48],r[48],phase[1],x=0,hz=0;
     int start=0;
-    bool original=false;
+    bool original=false,full=false;
     if(!(offset>=0&&offset<=UINT32_MAX)||!c.copy(0,m,false,size_t(offset)))return c.result(false);
     if constexpr(mode==Mix::streams){
         if(count!=8||!c.copy(6,u)||!c.copy(7,v))return c.result(false);
     }else if constexpr(mode==Mix::stages){
-        if(count!=8||!c.copy(6,phase))return c.result(false);
+        if(count!=9||!c.copy(6,phase))return c.result(false);
+        full=c.number(8)==48;
         hz=c.number(7);
     }else if constexpr(mode==Mix::edges){
         if(count!=10)return c.result(false);
@@ -346,9 +349,9 @@ inline JSValueRef pair(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t count,con
                 l[i]=swapL?aux:main;r[i]=swapR?aux:main;
             }else l[i]=r[i]=main;
         }else if constexpr(mode==Mix::elements||mode==Mix::stages){
-            const int j=i*2/3;
+            const int j=full?i:i*2/3;
             double left=m[j],right=m[j+96];
-            if(j<31){
+            if(!full&&j<31){
                 const double ratio=i*2./3.-j;
                 left+=(m[j+1]-left)*ratio;right+=(m[j+97]-right)*ratio;
             }
@@ -536,6 +539,74 @@ inline JSValueRef warpsPins(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t coun
     return c.result(c.copy(0,pins,true,size_t(ptr))&&c.copy(0,codec,true,size_t(q)));
 }
 
+// Preserve the first Schmitt edge in each of the two firmware calls.
+inline JSValueRef strum(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t count,const JSValueRef args[],JSValueRef*){
+    Call c{ctx,args};
+    double jack[48];
+    if(count!=2||!c.feed(0,jack))return c.result(false);
+    bool high=JSValueToBoolean(ctx,args[1]);
+    int first[2]={0,0};
+    for(int i=0;i<48;i++){
+        const bool on=jack[i]>=(high?.5:1.);
+        if(on&&!high&&!first[i/24])first[i/24]=1+i%24;
+        high=on;
+    }
+    return JSValueMakeNumber(ctx,first[0]|(first[1]<<5)|(int(high)<<10));
+}
+inline JSValueRef grains(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t count,const JSValueRef args[],JSValueRef*){
+    Call c{ctx,args};
+    if(count!=4)return c.result(false);
+    float a[64];
+    const double offset=c.number(1),n=c.number(3);
+    if(!(offset>=0&&offset<=UINT32_MAX&&(n==32||n==64))||!c.copy(0,a,false,size_t(offset),size_t(n)))
+        return c.result(false);
+    int active=0;
+    for(int i=0;i<int(n);i++)if(a[i]>=0)active++;
+    if(!c.copy(2,a,true,0,size_t(n)))return c.result(false);
+    return JSValueMakeNumber(ctx,active);
+}
+// The route summing buffer carries doubles. Apply depth before rounding
+// each cable contribution into its destination's float32 jack.
+inline JSValueRef addJack(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t count,const JSValueRef args[],JSValueRef*){
+#if defined(__clang__)
+#pragma clang fp contract(off)
+#endif
+    Call c{ctx,args};
+    if(count!=4)return c.result(false);
+    const double offset=c.number(1),depth=c.number(3);
+    double bus[48],last=0;
+    float jack[48];
+    if(!(offset>=0&&offset<=UINT32_MAX)||!c.copy(0,jack,false,size_t(offset))||!c.feed(2,bus))return c.result(false);
+    for(int i=0;i<48;i++){
+        last=std::isfinite(bus[i])?depth*bus[i]:0;
+        jack[i]=float(jack[i]+last);
+    }
+    if(!c.copy(0,jack,true,size_t(offset)))return c.result(false);
+    return JSValueMakeNumber(ctx,last);
+}
+inline JSValueRef stageJack(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t count,const JSValueRef args[],JSValueRef*){
+    Call c{ctx,args};
+    if(count!=4)return c.result(false);
+    const double offset=c.number(1);
+    float m[48],monitor[48];
+    if(!(offset>=0&&offset<=UINT32_MAX)||!c.copy(0,m,false,size_t(offset)))return c.result(false);
+    const bool full=c.number(3)==48;
+    for(int i=0;i<48;i++)monitor[i]=full?m[i]*8:m[i*2/3]*5;
+    return c.result(c.copy(2,monitor,true));
+}
+inline JSValueRef beadPair(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t count,const JSValueRef args[],JSValueRef*){
+    Call c{ctx,args};
+    if(count!=4)return c.result(false);
+    const double offset=c.number(1);
+    float l[48],r[48];
+    if(!(offset>=0&&offset<=UINT32_MAX)||!c.copy(0,l,false,size_t(offset))||
+       !c.copy(0,r,false,size_t(offset)+48))return c.result(false);
+    for(int i=0;i<48;i++){
+        l[i]=float(l[i]*.2);r[i]=float(r[i]*.2);
+    }
+    return c.result(c.copy(2,l,true)&&c.copy(3,r,true));
+}
+
 inline void install(JSGlobalContextRef ctx){
     auto bind=[&](const char* key,Callback fn){
         auto name=JSStringCreateWithUTF8CString(key);
@@ -554,6 +625,11 @@ inline void install(JSGlobalContextRef ctx){
         JSObjectSetProperty(ctx,mix,name,JSObjectMakeFunctionWithCallback(ctx,name,fn),kJSPropertyAttributeReadOnly,nullptr);
         JSStringRelease(name);
     };
+    route("strum",strum);
+    route("grains",grains);
+    route("addJack",addJack);
+    route("stageJack",stageJack);
+    route("beadPair",beadPair);
     route("cloudBus",cloudBus);
     route("cloudWrite",cloudWrite);
     route("cloudRead",cloudRead);

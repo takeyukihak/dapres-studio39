@@ -73,7 +73,7 @@ export class Instrument{
  ringInput;ringsOutputs;ringsStrum;ringsPitch;ringsHigh;ringsEdges;lampMemory;ringTap;evenTap;
  marblesClock;rawMap;overlays;gateRises;degrees;muted;randomBlock;randomPanel;learnSlots;
  rackHistory=true;oscPitch;oscLast;lastHz=0;lastNote=NaN;
- circuit;auditionCache;plaitsCalibration;plaitsActiveTrim;
+ circuit;auditionCache;plaitsCalibration;plaitsActiveTrim;memoLeft;memoRight;traceBase;traceView;gateView;
  constructor(p,mod){
  this.p=p;this.id=p.id
  this.variations=new Variations(p.id)
@@ -233,7 +233,10 @@ export class Instrument{
  if(id==='rings'){
   this.ringsEdges.fill(-1)
   if(jack){
-   for(let j=0;j<48;j++){
+   const bits=globalThis.nativeMix?.strum(jack,this.ringsHigh)??false
+   if(bits!==false){
+    this.ringsEdges[0]=(bits&31)-1;this.ringsEdges[1]=((bits>>5)&31)-1;this.ringsHigh=!!(bits&1024)
+   }else for(let j=0;j<48;j++){
     const high=jack[j]>=(this.ringsHigh?.5:1),half=j<24?0:1
     if(high&&!this.ringsHigh&&this.ringsEdges[half]<0)this.ringsEdges[half]=j%24
     this.ringsHigh=high
@@ -314,8 +317,11 @@ export class Instrument{
  if(id==='elements'){t[0]=m[q+192];t[1]=m[q+193];t[2]=m[q+194]}
  if(id==='peaks'){t[0]=m[q+192];t[1]=m[q+288];t[2]=v.peaksMode(0);t[3]=v.peaksMode(1)}
  if(this.grains){
- let count=0
- for(let k=0;k<this.grains.length;k++){const y=m[q+192+k];this.grains[k]=y;if(y>=0)count++}
+ let count=globalThis.nativeMix?.grains(m,q+192,this.grains,this.grains.length)??false
+ if(count===false){
+  count=0
+  for(let k=0;k<this.grains.length;k++){const y=m[q+192+k];this.grains[k]=y;if(y>=0)count++}
+ }
  t[0]=count
  if(id==='beads'){t[1]=m[q+288];t[2]=m[q+289];t[3]=m[q+290]}
  }
@@ -487,7 +493,7 @@ export class Instrument{
  resample(q,f,x){
   const {mem:m,mixL:left,mixR:right,info:t}=this,stage=this.id==='stages'
   const mix=globalThis.nativeMix
-  if(mix&&this.n===32&&(stage?mix.stages(m,q,left,right,t,x,this.phase,f):mix.elements(m,q,left,right)))return
+  if(mix&&(stage?mix.stages(m,q,left,right,t,x,this.phase,f,this.n):this.n===32&&mix.elements(m,q,left,right)))return
   for(let i=0;i<48;i++){
    const j=this.n===32?Math.floor(i*32/48):i,z=q+j
    let l=m[z],r=m[z+96]

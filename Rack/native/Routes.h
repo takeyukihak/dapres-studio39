@@ -57,7 +57,7 @@ struct Bus {
             break;
         case 4: // continuously excited contact
             for(int i=0;i<48;i++){
-                const auto seed=uint32_t(1664525u*uint32_t(p[0])+1013904223u);
+                const auto seed=1664525u*(p[0]>=0&&p[0]<=UINT32_MAX?uint32_t(p[0]):0u)+1013904223u;
                 p[0]=seed;
                 p[1]+=p[5]*(seed/2147483648.-1-p[1]);
                 const double pressure=p[6]+(p[7]-p[6])*(i+1)/48;

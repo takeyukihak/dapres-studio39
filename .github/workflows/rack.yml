@@ -7,7 +7,7 @@ permissions:
 jobs:
   mac:
     if: "!startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Individual packages')"
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -70,6 +70,7 @@ jobs:
             build/DapresProbe
             build/Rack_live
             build/Rack_stream
+            build/Rack_parallel
             test-*.json
           retention-days: 7
   panels:

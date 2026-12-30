@@ -59,16 +59,12 @@ export class Circuit{
  constructor(id,info){
   const model=this.model=models[id],n=model.inputs.length,m=model.outputs.length
   this.engine=model.create()
-  this.io={input:new Float64Array(n),connected:new Uint8Array(n),patched:new Uint8Array(m),out:new Float64Array(m),info,ms:0,hit:false,gate:false,extension:0}
   this.defaults=wiring(id)
   const type=blockModels.indexOf(id)
   const bank=this.bank=type>=0&&typeof nativeCircuitBank==='function'?nativeCircuitBank(type,info instanceof Float32Array):null
   this.raw=Array.from({length:m},(_,j)=>bank?bank.raw.subarray(j*48,j*48+48):new Float64Array(48))
-  if(bank){
-   this.io.input=bank.input.subarray(0,n)
-   this.io.out=bank.out.subarray(0,m)
-   if(this.engine.gainPeak)this.engine.gainPeak=bank.peaks
-  }
+  this.io={input:bank?bank.input.subarray(0,n):new Float64Array(n),connected:new Uint8Array(n),patched:new Uint8Array(m),
+   out:bank?bank.out.subarray(0,m):new Float64Array(m),info,ms:0,hit:false,gate:false,extension:0}
   // A worklet may publish a packet before the end of this 48-sample
   // block. Preserve the values the circuit actually used at each offset.
   // Standalone packets inspect intermediate samples. Rack meters read
@@ -127,7 +123,9 @@ export class Circuit{
   for(let k=0;k<io.patched.length;k++)io.patched[k]=w.patched[k]||this.taps[k]
  }
  // The rack consumes raw jacks, stereo audition and final readback only.
- // Keep active input and phase state in locals across the 48 samples.
+ // Stage the ten panel/jack controls once per block. Slots 10–15 carry
+ // model-specific values and the strike. Patch cables address raw directly,
+ // so their buffers are never replaced, even after rewiring.
  renderBank(p,il,ir,left,right){
   const {bank:b,io,w,engine}=this,c=b.control
   b.inL.set(il);b.inR.set(ir)
@@ -135,10 +133,9 @@ export class Circuit{
   b.source.set(w.inputs);b.trim.set(w.trim);b.dc.set(w.dc)
   b.connected.set(io.connected);b.occupied.set(this.occupied);b.patched.set(io.patched)
   if(engine.receivers)b.receivers.set(engine.receivers)
-  const tracking=c[8]
   c[0]=p.mode;c[1]=+!!p.original;c[2]=io.extension;c[3]=this.inc;c[4]=this.lfoInc
   c[5]=w.monitor[0];c[6]=w.monitor[1];c[7]=+io.gate;c[8]=+this.constantControls
-  c[9]=(p.bpm||120)/(60*48000*(1<<p.extras[4]))
+  if(p.id==='blinds')c[9]=(p.bpm||120)/(60*48000*(1<<p.extras[4]))
   c[10]=p.complement===true&&!p.original?complementMask(io.connected,io.patched):0
   c[11]=+!!this.hit
   if(p.id==='blades'){
@@ -148,7 +145,7 @@ export class Circuit{
    c[12]=!p.original?gainLaw(p.extras,legacy):0;c[13]=lpNormal(legacy,c[12])
   }
   if(b.moving&&!p.original&&p.mode===0&&p.extras[11]===1){
-   const from=tracking?b.moving:b.offsets
+   const from=b.status[3]?b.moving:b.offsets
    for(let j=0;j<4;j++){
     const k=p.extras[j+4]
     if(b.last[j]!==k&&b.last[j]>=0)
@@ -158,17 +155,18 @@ export class Circuit{
   if(!b.render())throw new Error(p.id+' invalid circuit block')
   left.set(b.left);right.set(b.right)
   io.info.set(b.info)
+  if(engine.gainPeak)engine.gainPeak.set(b.peaks)
   if(b.detector){
    const d=engine.detector
    d.peak=c[12];d.reservoir=c[13];d.bias=c[14];d.history.set(b.detector)
    engine.freq.set(b.freq);engine.db.set(b.db);engine.q.set(b.q)
   }
   io.ms=this.time+47/48;io.hit=false;io.hold=this.constantControls
-  this.phase=c[3];this.slow=c[4];this.random=c[7]
+  this.phase=b.status[0];this.slow=b.status[1];this.random=b.status[2]
   this.l=b.left[47];this.r=b.right[47]
  }
  renderRack(p,il,ir,left,right){
-  if(this.bank&&!this.engine.contact)return this.renderBank(p,il,ir,left,right)
+  if(this.bank&&!this.recordHistory&&!this.engine.contact)return this.renderBank(p,il,ir,left,right)
   const {io,w,volts:v,active,count,occupied,jack,engine,constantControls,raw,time,hit,inc,lfoInc,useSine,useLfo}=this
   const {out,input}=io,{inputs,trim,dc,monitor}=w,ml=monitor[0],mr=monitor[1]
   let {random,phase,slow}=this

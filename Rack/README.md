@@ -1,6 +1,6 @@
 # D’APRÈS / Studio Rack
 
-**Studio Rack 0.8.3 · 83.1 / Mac development build**
+**Studio Rack 0.8.3 · 83.2 / Mac development build**
 
 The root README and checksums describe the 0.7.5 release. The Rack directory and its build workflow extend that snapshot. The original sources, plug-in IDs and parameter IDs stay in place.
 
@@ -16,7 +16,9 @@ The patch can hold up to 32 instances and 128 connections, including repeated in
 
 In live patches with more than eight modules, and in smaller patches under load, a module without a signal path to **Listen** may show **Idle**. The fixed +5 V output of Reference is independent of its monitor controls. A branch feeding only those controls can pause until the monitor is selected. Its clock pauses. Connect it to the monitored path or choose it with **Listen** to resume. Feedback, control signals, rear connections and DIN are included in the active path. An overrun warning means some live audio was missed. Offline rendering processes the full graph in order.
 
-The live worker wakes on input. It measures the post-envelope signal once per block and defers display updates during bursts. The processing lead is fixed at preparation time. It reserves 12 ms plus two maximum host blocks, capped at 52 ms per block. At 48 kHz the reported plug-in delay is 830 samples for a 127-frame block, 1,600 for 512 and 2,624 for 1,024. This affects live MIDI response. It does not change the patch clock.
+The live worker wakes on input. It measures the post-envelope signal once per block and defers display updates during bursts. The processing lead is fixed at preparation time. It reserves 16 ms plus four maximum host blocks, capped at 34 ms per block. At 48 kHz the reported plug-in delay is 1,276 samples for a 127-frame block, 2,816 for 512 and 4,864 for 1,024. This affects live MIDI response. It does not change the patch clock.
+
+When a patch loads with at least twelve modules and ten independent sources upstream of Listen, three workers can process it in parallel. They exchange voltage buffers in dependency order. Feedback connections keep their one-block delay. Each instrument stays on its original worker when a cable moves. A smaller rack expanded during playback stays on its current processor until the next cold load. A fresh offline pass uses a single serial graph.
 
 ## Individual plug-ins
 

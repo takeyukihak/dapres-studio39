@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #pragma once
-#include "Machine.h"
+#include "Ensemble.h"
 #include <atomic>
 #include <thread>
 #include <mutex>
@@ -91,7 +91,7 @@ public:
 };
 class Stream {
     Wake wake;
-    Machine vm;
+    Ensemble vm;
     Pipe<Request,256> input;
     Pipe<Result,512> output;
     std::mutex mutex;
@@ -283,9 +283,9 @@ public:
     int prepare(double sampleRate,int maxBlock){
         rate=std::clamp(sampleRate,8000.,384000.);
         // Fixed for this prepare cycle. Small blocks retain a short lead.
-        // One block to collect input, one for the worker plus a fixed
-        // scheduling allowance. Report exactly the number of samples used.
-        delay=int(std::ceil(rate*.012))+2*std::clamp(maxBlock,1,int(rate*.052));
+        // Reserve headroom for bursts of adjacent host callbacks. Keep
+        // the total below the request queue's 256 one-millisecond slots.
+        delay=int(std::ceil(rate*.016))+4*std::clamp(maxBlock,1,int(rate*.034));
         margin=std::max(10u,5u+unsigned(std::ceil(std::clamp(maxBlock,1,int(rate*.052))*1000./rate)));
         reset();return delay;
     }

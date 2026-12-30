@@ -208,7 +208,8 @@ class Record {
   }
   if(n===18)m.voltages=s.voltages||zero
   const state=this.state,ix=Math.floor((m.time-1)/62.5)%32
-  if(state.index!==ix||peak>state.trace[ix])state.trace[ix]=peak>1?1:peak
+  if(state.index!==ix)state.trace[ix]=0
+  state.trace[ix]=Math.max(state.trace[ix],clamp(peak))
   state.index=ix;state.time=m.time
   if(n===17)this.spectrum.read(s,l,r,resonatorNote(s,m.note),peak)
   else this.observe(m)

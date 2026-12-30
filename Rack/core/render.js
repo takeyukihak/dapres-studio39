@@ -4,6 +4,7 @@
 import {makeRackProcessor} from '../web/studio/rack-machine.js'
 import {modulePath} from '../web/studio/catalog.js'
 import {readRack,startRack,rows,makeNode,wire} from '../web/studio/rack-state.js'
+import {wide,partition} from '../web/studio/parallel.js'
 import {Imprint} from '../ui/measure.js'
 if(!globalThis.structuredClone) globalThis.structuredClone=x=>JSON.parse(JSON.stringify(x))
 const compiled=new Map(),modules=Object.create(null)
@@ -57,6 +58,7 @@ function focus(mode){
  const graph=rack.graph
  const suspended=voice?.sleeping
  if(!graph.focus(live?rack.master:null))return
+ if(group)bind()
  // Do not expose a stale cable peak or the last lit lamp of an idle panel.
  rack.snapshot=null
  rack.values.fill(0)
@@ -82,6 +84,17 @@ function focus(mode){
   }
  }
 }
+let group=null
+function bind(){
+ partition(rack.graph,group.rank,group.memory,group.wait)
+}
+function rackDivide(rank,memory,wait){
+ group={rank,memory,wait}
+ bind()
+}
+function rackWide(){return wide(rack.graph,rack.master)}
+function rackPeak(v){if(v!==undefined)peak=v;return peak}
+function rackOwner(){return rack.graph.nodes.get(rack.master).owner||0}
 let viewKey=null
 function rackSet(json){
  const raw=JSON.parse(json)
@@ -101,6 +114,7 @@ function rackSet(json){
   for(const n of p.nodes)prepare(n.p.id)
   rack.port.onmessage({data:{rack:p,modules,serial:++serial}})
   rack.update();signature=sig;rack.snapshot=null
+  if(group)bind()
  }
  const k=choose(p),s=rack.graph.nodes.get(k)
  if(s!==voice){clearNotes();voice=s;target=k;tail=0}
@@ -117,6 +131,7 @@ function rackSet(json){
  return JSON.stringify(patch)
 }
 function rackReset(){
+ group=null
  const old=patch||startRack()
  rack=new Rack();measure=new Imprint();metrics=new WeakMap();signature=null
  voice=null;target=null;playing=false;transport=false;tail=0;peak=0;bpm=0
@@ -180,7 +195,7 @@ function midi(status,a,b){
 }
 function sample(){
  for(const s of rack.sources){
-  if(s.sleeping||s.railOnly)continue
+  if(s.remote||s.sleeping||s.railOnly)continue
   let d=metrics.get(s)
   if(!d){d={l:0,r:0,last:0,i:0,n:0};metrics.set(s,d)}
   let l=0,r=0
@@ -212,7 +227,7 @@ function sample(){
    d.i%=1500;d.n=Math.min(1500,d.n+3)
   }else if(d.history){d.history=null;d.i=d.n=d.last=0}
  }
- measure.sample(rack.graph.livePlan||rack.graph)
+ measure.sample(rack.graph.split?.view||rack.graph.livePlan||rack.graph)
 }
 function rackRender(){
  const io=globalThis.audioIO
@@ -234,7 +249,7 @@ function rackRender(){
  playing=true
  for(let i=0;i<rack.sources.length;i++){
   const s=rack.sources[i],p=patch.nodes[i].p
-  if(s.sleeping||s.railOnly)continue
+  if(s.remote||s.sleeping||s.railOnly)continue
   s.p.bpm=bpm||p.bpm
   s.p.note=s===voice&&sounding>=0&&!s.hostMidi?Math.max(12,Math.min(105,sounding+bend)):p.note
  }
@@ -253,6 +268,7 @@ function rackRender(){
 // the stored graph always retain full precision.
 const point=x=>Math.round(x*100000)/100000
 function meter(s,i){
+ if(s.remote)return null
  const d=metrics.get(s),live=playing&&!s.sleeping&&!s.railOnly&&d,l=live?d.l:0,r=live?d.r:0
  const m={key:patch.nodes[i].key,id:s.id,l,r,peak:Math.max(l,r),ms:s.ms,
   phase:s.g?.x??(s.beat%1||0),sleeping:!!s.sleeping,held:!!(s.sleeping||s.railOnly),railOnly:!!s.railOnly,info:Array.from(s.info||[])}
@@ -277,4 +293,23 @@ function rackFrame(){
  }
  return JSON.stringify(f)
 }
-Object.assign(globalThis,{rackStart,rackPrime,rackSet,rackReset,rackRender,rackFrame})
+function rackJoin(a,b){
+ const f=JSON.parse(rackFrame()),others=[null,JSON.parse(a),JSON.parse(b)]
+ const fields={lamps:16,voices:8,edgeCodes:24,contours:288,ribbonGates:28}
+ for(let i=0;i<rack.sources.length;i++){
+  const o=others[rack.sources[i].owner]
+  if(!o)continue
+  f.meters[i]=o.meters[i]
+  for(const key in fields)if(f[key]){
+   const n=fields[key]
+   for(let k=i*n;k<(i+1)*n;k++)f[key][k]=o[key][k]
+  }
+ }
+ for(let i=0;i<rack.graph.edges.length;i++){
+  const o=others[rack.graph.nodes.get(rack.graph.edges[i].from).owner]
+  if(o){f.values[i*2]=o.values[i*2];f.values[i*2+1]=o.values[i*2+1]}
+ }
+ if(rackOwner())f.peak=others[rackOwner()].peak
+ return JSON.stringify(f)
+}
+Object.assign(globalThis,{rackPeak,rackWide,rackOwner,rackJoin,rackDivide,rackStart,rackPrime,rackSet,rackReset,rackRender,rackFrame})

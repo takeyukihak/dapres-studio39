@@ -8,6 +8,8 @@ import {gridDispatch} from './grid-button.js'
 import {clockLamps,captureClockLamps,lampMemory} from './panel-lamps.js'
 import {captureBeadsLamps} from './beads-lamps.js'
 import {captureMixLamps,mixLights} from './mix-lamps.js'
+import {loaded} from './mix-load.js'
+import {linksGain} from './links-load.js'
 import {hasAvrLamps,avrLampMemory,captureAvrLamps} from './avr-lamps.js'
 import {PortraitCapture} from './rack-portrait.js'
 import {StrumCapture} from './rack-strum.js'
@@ -35,6 +37,23 @@ function trackClock(s,a,n,b){
  else if(d<.02)m.lock=true
  a[n+10]=+m.lock
  if(b===47)a[n+14]=s.ms&1023
+ return true
+}
+const linkChannels=[0,3,5]
+function trackMix(s,a,n,b){
+ const v=s.macLamps,c=s.circuit,p=s.p,links=s.id==='links'
+ const count=links||s.id==='shades'?3:4
+ const scale=s.id==='shades'?1:loaded(p,links?51:s.id==='veils'?510:402)
+ if(!b)a.fill(0,n,n+16)
+ for(let j=0;j<count;j++){
+  const ch=links?linkChannels[j]:j,k=n+j*2
+  v[0]=a[k];v[1]=a[k+1]
+  v[2]=links&&p.extras?.[11]?1/linksGain(p,ch,c.io.patched,c.engine.receivers):c.io.patched?.[ch]?1/scale:1
+  if(!track(5,v,c.raw[ch],null))return false
+  a[k]=v[0];a[k+1]=v[1]
+ }
+ const g=c.engine.gainPeak
+ if(g)for(let j=0;j<8;j++)if(g[j]>a[n+8+j])a[n+8+j]=g[j]
  return true
 }
 function trackAvr(s,a,n,b){
@@ -106,7 +125,7 @@ function captureLamps(s,a,n,b){
  }else if(s.id==='shelves'){
   captureShelvesLamps(s,a,n,b)
  }else if(s.circuit&&mixLights(s.id)){
-  captureMixLamps(s,a,n,b)
+  if(!s.macLamps||!trackMix(s,a,n,b))captureMixLamps(s,a,n,b)
  }else if(s.peaksTrace){
   const tr=s.peaksTrace
   let x=b?a[n]:0,y=b?a[n+1]:0
@@ -216,8 +235,11 @@ export const makeRackProcessor=Base=>class RackWorklet extends Base{
    for(const s of this.sources)if(s.circuit)s.circuit.recordHistory=false
    if(!stable)for(const s of this.sources){
     if(clockLamps(s.id))s.lampMemory??=lampMemory()
+    // Panels with only a terminal readout never accumulate a packet.
+    s.latchPanel=!!(s.lampMemory||s.peaksTrace||hasAvrLamps(s.id)||mixLights(s.id)||
+     s.id==='yarns'||s.id==='beads'||s.id==='shelves')
     if(hasAvrLamps(s.id))s.avrLight??=avrLampMemory()
-    if(track&&(s.avrLight||s.peaksTrace||s.id==='marbles'))s.macLamps??=new Float64Array(6)
+    if(track&&(s.avrLight||s.peaksTrace||s.id==='marbles'||mixLights(s.id)))s.macLamps??=new Float64Array(6)
    }
    if(!stable){
     // Cable amounts can change between blocks. Keep one unscaled peak
@@ -265,8 +287,8 @@ export const makeRackProcessor=Base=>class RackWorklet extends Base{
   if(this.study)this.study.capture(rack.nodes.get(this.study.key),b)
   for(let i=0;i<this.sources.length;i++){
    const s=this.sources[i],a=s.left
-   if(s.sleeping||s.railOnly)continue
-   captureLamps(s,this.lamps,i*16,b)
+   if(s.remote||s.sleeping||s.railOnly)continue
+   if(s.latchPanel||b===47)captureLamps(s,this.lamps,i*16,b)
    if(b===47&&s.edgeCodes)this.edgeCodes.set(s.edgeRead(47),i*24)
    if(s.ribbon)for(let k=0;k<6;k++)this.contours[i*288+k*48+b]=s.stageOutputs[k*48+47]
    if(s.ribbon&&b===47)captureRibbon(s,this.ribbonGates,i)
@@ -275,7 +297,7 @@ export const makeRackProcessor=Base=>class RackWorklet extends Base{
   }
   for(let j=0;j<this.traces.length;j++){
    const tap=this.traces[j]
-   if(tap.sleeping)continue
+   if(tap.remote||tap.sleeping)continue
    if(tap.midi){
     this.values[j*2]=tap.last
     this.values[j*2+1]=tap.dropped?-tap.dropped:this.values[j*2+1]+tap.count

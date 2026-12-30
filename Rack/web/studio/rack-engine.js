@@ -1,5 +1,6 @@
 // The rack runs on the same 48-frame clock as Instrument. A cable carries
 // volts, including a plugged-in zero. No monitor processing in the graph.
+import {advance} from "./parallel.js"
 import {StrumLine} from './rack-strum.js'
 import {linksFan} from './links-load.js'
 import {bindRibbons,ribbons} from './rack-rear.js'
@@ -464,6 +465,7 @@ export class RackEngine{
   return true
  }
  block(){
+  if(this.split)return advance(this.split,render,snapshotDin)
   const plan=this.livePlan||this
   for(let j=0;j<plan.dinFeedback.length;j++)snapshotDin(plan.dinFeedback[j])
   for(let j=0;j<plan.feedback.length;j++){

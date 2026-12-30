@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The layout belongs to one processor. An instrument stays on its worker
+// through rewires and moves. Only voltage lanes cross worker boundaries.
+// Linked boards and decoded MIDI endpoints always run in the same VM.
+const serial=new Set(['stages','edges','yarns','grids'])
+const weights={inflection:6,elements:4,rings:3,beads:3,clouds:3,warps:3,tides:2,marbles:2}
+export function wide(graph,listen){
+ if(graph.nodes.size<12)return false
+ const live=new Set([listen]),parents=new Map()
+ for(const e of graph.edges){
+  if(!parents.has(e.to))parents.set(e.to,[])
+  parents.get(e.to).push(e.from)
+ }
+ let count=0
+ for(const k of live){
+  if(graph.nodes.get(k).id==='volts')continue
+  if(!parents.has(k))count++
+  else for(const from of parents.get(k))live.add(from)
+ }
+ return count>=10
+}
+export function partition(graph,rank,memory,wait){
+ const assigned=[0,0,0],groups=new Map()
+ const cost=s=>weights[s.id]||1
+ for(const row of graph.rows.values()){
+  const {s}=row
+  if(serial.has(s.id))s.owner=0
+  if(s.owner!==undefined)assigned[s.owner]+=cost(s)
+  if(!groups.has(row.root))groups.set(row.root,[])
+  groups.get(row.root).push(row)
+ }
+ const stages=new Map()
+ const work=[[]],links=new Map(),local=new Map()
+ let slot=0
+ for(const row of graph.order){
+  const {s}=row
+  if(s.owner===undefined){
+   s.owner=assigned.indexOf(Math.min(...assigned));assigned[s.owner]+=cost(s)
+  }
+ }
+ for(const [key,row] of graph.rows){
+  const {s}=row
+  s.remote=s.owner!==rank
+  if(!s.remote&&!s.sleeping&&!s.railOnly)local.set(key,s)
+  for(const lane of row.outputs){
+   if(!lane.interconnect){
+    const start=slot*48
+    lane.interconnect=memory.subarray(start,start+48)
+    if(!s.remote)lane.interconnect.set(lane.data)
+   }
+   slot++
+  }
+ }
+ // Edges inside a component are already delayed by one block. Read their
+ // previous values before any worker starts producing this block.
+ const reads=[]
+ for(const e of graph.edges){
+  const r=graph.routes.get(e.id)
+  const from=graph.rows.get(e.from),to=graph.rows.get(e.to)
+  r.remote=from.s.remote
+  if(r.midi||from.s.owner===to.s.owner)continue
+  const lane=from.lanes.get(+e.out)
+  if(!links.has(from))links.set(from,new Set())
+  links.get(from).add(lane)
+  if(graph.delayed.has(e.id)){
+   if(!to.s.remote)reads.push(lane)
+  }else if(!to.s.remote)r.samples=lane.interconnect
+ }
+ const roots=new Set()
+ for(const row of graph.order){
+  if(roots.has(row.root))continue
+  roots.add(row.root)
+  const group=groups.get(row.root)
+  const step=stages.get(row.root)||0
+  if(!work[step])work[step]=[]
+  for(const src of group){
+   for(const dst of src.next){
+    if(src.root===dst.root)continue
+    const level=step+Number(src.s.owner!==dst.s.owner)
+    stages.set(dst.root,Math.max(stages.get(dst.root)||0,level))
+   }
+  }
+ }
+ for(const row of graph.order){
+  if(row.s.remote||row.s.sleeping)continue
+  const step=stages.get(row.root)||0
+  const writes=[]
+  for(const item of groups.get(row.root)){
+   if(item!==row&&(!item.follower||item.s.owner!==row.s.owner))continue
+   for(const lane of links.get(item)||[])writes.push(lane)
+  }
+  work[step].push({row,writes})
+ }
+ const feedback=(graph.livePlan||graph).feedback.filter(lane=>!lane.s.remote)
+ const din=(graph.livePlan||graph).dinFeedback.filter(r=>!r.remote)
+ graph.split={syncPrevious:graph.feedback.length>0,work,reads,wait,feedback,din,view:{nodes:local,rows:graph.rows}}
+}
+export function advance(split,render,din){
+ const {work,reads,wait,feedback}=split
+ for(const r of split.din)din(r)
+ for(const lane of feedback)lane.past.set(lane.data)
+ for(const lane of reads)lane.past.set(lane.interconnect)
+ if(feedback.length||reads.length||split.syncPrevious)wait()
+ for(let j=0;j<work.length;j++){
+  if(j)wait()
+  const phase=work[j]
+  for(let k=0;k<phase.length;k++){
+   const {row,writes}=phase[k]
+   render(row)
+   for(let i=0;i<writes.length;i++)writes[i].interconnect.set(writes[i].data)
+  }
+ }
+}

@@ -42,7 +42,10 @@ struct Bank {
     Vec<6> receivers{};
     Vec<5> v{};
     Vec<64> e{};
+    // mode, original, extension, increments, monitor L/R, gate, hold,
+    // wave increment, complement mask, hit and four model-specific slots.
     Vec<16> control{};
+    Vec<4> status{};
     filters::Blades blades;
     filters::Ripples ripples;
     filters::Shelves shelves;
@@ -116,6 +119,17 @@ struct Bank {
     RC slider{4.99},post{.51};
     Vec<4> offsets{};double factor[4]{},old=-1;
     bool tracking=false,settled=false;
+    // JSC uses repeated squaring at integral powers. The slider's maximum
+    // response is exactly six, where libm pow can differ by several ulps.
+    static double response(double x,double power){
+        if(!(power>=1&&power<=21&&power==std::floor(power)))return std::pow(x,power);
+        double result=1;
+        for(int n=int(power);n;n>>=1){
+            if(n&1)result*=x;
+            x*=x;
+        }
+        return result;
+    }
     void veils(bool hold,bool first){
         const bool v4=mode==1,refresh=!hold||tracking||!settled;
         if(refresh){
@@ -155,7 +169,7 @@ struct Bank {
                     const double current=cv*k/(100+(paired||connected[i+4]?0:normal)+pot*k*(1-k))
                         +(bank?moving[i]:offsets[i])-2.5/20000;
                     const double ratio=std::max(0.,current*49.9/2.5),fraction=(bottom+10*(1-e[i]))/(bottom+10);
-                    gains[i]=std::min(31.6227766017,fraction==1?ratio:std::pow(ratio,1/fraction));
+                    gains[i]=std::min(31.6227766017,fraction==1?ratio:response(ratio,1/fraction));
                 }
                 power+=gains[i]*gains[i];
                 if(patched[i]||i==3){
@@ -342,7 +356,7 @@ struct Bank {
             }
             left[i]=out[ml]*.2;right[i]=out[mr]*.2;
         }
-        control[3]=osc;control[4]=lfo;control[7]=random;control[8]=tracking;
+        status={osc,lfo,double(random),double(tracking)};
         return true;
     }
 };
@@ -377,7 +391,7 @@ inline JSValueRef make(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t count,con
         expose("source",b->source);expose("trim",b->trim);expose("dc",b->dc);expose("occupied",b->occupied);
         expose("connected",b->connected);expose("patched",b->patched);expose("peaks",b->peaks);
         expose("info",b->info);expose("volts",b->volts);expose("receivers",b->receivers);
-        expose("v",b->v);expose("e",b->e);expose("control",b->control);
+        expose("v",b->v);expose("e",b->e);expose("control",b->control);expose("status",b->status);
         if(b->type==8){
             expose("freq",b->shelves.freq);expose("db",b->shelves.db);expose("q",b->shelves.q);
             expose("detector",b->shelves.detector.history);

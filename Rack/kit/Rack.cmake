@@ -6,7 +6,7 @@ set_source_files_properties("${RACK}/Screen.mm" PROPERTIES COMPILE_OPTIONS "-fob
 set_target_properties(DapresFramework PROPERTIES OBJCXX_STANDARD 17)
 target_link_libraries(DapresFramework PUBLIC "-framework WebKit" "-framework JavaScriptCore" "-framework Cocoa")
 juce_add_plugin(StudioRack
-    VERSION "0.8.3" BUILD_VERSION "83.1" COMPANY_NAME "D’APRÈS" COMPANY_WEBSITE "https://dapres-audio.com/"
+    VERSION "0.8.3" BUILD_VERSION "83.2" COMPANY_NAME "D’APRÈS" COMPANY_WEBSITE "https://dapres-audio.com/"
     BUNDLE_ID "com.dapres-audio.studiorack" PLUGIN_MANUFACTURER_CODE Dapr PLUGIN_CODE Dr80
     PRODUCT_NAME "Studio Rack" IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE NEEDS_MIDI_OUTPUT FALSE
     AU_SANDBOX_SAFE TRUE COPY_PLUGIN_AFTER_BUILD FALSE VST3_CATEGORIES Instrument Synth
@@ -29,7 +29,7 @@ target_link_libraries(RackNative PUBLIC RackKernels "-framework JavaScriptCore")
 target_sources(StudioRack PRIVATE "${RACK}/Plugin.cpp")
 target_link_libraries(StudioRack PRIVATE RackNative)
 add_custom_target(RackChecks)
-foreach(check live stream duplicates)
+foreach(check live stream duplicates parallel)
     add_executable(Rack_${check} EXCLUDE_FROM_ALL "${CMAKE_CURRENT_LIST_DIR}/../tests/${check}.cpp")
     target_link_libraries(Rack_${check} PRIVATE RackNative)
     add_dependencies(RackChecks Rack_${check})

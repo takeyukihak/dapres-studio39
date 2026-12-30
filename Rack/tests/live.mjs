@@ -13,3 +13,14 @@ const nodes=ids.slice(0,29).map((type,i)=>makeNode('n'+(i+1),type))
 const edges=nodes.slice(0,-1).map((n,i)=>wire('w'+(i+1),n.key,0,'n29','pitch',.04))
 writeFileSync('test-29-active.json',JSON.stringify({version:1,nodes,edges,listen:'n29',view:'hardware'}))
 writeFileSync('test-midi.json',JSON.stringify({...startRack(),midi:'n2',view:'hardware'}))
+// Change page, MIDI target, row order, monitor and feedback membership on
+// the same instance, while preserving instrument histories.
+const scene={version:1,nodes,edges,listen:'n29',view:'imprint'}
+const edit=i=>writeFileSync('test-split-'+i+'.json',JSON.stringify(scene))
+edit(1)
+nodes.reverse();scene.listen='n5';edges[9].to='n5'
+edit(2)
+edges.push(wire('w51','n29',0,'n1','pitch',.08));scene.listen='n29'
+edit(3)
+edges.at(-1).to='n5'
+edit(4)

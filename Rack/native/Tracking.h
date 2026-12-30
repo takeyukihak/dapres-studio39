@@ -50,8 +50,12 @@ inline JSValueRef maximum(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t n,cons
 // All gate masks in the firmware are small integers. Keep conversion
 // defined for a nonfinite or out-of-range value as well.
 inline int bits(float x){
-    return x>=-2147483648.0&&x<2147483648.0?int(x):0;
+    if(x>=-2147483648.0&&x<2147483648.0)return int(x);
+    if(!std::isfinite(x))return 0;
+    const auto y=std::fmod(double(x),4294967296.);
+    return int(y>=2147483648.?y-4294967296.:y< -2147483648.?y+4294967296.:y);
 }
+inline bool active(float x){return x!=0&&!std::isnan(x);}
 inline bool scan(JSContextRef ctx,const JSValueRef in[],int op,double* m){
     switch(op){
     case 0:{ // Peaks, two independent rising gates.
@@ -103,8 +107,8 @@ inline bool scan(JSContextRef ctx,const JSValueRef in[],int op,double* m){
         for(int j=0;j<2;j++){
             int delay=bits(m[j]),decision=bits(m[2+j]),light=0;
             for(int i=j*8;i<48*16;i+=16){
-                if(t[i]||m[4+j])delay=511;
-                if(t[i+1])decision=t[i+2]?-1:1;
+                if(active(t[i])||m[4+j])delay=511;
+                if(active(t[i+1]))decision=active(t[i+2])?-1:1;
                 if(delay>0&&!--delay)decision=0;
                 if(decision)light=decision;
             }
@@ -120,7 +124,7 @@ inline bool scan(JSContextRef ctx,const JSValueRef in[],int op,double* m){
         if(!t)return false;
         int seen=0;
         for(int j=0;j<4;j++)if(!(mask&(1<<(3*j))))
-            for(int k=0;k<48;k++)if(t[k*32+8*j+4]){seen|=1<<j;break;}
+            for(int k=0;k<48;k++)if(active(t[k*32+8*j+4])){seen|=1<<j;break;}
         if(mask&585){
             auto a=view<float>(ctx,in[1],size_t(start),48*4);
             if(!a)return false;
@@ -130,13 +134,25 @@ inline bool scan(JSContextRef ctx,const JSValueRef in[],int op,double* m){
         m[0]=seen;
         return true;
     }
+    case 5:{ // Bipolar mixer lamps retain each polarity independently.
+        auto p=view<double>(ctx,in[0],0,48);
+        if(!p)return false;
+        float positive=float(m[0]),negative=float(m[1]);
+        for(int i=0;i<48;i++){
+            const double v=p[i]*m[2];
+            if(v>positive)positive=float(v);
+            if(-v>negative)negative=float(-v);
+        }
+        m[0]=positive;m[1]=negative;
+        return true;
+    }
     }
     return false;
 }
 inline JSValueRef lamps(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t n,const JSValueRef args[],JSValueRef*){
     if(n!=4||!JSValueIsNumber(ctx,args[0]))return JSValueMakeBoolean(ctx,false);
     const auto op=JSValueToNumber(ctx,args[0],nullptr);
-    if(!(op>=0&&op<=4))return JSValueMakeBoolean(ctx,false);
+    if(!(op>=0&&op<=5))return JSValueMakeBoolean(ctx,false);
     double m[6];
     auto src=view<double>(ctx,args[1],0,6);
     if(!src)return JSValueMakeBoolean(ctx,false);
