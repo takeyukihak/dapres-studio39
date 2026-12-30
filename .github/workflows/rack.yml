@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26]
+        os: [macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
@@ -37,9 +37,10 @@ jobs:
             auto val=JSEvaluateScript(ctx,s,nullptr,nullptr,1,&ex);
             bool ok=val && !ex && JSValueIsObject(ctx,val);
             JSStringRelease(s); JSGlobalContextRelease(ctx);
-            std::printf("WebAssembly %s\\n",ok?"supported":"unavailable");
+            std::printf("WebAssembly %s\n",ok?"supported":"unavailable");
             return ok?0:1;
           }
+          CPP
           xcrun clang++ -std=c++17 -framework JavaScriptCore "$RUNNER_TEMP/test.cpp" -o "$RUNNER_TEMP/check"
           "$RUNNER_TEMP/check"
       - name: Configure universal builds
@@ -219,11 +220,11 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: Studio-Rack-macos-26
+          name: Studio-Rack-macos-15
           path: out
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: Rack-Checks-macos-26
+          name: Rack-Checks-macos-15
           path: checks
       - name: Check the identical universal installer and tests
         run: |
@@ -311,8 +312,8 @@ jobs:
           parent=$(git rev-parse HEAD^)
           run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$parent&branch=studio-rack&event=push" --jq '.workflow_runs[] | select(.path == ".github/workflows/rack.yml") | .id')
           [[ "$run" =~ ^[0-9]+$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs[] | select(.name == "mac (macos-26)") | .steps[] | select(.name == "Build universal AU and VST3, validate and package") | .conclusion' | grep -x success
-          gh run download "$run" --name Studio-Rack-macos-26 --dir out
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs[] | select(.name == "mac (macos-15)") | .steps[] | select(.name == "Build universal AU and VST3, validate and package") | .conclusion' | grep -x success
+          gh run download "$run" --name Studio-Rack-macos-15 --dir out
           (cd out && shasum -a 256 -c ./*.sha256)
           mkdir -p Packages
           ditto -x -k out/*-macOS.zip Packages
