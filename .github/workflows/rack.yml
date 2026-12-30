@@ -43,6 +43,7 @@ jobs:
           compression-level: 0
           if-no-files-found: error
       - name: Register Studio Rack and run auval
+        if: ${{ !cancelled() && hashFiles('out/Studio-Rack*.zip') != '' }}
         env:
           HOSTED_TEST_MACHINE: ${{ runner.environment }}
         run: python3 Rack/kit/au.py rack
@@ -50,7 +51,7 @@ jobs:
         if: ${{ !cancelled() && hashFiles('out/Studio-Rack*.zip') != '' }}
         run: bash Rack/kit/validate.sh rack
       - name: Check routings and independent engines
-        if: ${{ success() && !startsWith(github.event.head_commit.message, 'Rack package') }}
+        if: ${{ !cancelled() && hashFiles('build/libRackNative.a') != '' }}
         run: bash Rack/kit/stress.sh
   panels:
     if: "!startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Rack package')"

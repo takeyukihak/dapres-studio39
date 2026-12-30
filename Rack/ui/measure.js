@@ -58,6 +58,8 @@ class Harmonics {
    this.live.fill(0,count)
    this.count=count
   }
+  if(typeof globalThis.nativeHarmonics==='function'&&
+     globalThis.nativeHarmonics(bank,this.live,this.top,l,r,this.count,peak,this.struck))return
   for(let k=0;k<this.count;k++){
    const o=k*11,x=bank[o],y=bank[o+1],g=bank[o+2]
    let energy=0
@@ -94,6 +96,13 @@ class Harmonics {
 class Record {
  constructor(n,mode){
   this.n=n;this.mode=mode;this.patched=new Float64Array(5)
+  // Select statistics once per program. A signed trace, a gate contour
+  // and a stereophonic correlation plot consume different observations.
+  this.rms=n===1||n===2||n===5&&mode>=4||n===6||n===7||n===9||n===14&&mode>=6||n===18&&mode>=4
+  this.difference=n===2||n===8&&mode>=2&&mode<=8||n===18&&mode>=4
+  this.onset=n===9||n===10||n===14||n===18||n===27
+  this.knobs=n===4||n===14||n===19||n===21||n===23||n===26
+  this.inputs=n===22||n===23||n===24||n===26
   this.state={frame:new Float32Array(256),ink:new Float32Array(32),trace:new Float32Array(32),time:0,index:0,value:0,rhythmAlt:false}
   this.m={time:0,mode,hit:0,note:52,bpm:112,info:new Float32Array(4),channels:new Float32Array(4),voltages:zero,p:zero,l:0,r:0,il:0,ir:0,a:0,b:0,pl:0,pr:0,peak:0,z:0,corr:0,rough:0}
   this.follow=0;this.hold=0;this.quiet=0;this.running=false;this.last=0
@@ -104,37 +113,48 @@ class Record {
  sample(s,row){
   const n=this.n,m=this.m,l=s.left,r=s.right
   let pl=0,pr=0,aa=0,bb=0,ab=0,dd=0,z=0,last=this.last
-  for(let i=0;i<48;i++){
+  // Reuse the native peak pass only when its differentiator has the
+  // same previous sample as this mode. A program change restarts the plot.
+  const scan=s.macScan
+  if(scan&&s.macPrevious===last){
+   pl=scan[0];pr=scan[1];aa=scan[2];bb=scan[3];ab=scan[4];dd=scan[5];z=scan[6]
+  }else for(let i=0;i<48;i++){
    const a=l[i],b=r[i],dif=a-last
    aa+=a*a;bb+=b*b;ab+=a*b;dd+=dif*dif
    pl=Math.max(pl,Math.abs(a));pr=Math.max(pr,Math.abs(b))
    if(last<=0&&a>0)z++
    last=a
   }
-  this.last=last
+  this.last=l[47]
   const peak=Math.max(pl,pr)
   m.time++
   if(peak>1e-6){this.running=true;this.quiet=0;this.held=null}
   else this.quiet++
   if(!this.running||this.quiet>2100)return
   if(this.quiet===80)this.held=this.snapshot()
-  if(this.hold)this.hold--
-  m.hit=+(s.age===1||(!this.hold&&peak>1e-5&&peak>this.follow*1.85))
-  if(m.hit)this.hold=24
-  this.follow=Math.max(peak,this.follow*.96)
-  m.p=s.p.v;m.note=Number.isFinite(s.lastNote)?s.lastNote:s.p.note
-  if(row?.knobs){
+  if(this.onset){
+   if(this.hold)this.hold--
+   m.hit=+(s.age===1||(!this.hold&&peak>1e-5&&peak>this.follow*1.85))
+   if(m.hit)this.hold=24
+   this.follow=Math.max(peak,this.follow*.96)
+  }
+  if(n===14||n===17||n===28)m.note=Number.isFinite(s.lastNote)?s.lastNote:s.p.note
+  if(this.knobs)m.p=s.p.v
+  if(this.knobs&&row?.knobs){
    // The graph restores host knob values after rendering. The terminal
    // sample still holds the exact CV that was added for this millisecond.
    for(let j=0;j<4;j++)this.patched[j]=clamp(m.p[j]+.1*(row.ports.get(controls[j])?.samples[47]||0))
    this.patched[4]=m.p[4];m.p=this.patched
   }
-  m.bpm=s.p.bpm;m.l=l[47];m.r=r[47];m.a=Math.sqrt(aa/48);m.b=Math.sqrt(bb/48)
-  m.pl=pl;m.pr=pr;m.peak=peak
-  m.z=z;m.rough=Math.sqrt(dd/48)
-  const power=Math.sqrt(aa*bb)
-  m.corr=power>1e-22?Math.max(-1,Math.min(1,ab/power)):0
-  const io=s.circuit?.io?.input
+  if(n===8)m.bpm=s.p.bpm
+  m.l=this.last;m.r=r[47];m.pl=pl;m.pr=pr;m.peak=peak;m.z=z
+  if(this.rms){m.a=Math.sqrt(aa/48);m.b=Math.sqrt(bb/48)}
+  if(this.difference)m.rough=Math.sqrt(dd/48)
+  if(n===1){
+   const power=Math.sqrt(aa*bb)
+   m.corr=power>1e-22?Math.max(-1,Math.min(1,ab/power)):0
+  }
+  const io=this.inputs&&s.circuit?.io?.input
   if(io){
    const a=n===26?1:0,b=n===23?1:2
    m.il=finite(io[a])*.2;m.ir=finite(io[b])*.2
@@ -148,7 +168,8 @@ class Record {
     if(!s.circuit.io.connected[b])m.ir=1
    }
   }
-  if(s.info)for(let j=0;j<4;j++)m.info[j]=finite(s.info[j])
+  if(s.info&&n!==8)m.info=s.info
+  else if(s.info&&!s.gridState)m.info.set(s.info)
   if(n===8&&s.gridState){
    m.info[0]=0;m.info[1]=-1;m.info[2]=0;m.info[3]=-1
    for(let i=0;i<48;i++)if(s.gridState[i+48]&8){
@@ -170,14 +191,27 @@ class Record {
  }
 }
 export class Imprint{
- constructor(){this.records=new WeakMap()}
+ constructor(){this.records=new WeakMap();this.nodes=null}
  sample(rack){
-  for(const [key,s] of rack.nodes){
-   const n=numbers[s.id],mode=s.p.mode
-   if(!n||n===29||n===17&&mode===12){this.records.delete(s);continue}
-   let d=this.records.get(s)
-   if(!d||d.mode!==mode){d=new Record(n,mode);this.records.set(s,d)}
-   d.sample(s,rack.rows?.get(key))
+  // A topology edit replaces the node map. Cache its full membership,
+  // including chained followers that are absent from the processing order.
+  if(this.nodes!==rack.nodes){
+   this.nodes=rack.nodes;this.entries=[]
+   for(const [key,s] of rack.nodes){
+    const n=numbers[s.id]
+    if(n&&n!==29)this.entries.push({n,s,row:rack.rows?.get(key),d:this.records.get(s)})
+   }
+  }
+  for(let i=0;i<this.entries.length;i++){
+   const entry=this.entries[i],s=entry.s,n=entry.n,mode=s.p.mode
+   if(n===17&&mode===12){
+    if(entry.d){this.records.delete(s);entry.d=null}
+    continue
+   }
+   if(!entry.d||entry.d.mode!==mode){
+    entry.d=new Record(n,mode);this.records.set(s,entry.d)
+   }
+   entry.d.sample(s,entry.row)
   }
  }
  read(m,s){

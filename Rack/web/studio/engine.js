@@ -28,9 +28,9 @@ import {peaksPrepare} from './peaks.js'
 import {isCore} from './catalog.js'
 const tau=Math.PI*2, hz=n=>440*2**((n-69)/12),sin=x=>Math.sin(tau*x),limit=x=>Math.max(0,Math.min(1,x)),clip=x=>Math.max(-1,Math.min(1,x))
 function instantiate(mod){
- const wasm=new WebAssembly.Instance(mod).exports
+ const wasm=mod?.nativeFile?globalThis.nativeDsp(mod.nativeFile):new WebAssembly.Instance(mod).exports
  let dsp=wasm
- if(wasm.render){
+ if(wasm.render&&!mod?.nativeFile){
   // Keep the arguments and receiver attached to one instance. Direct
   // calls to distinct copies of the seven-argument resonator at the same
   // call site can read the wrong memory after JavaScriptCore tiers up.
@@ -614,6 +614,13 @@ export class Instrument{
  }
  monitor(){
   const {id,levels:L,inputs:I,left,right,mixL,mixR}=this,il=I[0],ir=I[1]
+  if(globalThis.nativeMonitor){
+   const history=this.macHistory??=new Float64Array(2)
+   history[0]=this.dcL;history[1]=this.dcR
+   if(globalThis.nativeMonitor(mixL,mixR,il,ir,left,right,L,history)){
+    this.dcL=history[0];this.dcR=history[1];return
+   }
+  }
   let dcL=this.dcL,dcR=this.dcR
   let peakL=0,peakR=0,peakInL=0,peakInR=0
   for(let i=0;i<48;i++){

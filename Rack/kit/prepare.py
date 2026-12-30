@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 from pathlib import Path
-import os, shutil, subprocess, tarfile
+import os, shutil, subprocess, tarfile, lzma, base64, hashlib, sys
 D=Path("Derived")
 N=D/"Native"
 R=D/"Rack"
@@ -12,6 +12,11 @@ with tarfile.open(N/"Source/Studio39.tar.xz","r:xz") as tar:
     tar.extractall(R/"web",filter="data")
 shutil.copytree("Rack",R,dirs_exist_ok=True)
 shutil.copy(R/"kit/package.json",R/"package.json")
+clouds=lzma.decompress(base64.b64decode((R/"kit/clouds.c.xz.b64").read_bytes()))
+assert hashlib.sha256(clouds).hexdigest()=="748f0c45881bc35fd69962a3732a1fb9b8a3d35f431105ee33afea0fb2a8fc52"
+(N/"host/gen/clouds.c").write_bytes(clouds)
+shutil.copy(R/"kit/clouds.h",N/"host/gen/clouds.h")
+subprocess.run([sys.executable,str(R/"kit/bindings.py")],check=True)
 def change(path,was,now):
     p=N/path
     s=p.read_text()

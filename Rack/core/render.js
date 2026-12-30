@@ -12,6 +12,7 @@ function prepare(id){
  const path=modulePath(id)
  if(!path||modules[id])return
  const file=path.split('/').pop()
+ if(globalThis.nativeDsp){modules[id]={nativeFile:file};return}
  if(!compiled.has(file))compiled.set(file,new WebAssembly.Module(globalThis.loadWasm(file)))
  modules[id]=compiled.get(file)
 }
@@ -124,7 +125,14 @@ function sample(){
   let d=metrics.get(s)
   if(!d){d={l:0,r:0,last:0,i:0,n:0};metrics.set(s,d)}
   let l=0,r=0
-  for(let i=0;i<48;i++){l=Math.max(l,Math.abs(s.left[i]));r=Math.max(r,Math.abs(s.right[i]))}
+  if(globalThis.nativeScan){
+   const stats=s.macScan??=new Float64Array(7)
+   s.macPrevious=s.macLast||0
+   if(globalThis.nativeScan(s.left,s.right,s.macPrevious,stats)){
+    l=stats[0];r=stats[1];s.macLast=s.left[47]
+   }else s.macScan=null
+  }
+  if(!s.macScan)for(let i=0;i<48;i++){l=Math.max(l,Math.abs(s.left[i]));r=Math.max(r,Math.abs(s.right[i]))}
   d.l=Math.max(l,d.l*.985);d.r=Math.max(r,d.r*.985)
   if(s.id==='rings'&&s.p.mode===12){
    const a=s.ringsOutputs

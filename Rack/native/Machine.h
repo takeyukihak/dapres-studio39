@@ -2,6 +2,13 @@
 #pragma once
 #include <JavaScriptCore/JavaScript.h>
 #include <JavaScriptCore/JSTypedArray.h>
+#include "Meters.h"
+#if defined(RACK_NATIVE_DSP)
+#include "Bindings.h"
+#endif
+#if __has_include("Harmonics.h")
+#include "Harmonics.h"
+#endif
 #include <fstream>
 #include <vector>
 #include <array>
@@ -71,6 +78,13 @@ struct Machine {
         JSObjectSetProperty(ctx,g,JSName("loadWasm"),fn,kJSPropertyAttributeReadOnly,&exc);check(exc);
         auto arr=JSObjectMakeTypedArrayWithBytesNoCopy(ctx,kJSTypedArrayTypeFloat32Array,io.data(),io.size()*sizeof(float),[](void*,void*){},nullptr,&exc);check(exc);
         JSObjectSetProperty(ctx,g,JSName("audioIO"),arr,kJSPropertyAttributeReadOnly,&exc);check(exc);
+        meters::install(ctx);
+        #if defined(RACK_NATIVE_DSP)
+        installBindings(ctx);
+        #endif
+        #if __has_include("Harmonics.h")
+        installHarmonics(ctx);
+        #endif
         JSEvaluateScript(ctx,JSName(src),nullptr,JSName("core.js"),1,&exc);check(exc);
         auto method=[&](const char* name){
             auto value=JSObjectGetProperty(ctx,g,JSName(name),&exc);check(exc);
