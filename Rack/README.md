@@ -1,6 +1,6 @@
 # D’APRÈS / Studio Rack
 
-**Studio Rack 0.8.3 · 83.2 / Mac development build**
+**Studio Rack 0.8.3 · 83.3 / Mac development build**
 
 The root README and checksums describe the 0.7.5 release. The Rack directory and its build workflow extend that snapshot. The original sources, plug-in IDs and parameter IDs stay in place.
 
@@ -14,7 +14,7 @@ Use **+ Module** or **Duplicate**. Drag a title to place a module. Drag from one
 
 The patch can hold up to 32 instances and 128 connections, including repeated instruments. Those limits describe the patch format. Live capacity depends on the instruments, the machine and the buffer. The engine processes 48 samples at 48 kHz per step and reports latency to the host. Host MIDI events are collected within a step. Studio Rack has a stereo output and no host audio input. Use the individual effects to process audio tracks.
 
-In live patches with more than eight modules, and in smaller patches under load, a module without a signal path to **Listen** may show **Idle**. The fixed +5 V output of Reference is independent of its monitor controls. A branch feeding only those controls can pause until the monitor is selected. Its clock pauses. Connect it to the monitored path or choose it with **Listen** to resume. Feedback, control signals, rear connections and DIN are included in the active path. An overrun warning means some live audio was missed. Offline rendering processes the full graph in order.
+In live patches with more than eight modules, and in smaller patches under load, a module without a signal path to **Listen** may show **Idle**. The fixed +5 V output of Reference is independent of its monitor controls. A branch feeding only those controls can pause until the monitor is selected. Its clock pauses. Connect it to the monitored path or choose it with **Listen** to resume. Feedback, control signals, rear connections and DIN are included in the active path. An overrun warning means some live audio was missed. When recovering from a prolonged stall, the worker discards only intervals the host has already reported missing. A severe overload can therefore change the subsequent sound. Offline rendering processes the full graph in order.
 
 The live worker wakes on input. It measures the post-envelope signal once per block and defers display updates during bursts. The processing lead is fixed at preparation time. It reserves 16 ms plus four maximum host blocks, capped at 34 ms per block. At 48 kHz the reported plug-in delay is 1,276 samples for a 127-frame block, 2,816 for 512 and 4,864 for 1,024. This affects live MIDI response. It does not change the patch clock.
 

@@ -4,6 +4,17 @@
 #include <vector>
 int main(int argc,char** argv){
  if(argc<2)return 2;
+ // Replay a transient miss followed by a sustained stall. A drop
+ // decision may never consume a future or offline request.
+ rack::Recovery recovery;
+ for(int t=0;t<48;t++)if(recovery.skip(t,47,90,false))return 8;
+ if(recovery.skip(48,47,190,false))return 9;
+ for(int t=49;t<249;t++){
+    if(recovery.skip(t,248,180,false)!=(t>=97))return 10;
+ }
+ if(recovery.skip(249,248,252,false)||!recovery.skip(250,270,192,false)||
+    !recovery.skip(270,270,0,false)||recovery.skip(271,270,255,false)||
+    recovery.skip(272,800,255,true))return 11;
  auto s=std::make_unique<rack::Stream>(argv[1]);
  auto p=s->patch();if(p.empty()){std::cerr<<s->status()<<"\n";return 3;}
  int i=0;

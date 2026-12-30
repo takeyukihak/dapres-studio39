@@ -89,6 +89,19 @@ public:
         posted.exchange(false,std::memory_order_acq_rel);
     }
 };
+// Simulate a short slip so all DSP history stays sample-aligned. A
+// persistent deficit must not trap the worker rendering expired intervals.
+// Drain only frames already reported missing, then resume at the first
+// playable request. Every queued MIDI event still passes through in order.
+struct Recovery {
+    unsigned late=0;
+    bool draining=false;
+    bool skip(long long tick,long long expired,unsigned queued,bool offline){
+        if(offline||tick>expired){late=0;draining=false;return false;}
+        if(queued>=192||++late>48)draining=true;
+        return draining;
+    }
+};
 class Stream {
     Wake wake;
     Ensemble vm;
@@ -153,7 +166,7 @@ class Stream {
         }
     }
     void work(){
-        Request deferred{};
+        Request deferred{};Recovery recovery;
         unsigned frameAge=0;
         while(!exiting){
             if(change.load())accept();
@@ -164,17 +177,14 @@ class Stream {
             }
             if(live){
                 if(q.generation!=desired.load())continue;
-                if(deferred.generation!=q.generation){deferred={};deferred.generation=q.generation;}
+                if(deferred.generation!=q.generation){deferred={};deferred.generation=q.generation;recovery={};}
                 // Under load keep the full signal path to Listen. If the host has
                 // already missed a deadline, discard only expired requests.
                 // Never skip the remaining, still playable part of the queue.
                 // Fold note events forward in order, including pedal and note-off.
                 auto depth=input.queued();
                 if(!q.offline&&depth>q.margin)selective=true;
-                // A scheduling slip must not shift a whole performance. Advance
-                // oscillators, delays and MIDI through a short late interval.
-                // Bound recovery work only if the pipe itself risks overflow.
-                if(!q.offline&&depth>=192&&q.tick<=expired.load()){
+                if(recovery.skip(q.tick,expired.load(),depth,q.offline)){
                     selective=true;
                     for(unsigned i=0;i<q.count;++i){
                         if(deferred.count==deferred.events.size()){

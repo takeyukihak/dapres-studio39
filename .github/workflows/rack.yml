@@ -7,7 +7,11 @@ permissions:
 jobs:
   mac:
     if: "!startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Individual packages')"
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -43,7 +47,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ !cancelled() && hashFiles('out/Studio-Rack*.zip') != '' }}
         with:
-          name: Studio-Rack-macOS
+          name: Studio-Rack-${{ matrix.os }}
           path: out/
           retention-days: 14
           compression-level: 0
@@ -65,7 +69,7 @@ jobs:
         if: ${{ !cancelled() && hashFiles('build/Rack_live') != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: Rack-Checks-macOS
+          name: Rack-Checks-${{ matrix.os }}
           path: |
             build/DapresProbe
             build/Rack_live
@@ -182,3 +186,21 @@ jobs:
           cmake --build build --target Rack_live --parallel 3
       - name: Compare real-time playback with offline audio
         run: bash Rack/kit/live.sh
+
+
+  portable:
+    if: "startsWith(github.event.head_commit.message, 'Rack package')"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Prepare the independent audio tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libjavascriptcoregtk-4.1-dev
+          npm install --no-fund --no-audit --prefix "$RUNNER_TEMP/tools" esbuild@0.28.2
+          ESBUILD="$RUNNER_TEMP/tools/node_modules/.bin/esbuild" python3 Rack/kit/prepare.py
+      - name: Compare live, serial and offline audio
+        run: bash Rack/kit/check-portable.sh
