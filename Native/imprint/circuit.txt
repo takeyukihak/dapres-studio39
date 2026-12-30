@@ -1,0 +1,10 @@
+19	Two cuts follow the native cutoff readings. Output peak moves the crossbar. Its curvature follows level and Cross FM.	The connecting line describes modulation strength, not an added cable.
+20	Each ring retains the peak, time and cutoff of one 96 ms interval. The lower line follows the recent peak against −30 dB.	The marks are peak observations, not extra notes or a detector of resonant decay.
+21	Four columns show 32 output peaks weighted by the four equalizer gains. Tilt offsets the neighbouring profiles.	These are gain-weighted levels, not isolated band energies.
+22	Stereo input and output samples draw the two ends of a 60 ms phase portrait. The angle is fitted by their dot and cross products.	Input is scaled by the nominal small-signal monitor gain. The angle is a two-channel fit.
+23	The outer channels share the left input. Their gain-weighted sum opens towards the actual right output in yellow. Null separates the two contours.	The outer sum uses nominal small-signal monitor gain before the analogue poles and output trim.
+24	Each pair takes one input. Four branch levels follow input magnitude times gain. Red marks changes of leader.	The shares estimate levels before clipping and the shared summing stage.
+25	The circuit reports maximum, minimum and held voltage. A change in the held reading adds a red cut.	Events within one millisecond are not resolved separately.
+26	The two weighted input paths reach the left sum. The third path is the measured difference between right and left sums. Width follows 12 ms peaks.	The vertical scale is level relative to unity. The yellow line retains recent peaks. No delay is added.
+27	Each of 32 ridges follows a portion of the last two seconds of output. The envelope sets the yellow cut. Gate openings and detected attacks leave red marks.	The ridges describe time, not a physical scan of the input surface.
+28	The native oscillator offset is compared with the nearest equal-tempered semitone. Pitch error accumulates as relative phase until that semitone changes.	The reference contour is a visual comparison. It does not add a second audible oscillator.

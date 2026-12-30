@@ -1,0 +1,60 @@
+{
+  "pedalboard": "0.9.26",
+  "numpy": "2.6.0",
+  "tests": [
+    {
+      "ok": true,
+      "mode": "Grains",
+      "host_state_bytes": 233691,
+      "pcm_bytes": 130816,
+      "cursor": 15400,
+      "rejected_bad_presets": 3,
+      "vstpreset_round_trip": true,
+      "recalled_peaks": {
+        "48000": 0.28469914197921753,
+        "44100": 0.2965978980064392,
+        "96000": 0.2961325943470001
+      },
+      "cleared_peak": 0.0
+    },
+    {
+      "ok": true,
+      "mode": "Stretch",
+      "host_state_bytes": 233691,
+      "pcm_bytes": 130816,
+      "cursor": 15400,
+      "rejected_bad_presets": 3,
+      "vstpreset_round_trip": true,
+      "recalled_peaks": {
+        "48000": 0.16242875158786774,
+        "44100": 0.1628870666027069,
+        "96000": 0.16242875158786774
+      },
+      "cleared_peak": 0.0
+    },
+    {
+      "ok": true,
+      "mode": "Loop delay",
+      "host_state_bytes": 233691,
+      "pcm_bytes": 130816,
+      "cursor": 15400,
+      "rejected_bad_presets": 3,
+      "vstpreset_round_trip": true,
+      "recalled_peaks": {
+        "48000": 0.15701685845851898,
+        "44100": 0.15796248614788055,
+        "96000": 0.15876884758472443
+      },
+      "cleared_peak": 0.0
+    },
+    {
+      "ok": true,
+      "mode": "Spectral",
+      "host_state_bytes": 1064,
+      "pcm_bytes": 0
+    }
+  ],
+  "binary_sha256": {
+    "Contents/x86_64-linux/Frost.so": "707ad576c5d055b168b5daec9d61ee99e43bdb63b1727525a018656aae02ee0f"
+  }
+}

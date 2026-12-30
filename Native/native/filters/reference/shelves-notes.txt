@@ -1,0 +1,119 @@
+D’APRÈS / Strata · Shelves · Studio 19
+Source design by Émilie Gillet, released under CC BY-SA 3.0.
+https://github.com/pichenettes/eurorack/tree/f4cfa7697095a28d292bff758beb51deb49b5a86/shelves/hardware_design
+https://pichenettes.github.io/mutable-instruments-documentation/modules/shelves/manual/
+https://pichenettes.github.io/mutable-instruments-documentation/modules/shelves/
+
+The v05 main board and expander and the v60 board provide the same seven monitored signals. The model assumes an attached expander on v05. The v60 input pair IC12 inverts and attenuates through R105/R102 and R106/R103. JP5 can parallel R122 with R103. The final stage restores a factor of two through R107/R104. IC3, IC5, C6/C7 are the two shelf paths. Each parametric cell uses two integrators and a resonance feedback branch (IC6/IC8 with C25/C26, and IC9/IC11). Each integrator uses a 68 pF capacitor and a 100 kΩ feed. Feedback scales the band term before equalization. The six 1 kΩ output resistors R123–R128 tap the pre-EQ filters. The input stays DC coupled. The two summing buses give parallel correction terms. Crossed or overlapping bands interact as complex sums.
+
+The model uses trapezoidal integration with frequency prewarping at 48 kHz. Frequency follows 1 V/octave over a 20 Hz–20 kHz knob span. The frequency limit under CV is 1 Hz–21.4 kHz. Gain is 3 dB/V and limited to −40 to +15 dB. The manual's 1–10 and feature table's 0.5–20 Q spans disagree. Both are selectable. The default uses the manual. Q CV is an estimated 0.75 octave/V, bounded at 0.25–1000. Output headroom ±10.5 V, integrator overload, the chosen gain law versus angle, and tap polarity are nominal estimates. The model omits temperature drift, component spread and VCA distortion. Audio-rate modulation is sampled each frame. No physical module was measured. The independent test checks the digital realization against the continuous transfer with bilinear frequency mapping.
+
+CV response
+
+Select Board RC for the control networks on both board revisions. Studio 18
+is the default, including in earlier patches. It returns all ten control
+inputs to their direct response. This setting occupies extra slot 8.
+The Tilt extension still follows the original/bypass selector independently.
+
+Both original EAGLE schematics place 560 pF across the following resistors.
+Each pair is in the feedback path of a control summer.
+
+  Control       Feedback pairs                            R         RC
+  Frequency     R13/C10, R14/C11, R51/C24, R85/C39       18 kΩ     10.08 µs
+  Gain          R22/C16, R23/C17, R50/C23, R84/C38       12 kΩ      6.72 µs
+  Q             R60/C32, R93/C46                         22 kΩ     12.32 µs
+
+The small-signal transfer for each pair is 1 / (1 + sRC). A constant input
+over one 48 kHz sample gives the endpoint update
+
+  value = target + (previous − target) × exp(−1 / (48000 RC)).
+
+Frequency and Q use logarithmic control coordinates. Gain uses decibels.
+Global and local modulation sum before filtering. The panel and extension
+contribute to the same targets. Initial values come from the settled panel
+before the first external CV step. Switching paths while running retains the
+last applied controls and audio-filter history. The calculated control values
+feed the EQ and all six independent filter taps. The gain cell is downstream
+of the taps. Selecting a monitor channel does not alter the calculation.
+
+The model keeps the earlier static gains and specified ranges. It limits
+the targets before smoothing and approximates the control paths as linear
+within these bounds. It does not solve the nonlinear clipping diodes or the
+frequency and Q control rectifiers. The analytical curves show the response
+at the latest instantaneous settings. Moving small yellow dots indicate
+applied frequency and gain away from the draggable panel positions.
+
+Overload sensing
+
+The main signal path remains DC coupled. The overload circuit takes a
+separate AC-coupled copy of IC13 output, before R111. Both the old and the
+new CV response settings use this detector. A large DC step can light the
+indicator and then fade even though the EQ output stays constant.
+
+  C57 is 100 nF. R115 is 100 kΩ. R117 and R118, both 100 kΩ, give a
+  5 V bias and 50 kΩ equivalent resistance. C57 sees 150 kΩ. Its time
+  constant is 15 ms. The comparator input is 5 V plus one third of the
+  high-pass signal.
+
+  R121, R119 and R120 divide the 10 V reference in the ratio 100:220:100.
+  IC14 compares against 2.381 V and 7.619 V, equivalent to ±7.857 V of
+  AC input. The simulation splits a held sample at the crossing if the
+  high-pass signal decays below threshold inside that interval.
+
+  D13 and D14 feed R113 (12 kΩ) and C55 (100 nF). R114 (100 kΩ) drives Q1.
+  R116 (22 kΩ) pulls the base to ground. Assume a 10.5 V high comparator
+  output, 0.6 V diode drop and 0.65 V base junction. Before Q1 conducts the
+  discharge path is 122 kΩ. Above the 3.605 V capacitor knee it is 100 kΩ
+  toward 0.65 V. Charging also includes R113 from the rectified driver.
+  The model solves these piecewise exponentials and switches at the knee.
+  A single high sample can cross the comparator without lighting the LED.
+
+The panel reports estimated Q1 drive normalized to the steady fully driven
+value. The brightness mapping and forward drops are assumptions. The model
+has no transistor beta fit, optical calibration, comparator slew, exact
+negative headroom, or physical board measurement. The BOM lists a red LED
+for LED1. The host uses its standard red ink.
+
+Reading the display
+
+The 32 bars span the most recent 1,024 audio samples, 32 samples per bar.
+Silver shows peak absolute AC input to the detector, with yellow at the
+nominal 7.857 V threshold. Red is the estimated lamp drive. The AC number
+is the peak over this packet. Wider screens show milliseconds spent outside
+the comparator window during that packet. A static preview without telemetry
+shows the threshold. The displayed curve and LED ignore the monitoring gain.
+
+The single worklet's shelves field carries 68 float32 values. Entries 0–3
+hold peak drive, terminal C55 volts, peak absolute AC volts and aggregate
+comparator-on time in samples. Entries 4–35 and 36–67 hold the bar peaks
+for AC and drive respectively. No event can come from a later rendered
+sample. Rack uses the first two fields of the existing per-node lamp packet,
+peak drive over 48 blocks and C55 volts at the final sample. Both panels
+retain brief events until their next packet. The different packet lengths
+are 21.33 ms and 48 ms respectively.
+
+Verification
+
+  node shelves-board-test.mjs [eurorack root] [previous shelves-model.js]
+  node shelves-test.mjs
+  node jack-test.mjs
+  node rack-panels-test.mjs
+  node rack-history-test.mjs
+
+With the source checkout, the board test reads both binary schematics,
+checks component values, verifies the ten capacitor/resistor pairs and
+traces the overload circuit's pin references. The optional earlier model
+enables direct comparison across both pad positions and Q spans.
+
+Independent checks cover 480 control step values and 192 first-sample
+transfer calculations. The overload reference integrates node currents at
+128 substeps per sample. Across 9,800 bipolar samples the C55 discrepancy
+peaked at 68.21 µV. This compares two software solvers under the same
+component assumptions. Separate worklet and DOM tests exercise monitor
+independence, 48-frame offsets, a wired pair in reversed Rack order, lamp
+retention and the display at 315, 720 and 1,400 pixels. Four signed audio
+and control routes also match 4,032 standalone jack samples across live
+path changes. No device, optical or browser-layout measurements are included.
+
+https://github.com/pichenettes/eurorack/blob/f4cfa7697095a28d292bff758beb51deb49b5a86/shelves/hardware_design/pcb/shelves_v05.sch
+https://github.com/pichenettes/eurorack/blob/f4cfa7697095a28d292bff758beb51deb49b5a86/shelves/hardware_design/pcb/shelves_v60.sch

@@ -1,0 +1,106 @@
+0 Padbangers Plaits / Original · Virtual Analog 0.09534667
+1 Padbangers Plaits / Original · Waveshaping 0.10150776
+2 Padbangers Plaits / Original · Two-op FM 0.17638117
+3 Padbangers Plaits / Original · Granular Formant 0.070458636
+4 Padbangers Plaits / Original · Harmonic Oscillator 0.1367285
+5 Padbangers Plaits / Original · Wavetable 0.16673142
+6 Padbangers Plaits / Original · Chords 0.10701821
+7 Padbangers Plaits / Original · Toy 0.14400057
+8 Padbangers Plaits / Original · Swarm 0.16405405
+9 Padbangers Plaits / Original · Filtered Noise 0.17710817
+10 Padbangers Plaits / Original · Particle Noise 0.22052847
+11 Padbangers Plaits / Original · Inharmonic String 0.038927283
+12 Padbangers Plaits / Original · Modal Resonator 0.19048178
+13 Padbangers Plaits / Original · Analog Bass Drum 0.20076112
+14 Padbangers Plaits / Original · Analog Snare 0.17596121
+15 Padbangers Plaits / Original · Analog Hi-hat 0.15831225
+16 Padbangers Plaits / Original · VA + VCF 0.1343297
+17 Padbangers Plaits / Original · Phase Distortion 0.2004357
+18 Padbangers Plaits / Original · 6-Op FM Bank A 0.17318214
+19 Padbangers Plaits / Original · 6-Op FM Bank B 0.15264829
+20 Padbangers Plaits / Original · 6-Op FM Bank C 0.16434446
+21 Padbangers Plaits / Original · Wave Terrain 0.14922775
+22 Padbangers Plaits / Original · String Machine 0.08278892
+23 Padbangers Plaits / Original · Chiptune 0.18895963
+24 Padbangers Plaits / Original · Morph 0.09590551
+25 Padbangers Plaits / Original · Saw Square 0.12882242
+26 Padbangers Plaits / Original · CSaw 0.12574378
+27 Padbangers Plaits / Original · Sub Osc 0.091179304
+28 Padbangers Plaits / Original · Wave Paraphonic 0.08894572
+29 Padbangers Plaits / Original · Wavetable Scale Stack 0.120197564
+30 Padbangers Plaits / Original · Wavetable Diatonic Chord 0.14889687
+31 Padbangers Plaits / Original · Rulefield 0.07612105
+32 Padbangers Plaits / Alt · Wavetable Diatonic Chord 0.14889687
+33 Padbangers Plaits / Alt · Diatonic Chord 0.06581254
+34 Padbangers Plaits / Alt · String Machine 0.08278892
+35 Padbangers Plaits / Alt · Helix 0.05803804
+36 Padbangers Plaits / Alt · Phase Distortion 0.2004357
+37 Padbangers Plaits / Alt · Wave Terrain 0.14922775
+38 Padbangers Plaits / Alt · Bowed 0.05631966
+39 Padbangers Plaits / Alt · Reed Pipe 0.04777614
+40 Padbangers Plaits / Alt · GENDY 0.110834725
+41 Padbangers Plaits / Alt · Pulsar 0.12294198
+42 Padbangers Plaits / Alt · Scanned 0.1316891
+43 Padbangers Plaits / Alt · Glisson 0.07928455
+44 Padbangers Plaits / Alt · Loopback 0.14045875
+45 Padbangers Plaits / Alt · Undertow 0.09808038
+46 Padbangers Plaits / Alt · Spectral Spiral 0.11204033
+47 Padbangers Plaits / Alt · Rulefield 0.07612105
+48 Padbangers Plaits / Alt · Acid 0.10614455
+49 Padbangers Plaits / Alt · VA + VCF 0.1343297
+50 Padbangers Plaits / Alt · CSaw 0.12574378
+51 Padbangers Plaits / Alt · Saw Swarm 0.09695278
+52 Padbangers Plaits / Alt · Sub Osc 0.091179304
+53 Padbangers Plaits / Alt · Raw FM 0.08502412
+54 Padbangers Plaits / Alt · Fold 0.09610344
+55 Padbangers Plaits / Alt · Chords Supersaw 0.11973919
+56 Padbangers Plaits / Alt · Kick 0.12716942
+57 Padbangers Plaits / Alt · Snare 0.22138841
+58 Padbangers Plaits / Alt · Analog Clap 0.14986861
+59 Padbangers Plaits / Alt · Cymbal 0.08698383
+60 Padbangers Plaits / Alt · Analog Percussion 0.11540917
+61 Padbangers Plaits / Alt · Skins 0.08595975
+62 Padbangers Plaits / Alt · Metalwork 0.0630292
+63 Padbangers Plaits / Alt · Shakers 0.026639841
+64 Padbangers Plaits / Techno · Saw Square 0.12882242
+65 Padbangers Plaits / Techno · Virtual Analog 0.09534667
+66 Padbangers Plaits / Techno · Two-op FM 0.17638117
+67 Padbangers Plaits / Techno · Sub Osc 0.091179304
+68 Padbangers Plaits / Techno · CSaw 0.12574378
+69 Padbangers Plaits / Techno · Morph 0.09590551
+70 Padbangers Plaits / Techno · Triple 0.06101549
+71 Padbangers Plaits / Techno · Waveshaping 0.10150776
+72 Padbangers Plaits / Techno · Acid 0.10614455
+73 Padbangers Plaits / Techno · VA + VCF 0.1343297
+74 Padbangers Plaits / Techno · Undertow 0.09808038
+75 Padbangers Plaits / Techno · Phase Distortion 0.2004357
+76 Padbangers Plaits / Techno · Fold 0.09610344
+77 Padbangers Plaits / Techno · Dual Sync 0.11187622
+78 Padbangers Plaits / Techno · Saw Swarm 0.09695278
+79 Padbangers Plaits / Techno · Raw FM 0.08502412
+80 Padbangers Plaits / Techno · Chords 0.10701821
+81 Padbangers Plaits / Techno · Chords Supersaw 0.11973919
+82 Padbangers Plaits / Techno · Wave Paraphonic 0.08894572
+83 Padbangers Plaits / Techno · Wavetable Diatonic Chord 0.14889687
+84 Padbangers Plaits / Techno · String Machine 0.08278892
+85 Padbangers Plaits / Techno · Swarm 0.16405405
+86 Padbangers Plaits / Techno · Wavetable 0.16673142
+87 Padbangers Plaits / Techno · Struck Bell 0.12855515
+88 Padbangers Plaits / Techno · Loopback 0.14045875
+89 Padbangers Plaits / Techno · Saw Comb 0.1497904
+90 Padbangers Plaits / Techno · Ring Mod 0.12180833
+91 Padbangers Plaits / Techno · Modal Resonator 0.19048178
+92 Padbangers Plaits / Techno · Filtered Noise 0.17710817
+93 Padbangers Plaits / Techno · Particle Noise 0.22052847
+94 Padbangers Plaits / Techno · Pulsar 0.12294198
+95 Padbangers Plaits / Techno · Helix 0.05803804
+PASS 96 slots, 12 filter and sequencer renders, 2 state restores
+DUB STAB PLAITS / Dub Saw 0.11490368
+DUB STAB PLAITS / Virtual analog 0.1311525
+DUB STAB PLAITS / Waveshape 0.15622468
+DUB STAB PLAITS / FM 0.12751003
+DUB STAB PLAITS / Phase distortion 0.10195428
+DUB STAB PLAITS / Chiptune 0.06006051
+DUB STAB PLAITS / Chords 0.098812684
+DUB STAB PLAITS / String machine 0.040454153
+PASS 8 DUB slots

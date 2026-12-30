@@ -1,0 +1,3 @@
+PASS Frost 36 entries for Variation
+PASS Frost Scan 112/Host, Oliverb 03-04/05, SP Stretch isolation and two saved states
+PASS Frost editor, menu (4), 11 dials, output two-way, toggle, bypass, save-load, 75%, 100% and 200% paint

@@ -1,0 +1,26 @@
+g++ (Debian 14.2.0-19) 14.2.0
+v24.24.0
+PASS 19  modes=2  idle, leakage, reset, stereo, 192000 stress frames  peak=2.0840092
+PASS 20  modes=3  idle, leakage, reset, stereo, 192000 stress frames  peak=2.0993731
+PASS 21  modes=1  idle, leakage, reset, stereo, 192000 stress frames  peak=2.0999999
+PASS Strata flat EQ  48000 stereo frames
+PASS 19 0 default max |Δ| 0
+PASS 19 0 extension max |Δ| 0
+PASS 19 0 automation max |Δ| 0
+PASS 19 1 default max |Δ| 0
+PASS 19 1 extension max |Δ| 0
+PASS 19 1 automation max |Δ| 0
+PASS 20 0 default max |Δ| 0
+PASS 20 0 extension max |Δ| 0
+PASS 20 0 automation max |Δ| 0
+PASS 20 1 default max |Δ| 0
+PASS 20 1 extension max |Δ| 0
+PASS 20 1 automation max |Δ| 0
+PASS 20 2 default max |Δ| 0
+PASS 20 2 extension max |Δ| 0
+PASS 20 2 automation max |Δ| 0
+PASS 21 0 default max |Δ| 0
+PASS 21 0 extension max |Δ| 0
+PASS 21 0 automation max |Δ| 0
+PASS 147456 stereo frames, overall max |Δ| 0
+PASS AddressSanitizer + UndefinedBehaviorSanitizer, C++ test suite (leak detection disabled in this runtime)

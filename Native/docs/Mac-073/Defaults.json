@@ -1,0 +1,241 @@
+[
+  {
+    "name": "Resonance",
+    "parameters": 2089,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Frost",
+    "parameters": 15,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Inflection",
+    "parameters": 2103,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Facet",
+    "parameters": 2126,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Alloy",
+    "parameters": 2096,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Matter",
+    "parameters": 2096,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Scatter",
+    "parameters": 23,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Contact",
+    "parameters": 17,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Duet",
+    "parameters": 2100,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Relief",
+    "parameters": 2098,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Fork",
+    "parameters": 2096,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Pixel",
+    "parameters": 2096,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Fold",
+    "parameters": 2113,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Quartet",
+    "parameters": 19,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Press",
+    "parameters": 16,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Accord",
+    "parameters": 2102,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Crest",
+    "parameters": 2098,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Current",
+    "parameters": 2096,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Map",
+    "parameters": 2098,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Divide",
+    "parameters": 12,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Liquid",
+    "parameters": 12,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Strata",
+    "parameters": 12,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": [
+      [
+        3357091,
+        "Program",
+        0.0
+      ]
+    ]
+  },
+  {
+    "name": "Polarity",
+    "parameters": 12,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": [
+      [
+        3357091,
+        "Program",
+        0.0
+      ]
+    ]
+  },
+  {
+    "name": "Balance",
+    "parameters": 12,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Aperture",
+    "parameters": 12,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": []
+  },
+  {
+    "name": "Logic",
+    "parameters": 12,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": [
+      [
+        3357091,
+        "Program",
+        0.0
+      ]
+    ]
+  },
+  {
+    "name": "Junction",
+    "parameters": 12,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": [
+      [
+        3357091,
+        "Program",
+        0.0
+      ]
+    ]
+  },
+  {
+    "name": "Impact",
+    "parameters": 12,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": [
+      [
+        3357091,
+        "Program",
+        0.0
+      ]
+    ]
+  },
+  {
+    "name": "Reference",
+    "parameters": 2092,
+    "ids_and_names_in_order": true,
+    "all_finite": true,
+    "changed_defaults": [
+      [
+        3357091,
+        "Program",
+        0.0
+      ]
+    ]
+  }
+]

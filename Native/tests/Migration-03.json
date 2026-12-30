@@ -1,0 +1,66 @@
+[
+  {
+    "case": 0,
+    "settings_match": true,
+    "same_audio": true,
+    "selection": {
+      "mode": "Grains",
+      "variation": "Original"
+    },
+    "max_error": 0.0,
+    "rms_error": 0.0,
+    "rms": 0.003670579520985484,
+    "changed_samples": 0,
+    "first_delta": 0,
+    "first_old": 0,
+    "first_new": 0
+  },
+  {
+    "case": 1,
+    "settings_match": true,
+    "same_audio": true,
+    "selection": {
+      "mode": "Stretch",
+      "variation": "Original"
+    },
+    "max_error": 0.0,
+    "rms_error": 0.0,
+    "rms": 0.0008701920742169023,
+    "changed_samples": 0,
+    "first_delta": 0,
+    "first_old": 0,
+    "first_new": 0
+  },
+  {
+    "case": 2,
+    "settings_match": true,
+    "same_audio": true,
+    "selection": {
+      "mode": "Loop delay",
+      "variation": "Original"
+    },
+    "max_error": 0.0,
+    "rms_error": 0.0,
+    "rms": 0.0012941218446940184,
+    "changed_samples": 0,
+    "first_delta": 0,
+    "first_old": 0,
+    "first_new": 0
+  },
+  {
+    "case": 3,
+    "settings_match": true,
+    "same_audio": true,
+    "selection": {
+      "mode": "Grains",
+      "variation": "SP Oliverb"
+    },
+    "max_error": 0.0,
+    "rms_error": 0.0,
+    "rms": 0.004409132990986109,
+    "changed_samples": 0,
+    "first_delta": 0,
+    "first_old": 0,
+    "first_new": 0
+  }
+]

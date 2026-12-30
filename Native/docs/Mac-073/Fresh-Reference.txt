@@ -1,0 +1,27 @@
+product 1 fresh states 242 minimum peak 0.01081346
+product 2 fresh states 150 minimum peak 0.03815755
+product 3 fresh states 6 minimum peak 0.03946089
+product 5 fresh states 20 minimum peak 0.02442419
+product 6 fresh states 25 minimum peak 0.04665909
+product 7 fresh states 33 minimum peak 0.00074029
+product 8 fresh states 11 minimum peak 0.12845595
+product 9 fresh states 10 minimum peak 0.18443501
+product 10 fresh states 8 minimum peak 0.15736948
+product 11 fresh states 41 minimum peak 0.02365465
+product 12 fresh states 10 minimum peak 0.01901614
+product 13 fresh states 22 minimum peak 0.03377085
+product 14 fresh states 50 minimum peak 0.15137301
+product 15 fresh states 12 minimum peak 0.28300136
+product 16 fresh states 17 minimum peak 0.05846258
+product 18 fresh states 18 minimum peak 0.06965558
+product 19 fresh states 3 minimum peak 0.10147949
+product 20 fresh states 4 minimum peak 0.08862754
+product 21 fresh states 2 minimum peak 0.12092034
+product 22 fresh states 2 minimum peak 0.09618215
+product 23 fresh states 3 minimum peak 0.14614722
+product 24 fresh states 3 minimum peak 0.20587312
+product 25 fresh states 2 minimum peak 0.12041688
+product 26 fresh states 2 minimum peak 0.15745868
+product 27 fresh states 2 minimum peak 0.27793354
+product 28 fresh states 2 minimum peak 0.19208485
+PASS 700 fresh WebAssembly instances. 26 default and 674 indexed settings. Duet 11/23 A1..B4=0.2. Map 0..3 2300 ms. No state carry between cases.

@@ -1,0 +1,675 @@
+ID	Product	Program (zero based)	Name	Controls
+1	Facet	0	VCF	
+1	Facet	1	Phase distortion	
+1	Facet	2	FM bank 1	
+1	Facet	3	FM bank 2	
+1	Facet	4	FM bank 3	
+1	Facet	5	Terrain	
+1	Facet	6	Strings	
+1	Facet	7	Chip	
+1	Facet	8	Virtual analog	
+1	Facet	9	Shaper	
+1	Facet	10	FM	
+1	Facet	11	Grain	
+1	Facet	12	Additive	
+1	Facet	13	Wavetable	
+1	Facet	14	Chord	
+1	Facet	15	Speech	
+1	Facet	16	Swarm	
+1	Facet	17	Noise	
+1	Facet	18	Particle	
+1	Facet	19	String	
+1	Facet	20	Modal	
+1	Facet	21	Kick	
+1	Facet	22	Snare	
+1	Facet	23	Hat	
+1	Facet	24	Plaits Duo / Stereo · Virtual analog	Harmonics / Timbre / Morph / Decay / LPG color / Voice II ±24 st / Trigger
+1	Facet	25	Plaits Duo / Stereo · Waveshaping	Harmonics / Timbre / Morph / Decay / LPG color / Voice II ±24 st / Trigger
+1	Facet	26	Plaits Duo / Stereo · FM	Harmonics / Timbre / Morph / Decay / LPG color / Voice II ±24 st / Trigger
+1	Facet	27	Plaits Duo / Stereo · Grain	Harmonics / Timbre / Morph / Decay / LPG color / Voice II ±24 st / Trigger
+1	Facet	28	Plaits Duo / Stereo · Additive	Harmonics / Timbre / Morph / Decay / LPG color / Voice II ±24 st / Trigger
+1	Facet	29	Plaits Duo / Stereo · Wavetable	Harmonics / Timbre / Morph / Decay / LPG color / Voice II ±24 st / Trigger
+1	Facet	30	Plaits Duo / Stereo · String	Harmonics / Timbre / Morph / Decay / LPG color / Voice II ±24 st / Trigger
+1	Facet	31	Plaits Duo / Stereo · Speech	Harmonics / Timbre / Morph / Decay / LPG color / Voice II ±24 st / Trigger
+1	Facet	32	Plaits Duo / Split · Virtual analog	Harmonics / Timbre / Morph / Decay / LPG color / Voice II ±24 st / Trigger
+1	Facet	33	Plaits Duo / Split · Waveshaping	Harmonics / Timbre / Morph / Decay / LPG color / Voice II ±24 st / Trigger
+1	Facet	34	Plaits Duo / Split · FM	Harmonics / Timbre / Morph / Decay / LPG color / Voice II ±24 st / Trigger
+1	Facet	35	Plaits Duo / Split · Grain	Harmonics / Timbre / Morph / Decay / LPG color / Voice II ±24 st / Trigger
+1	Facet	36	Plaits Duo / Split · Additive	Harmonics / Timbre / Morph / Decay / LPG color / Voice II ±24 st / Trigger
+1	Facet	37	Plaits Duo / Split · Wavetable	Harmonics / Timbre / Morph / Decay / LPG color / Voice II ±24 st / Trigger
+1	Facet	38	Plaits Duo / Split · String	Harmonics / Timbre / Morph / Decay / LPG color / Voice II ±24 st / Trigger
+1	Facet	39	Plaits Duo / Split · Speech	Harmonics / Timbre / Morph / Decay / LPG color / Voice II ±24 st / Trigger
+1	Facet	40	Plaits Palette / Virtual Analog	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	41	Plaits Palette / Virtual Analog Dual	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	42	Plaits Palette / Virtual Analog Crossfade	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	43	Plaits Palette / Waveshaping	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	44	Plaits Palette / Two-op FM	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	45	Plaits Palette / Granular Formant	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	46	Plaits Palette / Harmonic Oscillator	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	47	Plaits Palette / Wavetable	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	48	Plaits Palette / Chords	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	49	Plaits Palette / Speech	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	50	Plaits Palette / Speech Sounds	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	51	Plaits Palette / LPC Words	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	52	Plaits Palette / Swarm	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	53	Plaits Palette / Filtered Noise	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	54	Plaits Palette / Particle Noise	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	55	Plaits Palette / Inharmonic String	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	56	Plaits Palette / Modal Resonator	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	57	Plaits Palette / Analog Bass Drum	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	58	Plaits Palette / Analog Snare	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	59	Plaits Palette / Analog Hi-hat	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	60	Plaits Palette / VA + VCF	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	61	Plaits Palette / Phase Distortion	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	62	Plaits Palette / 6-Op FM Bank A	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	63	Plaits Palette / 6-Op FM Bank B	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	64	Plaits Palette / 6-Op FM Bank C	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	65	Plaits Palette / Wave Terrain	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	66	Plaits Palette / String Machine	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	67	Plaits Palette / Chiptune	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	68	Plaits Palette / Natural Speech	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	69	Plaits Palette / Glisson	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	70	Plaits Palette / GENDY	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	71	Plaits Palette / Scanned	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	72	Plaits Palette / Pulsar	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	73	Plaits Palette / Loopback	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	74	Plaits Palette / Lockstep	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	75	Plaits Palette / Tapfield	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	76	Plaits Palette / Phase Weave	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	77	Plaits Palette / Sideband Bank	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	78	Plaits Palette / Attractor	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	79	Plaits Palette / Undertow	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	80	Plaits Palette / Reed Pipe	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	81	Plaits Palette / Phase Flock	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	82	Plaits Palette / Rulefield	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	83	Plaits Palette / Spectral Spiral	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	84	Plaits Palette / Z Filter	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	85	Plaits Palette / Toy	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	86	Plaits Palette / CSaw	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	87	Plaits Palette / Ring Mod	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	88	Plaits Palette / Fold	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	89	Plaits Palette / Buzz	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	90	Plaits Palette / Dual Sync	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	91	Plaits Palette / Granular Cloud	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	92	Plaits Palette / Morph	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	93	Plaits Palette / Noise Bank	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	94	Plaits Palette / Particle Burst	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	95	Plaits Palette / Saw Square	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	96	Plaits Palette / Saw Swarm	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	97	Plaits Palette / Vowel	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	98	Plaits Palette / Harmonics	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	99	Plaits Palette / VOSIM	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	100	Plaits Palette / Plucked	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	101	Plaits Palette / Blown	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	102	Plaits Palette / Struck Bell	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	103	Plaits Palette / Struck Drum	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	104	Plaits Palette / Kick	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	105	Plaits Palette / Snare	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	106	Plaits Palette / Cymbal	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	107	Plaits Palette / Wave Scan	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	108	Plaits Palette / Wave Paraphonic	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	109	Plaits Palette / Fluted	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	110	Plaits Palette / Question Mark	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	111	Plaits Palette / Bowed	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	112	Plaits Palette / Sub Osc	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	113	Plaits Palette / Digital Modulation	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	114	Plaits Palette / Saw Comb	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	115	Plaits Palette / Vowel FOF	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	116	Plaits Palette / Raw FM	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	117	Plaits Palette / Triple	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	118	Plaits Palette / Bytebeat	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	119	Plaits Palette / Diatonic Chord	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	120	Plaits Palette / Scale Stack	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	121	Plaits Palette / Wavetable Diatonic Chord	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	122	Plaits Palette / Wavetable Scale Stack	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	123	Plaits Palette / Shakers	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	124	Plaits Palette / Brass	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	125	Plaits Palette / Helix	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	126	Plaits Palette / Skins	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	127	Plaits Palette / Circuit Zaps	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	128	Plaits Palette / Metalwork	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	129	Plaits Palette / Analog Clap	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	130	Plaits Palette / Analog Percussion	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	131	Plaits Palette / Freshets Formant	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	132	Plaits Palette / BubbleTime	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	133	Plaits Palette / ZxPhase48k	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	134	Plaits Palette / ZxPulse48k	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	135	Plaits Palette / Acid	Harmonics / Timbre / Morph / Twist / Decay / LPG color / Stereo
+1	Facet	136	Study / Model sequence	Clock / Range / Offset / Direction
+1	Facet	137	Padbangers Plaits / Original · Virtual Analog	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	138	Padbangers Plaits / Original · Waveshaping	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	139	Padbangers Plaits / Original · Two-op FM	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	140	Padbangers Plaits / Original · Granular Formant	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	141	Padbangers Plaits / Original · Harmonic Oscillator	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	142	Padbangers Plaits / Original · Wavetable	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	143	Padbangers Plaits / Original · Chords	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	144	Padbangers Plaits / Original · Toy	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	145	Padbangers Plaits / Original · Swarm	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	146	Padbangers Plaits / Original · Filtered Noise	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	147	Padbangers Plaits / Original · Particle Noise	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	148	Padbangers Plaits / Original · Inharmonic String	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	149	Padbangers Plaits / Original · Modal Resonator	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	150	Padbangers Plaits / Original · Analog Bass Drum	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	151	Padbangers Plaits / Original · Analog Snare	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	152	Padbangers Plaits / Original · Analog Hi-hat	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	153	Padbangers Plaits / Original · VA + VCF	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	154	Padbangers Plaits / Original · Phase Distortion	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	155	Padbangers Plaits / Original · 6-Op FM Bank A	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	156	Padbangers Plaits / Original · 6-Op FM Bank B	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	157	Padbangers Plaits / Original · 6-Op FM Bank C	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	158	Padbangers Plaits / Original · Wave Terrain	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	159	Padbangers Plaits / Original · String Machine	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	160	Padbangers Plaits / Original · Chiptune	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	161	Padbangers Plaits / Original · Morph	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	162	Padbangers Plaits / Original · Saw Square	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	163	Padbangers Plaits / Original · CSaw	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	164	Padbangers Plaits / Original · Sub Osc	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	165	Padbangers Plaits / Original · Wave Paraphonic	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	166	Padbangers Plaits / Original · Wavetable Scale Stack	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	167	Padbangers Plaits / Original · Wavetable Diatonic Chord	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	168	Padbangers Plaits / Original · Rulefield	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	169	Padbangers Plaits / Alt · Wavetable Diatonic Chord	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	170	Padbangers Plaits / Alt · Diatonic Chord	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	171	Padbangers Plaits / Alt · String Machine	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	172	Padbangers Plaits / Alt · Helix	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	173	Padbangers Plaits / Alt · Phase Distortion	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	174	Padbangers Plaits / Alt · Wave Terrain	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	175	Padbangers Plaits / Alt · Bowed	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	176	Padbangers Plaits / Alt · Reed Pipe	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	177	Padbangers Plaits / Alt · GENDY	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	178	Padbangers Plaits / Alt · Pulsar	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	179	Padbangers Plaits / Alt · Scanned	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	180	Padbangers Plaits / Alt · Glisson	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	181	Padbangers Plaits / Alt · Loopback	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	182	Padbangers Plaits / Alt · Undertow	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	183	Padbangers Plaits / Alt · Spectral Spiral	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	184	Padbangers Plaits / Alt · Rulefield	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	185	Padbangers Plaits / Alt · Acid	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	186	Padbangers Plaits / Alt · VA + VCF	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	187	Padbangers Plaits / Alt · CSaw	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	188	Padbangers Plaits / Alt · Saw Swarm	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	189	Padbangers Plaits / Alt · Sub Osc	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	190	Padbangers Plaits / Alt · Raw FM	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	191	Padbangers Plaits / Alt · Fold	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	192	Padbangers Plaits / Alt · Chords Supersaw	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	193	Padbangers Plaits / Alt · Kick	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	194	Padbangers Plaits / Alt · Snare	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	195	Padbangers Plaits / Alt · Analog Clap	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	196	Padbangers Plaits / Alt · Cymbal	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	197	Padbangers Plaits / Alt · Analog Percussion	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	198	Padbangers Plaits / Alt · Skins	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	199	Padbangers Plaits / Alt · Metalwork	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	200	Padbangers Plaits / Alt · Shakers	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	201	Padbangers Plaits / Techno · Saw Square	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	202	Padbangers Plaits / Techno · Virtual Analog	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	203	Padbangers Plaits / Techno · Two-op FM	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	204	Padbangers Plaits / Techno · Sub Osc	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	205	Padbangers Plaits / Techno · CSaw	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	206	Padbangers Plaits / Techno · Morph	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	207	Padbangers Plaits / Techno · Triple	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	208	Padbangers Plaits / Techno · Waveshaping	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	209	Padbangers Plaits / Techno · Acid	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	210	Padbangers Plaits / Techno · VA + VCF	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	211	Padbangers Plaits / Techno · Undertow	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	212	Padbangers Plaits / Techno · Phase Distortion	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	213	Padbangers Plaits / Techno · Fold	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	214	Padbangers Plaits / Techno · Dual Sync	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	215	Padbangers Plaits / Techno · Saw Swarm	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	216	Padbangers Plaits / Techno · Raw FM	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	217	Padbangers Plaits / Techno · Chords	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	218	Padbangers Plaits / Techno · Chords Supersaw	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	219	Padbangers Plaits / Techno · Wave Paraphonic	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	220	Padbangers Plaits / Techno · Wavetable Diatonic Chord	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	221	Padbangers Plaits / Techno · String Machine	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	222	Padbangers Plaits / Techno · Swarm	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	223	Padbangers Plaits / Techno · Wavetable	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	224	Padbangers Plaits / Techno · Struck Bell	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	225	Padbangers Plaits / Techno · Loopback	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	226	Padbangers Plaits / Techno · Saw Comb	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	227	Padbangers Plaits / Techno · Ring Mod	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	228	Padbangers Plaits / Techno · Modal Resonator	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	229	Padbangers Plaits / Techno · Filtered Noise	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	230	Padbangers Plaits / Techno · Particle Noise	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	231	Padbangers Plaits / Techno · Pulsar	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	232	Padbangers Plaits / Techno · Helix	Harmonics / Timbre / Morph / Twist / Decay / LPG colour / Stereo / Manual · Step · Turing / Scale / Density / Length minus one / Division / Random order / Pattern / Lock / Range / Filter / Cutoff / Resonance / External trigger / HP branch
+1	Facet	233	DUB STAB PLAITS / Dub Saw	Harmonics / Timbre / Morph / Envelope / Resonance / Density minus one / Length minus one / Clock ratio / Octave minus one / External trigger / Pattern
+1	Facet	234	DUB STAB PLAITS / Virtual analog	Harmonics / Timbre / Morph / Envelope / Resonance / Density minus one / Length minus one / Clock ratio / Octave minus one / External trigger / Pattern
+1	Facet	235	DUB STAB PLAITS / Waveshape	Harmonics / Timbre / Morph / Envelope / Resonance / Density minus one / Length minus one / Clock ratio / Octave minus one / External trigger / Pattern
+1	Facet	236	DUB STAB PLAITS / FM	Harmonics / Timbre / Morph / Envelope / Resonance / Density minus one / Length minus one / Clock ratio / Octave minus one / External trigger / Pattern
+1	Facet	237	DUB STAB PLAITS / Phase distortion	Harmonics / Timbre / Morph / Envelope / Resonance / Density minus one / Length minus one / Clock ratio / Octave minus one / External trigger / Pattern
+1	Facet	238	DUB STAB PLAITS / Chiptune	Harmonics / Timbre / Morph / Envelope / Resonance / Density minus one / Length minus one / Clock ratio / Octave minus one / External trigger / Pattern
+1	Facet	239	DUB STAB PLAITS / Chords	Harmonics / Timbre / Morph / Envelope / Resonance / Density minus one / Length minus one / Clock ratio / Octave minus one / External trigger / Pattern
+1	Facet	240	DUB STAB PLAITS / String machine	Harmonics / Timbre / Morph / Envelope / Resonance / Density minus one / Length minus one / Clock ratio / Octave minus one / External trigger / Pattern
+2	Alloy	0	CSAW	
+2	Alloy	1	Morph	
+2	Alloy	2	Saw square	
+2	Alloy	3	Sine triangle	
+2	Alloy	4	Buzz	
+2	Alloy	5	Square sub	
+2	Alloy	6	Saw sub	
+2	Alloy	7	Square sync	
+2	Alloy	8	Saw sync	
+2	Alloy	9	Triple saw	
+2	Alloy	10	Triple square	
+2	Alloy	11	Triple triangle	
+2	Alloy	12	Triple sine	
+2	Alloy	13	Triple ring	
+2	Alloy	14	Swarm	
+2	Alloy	15	Comb	
+2	Alloy	16	Toy	
+2	Alloy	17	Low pass	
+2	Alloy	18	Peak	
+2	Alloy	19	Band pass	
+2	Alloy	20	High pass	
+2	Alloy	21	VOSIM	
+2	Alloy	22	Vowel	
+2	Alloy	23	FOF	
+2	Alloy	24	Harmonics	
+2	Alloy	25	FM	
+2	Alloy	26	Feedback FM	
+2	Alloy	27	Chaos FM	
+2	Alloy	28	Pluck	
+2	Alloy	29	Bow	
+2	Alloy	30	Blow	
+2	Alloy	31	Flute	
+2	Alloy	32	Bell	
+2	Alloy	33	Drum	
+2	Alloy	34	Kick	
+2	Alloy	35	Cymbal	
+2	Alloy	36	Snare	
+2	Alloy	37	Wavetables	
+2	Alloy	38	Wave map	
+2	Alloy	39	Wave line	
+2	Alloy	40	Poly wave	
+2	Alloy	41	Filtered noise	
+2	Alloy	42	Twin peaks	
+2	Alloy	43	Clocked noise	
+2	Alloy	44	Granular	
+2	Alloy	45	Particles	
+2	Alloy	46	Digital	
+2	Alloy	47	Question mark	
+2	Alloy	48	Bees-in-the-Trees / CSAW	Timbre / Color
+2	Alloy	49	Bees-in-the-Trees / Morph	Timbre / Color
+2	Alloy	50	Bees-in-the-Trees / Saw square	Timbre / Color
+2	Alloy	51	Bees-in-the-Trees / Square sync	Timbre / Color
+2	Alloy	52	Bees-in-the-Trees / Sine triangle	Timbre / Color
+2	Alloy	53	Bees-in-the-Trees / Buzz	Timbre / Color
+2	Alloy	54	Bees-in-the-Trees / Triple saw	Timbre / Color
+2	Alloy	55	Bees-in-the-Trees / Triple square	Timbre / Color
+2	Alloy	56	Bees-in-the-Trees / Triple triangle	Timbre / Color
+2	Alloy	57	Bees-in-the-Trees / Triple sine	Timbre / Color
+2	Alloy	58	Bees-in-the-Trees / Triple ring mod	Timbre / Color
+2	Alloy	59	Bees-in-the-Trees / Saw swarm	Timbre / Color
+2	Alloy	60	Bees-in-the-Trees / Saw comb	Timbre / Color
+2	Alloy	61	Bees-in-the-Trees / Toy	Timbre / Color
+2	Alloy	62	Bees-in-the-Trees / LP	Timbre / Color
+2	Alloy	63	Bees-in-the-Trees / PK	Timbre / Color
+2	Alloy	64	Bees-in-the-Trees / BP	Timbre / Color
+2	Alloy	65	Bees-in-the-Trees / HP	Timbre / Color
+2	Alloy	66	Bees-in-the-Trees / VOSIM	Timbre / Color
+2	Alloy	67	Bees-in-the-Trees / Vowel	Timbre / Color
+2	Alloy	68	Bees-in-the-Trees / Vowel FOF	Timbre / Color
+2	Alloy	69	Bees-in-the-Trees / FM	Timbre / Color
+2	Alloy	70	Bees-in-the-Trees / Feedback FM	Timbre / Color
+2	Alloy	71	Bees-in-the-Trees / Chaotic FM	Timbre / Color
+2	Alloy	72	Bees-in-the-Trees / Plucked	Timbre / Color
+2	Alloy	73	Bees-in-the-Trees / Bowed	Timbre / Color
+2	Alloy	74	Bees-in-the-Trees / Blown	Timbre / Color
+2	Alloy	75	Bees-in-the-Trees / Fluted	Timbre / Color
+2	Alloy	76	Bees-in-the-Trees / Struck bell	Timbre / Color
+2	Alloy	77	Bees-in-the-Trees / Struck drum	Timbre / Color
+2	Alloy	78	Bees-in-the-Trees / Kick	Timbre / Color
+2	Alloy	79	Bees-in-the-Trees / Cymbal	Timbre / Color
+2	Alloy	80	Bees-in-the-Trees / Snare	Timbre / Color
+2	Alloy	81	Bees-in-the-Trees / Wavetables	Timbre / Color
+2	Alloy	82	Bees-in-the-Trees / Wave map	Timbre / Color
+2	Alloy	83	Bees-in-the-Trees / Wave line	Timbre / Color
+2	Alloy	84	Bees-in-the-Trees / Wave paraphonic	Timbre / Color
+2	Alloy	85	Bees-in-the-Trees / Clocked noise	Timbre / Color
+2	Alloy	86	Bees-in-the-Trees / Granular cloud	Timbre / Color
+2	Alloy	87	Bees-in-the-Trees / Bytebeat 1	Timbre / Color
+2	Alloy	88	Bees-in-the-Trees / Bytebeat 2	Timbre / Color
+2	Alloy	89	Bees-in-the-Trees / Bytebeat 3	Timbre / Color
+2	Alloy	90	Bees-in-the-Trees / Bytebeat 4	Timbre / Color
+2	Alloy	91	Study / Model sequence	Clock / Range / Offset / Direction
+2	Alloy	92	Braids Renaissance / Csaw	Timbre / Colour / Chord scale
+2	Alloy	93	Braids Renaissance / Morph	Timbre / Colour / Chord scale
+2	Alloy	94	Braids Renaissance / Saw Square	Timbre / Colour / Chord scale
+2	Alloy	95	Braids Renaissance / Sine Triangle	Timbre / Colour / Chord scale
+2	Alloy	96	Braids Renaissance / Buzz	Timbre / Colour / Chord scale
+2	Alloy	97	Braids Renaissance / Square Sub	Timbre / Colour / Chord scale
+2	Alloy	98	Braids Renaissance / Saw Sub	Timbre / Colour / Chord scale
+2	Alloy	99	Braids Renaissance / Square Sync	Timbre / Colour / Chord scale
+2	Alloy	100	Braids Renaissance / Saw Sync	Timbre / Colour / Chord scale
+2	Alloy	101	Braids Renaissance / Triple Saw	Timbre / Colour / Chord scale
+2	Alloy	102	Braids Renaissance / Triple Square	Timbre / Colour / Chord scale
+2	Alloy	103	Braids Renaissance / Triple Triangle	Timbre / Colour / Chord scale
+2	Alloy	104	Braids Renaissance / Triple Sine	Timbre / Colour / Chord scale
+2	Alloy	105	Braids Renaissance / Triple Ring Mod	Timbre / Colour / Chord scale
+2	Alloy	106	Braids Renaissance / Chord Saw	Timbre / Colour / Chord scale
+2	Alloy	107	Braids Renaissance / Chord Square	Timbre / Colour / Chord scale
+2	Alloy	108	Braids Renaissance / Chord Triangle	Timbre / Colour / Chord scale
+2	Alloy	109	Braids Renaissance / Chord Sine	Timbre / Colour / Chord scale
+2	Alloy	110	Braids Renaissance / Chord Wavetable	Timbre / Colour / Chord scale
+2	Alloy	111	Braids Renaissance / Stack Saw	Timbre / Colour / Chord scale
+2	Alloy	112	Braids Renaissance / Stack Square	Timbre / Colour / Chord scale
+2	Alloy	113	Braids Renaissance / Stack Triangle	Timbre / Colour / Chord scale
+2	Alloy	114	Braids Renaissance / Stack Sine	Timbre / Colour / Chord scale
+2	Alloy	115	Braids Renaissance / Stack Wavetable	Timbre / Colour / Chord scale
+2	Alloy	116	Braids Renaissance / Saw Swarm	Timbre / Colour / Chord scale
+2	Alloy	117	Braids Renaissance / Saw Comb	Timbre / Colour / Chord scale
+2	Alloy	118	Braids Renaissance / Toy	Timbre / Colour / Chord scale
+2	Alloy	119	Braids Renaissance / Digital Filter Lp	Timbre / Colour / Chord scale
+2	Alloy	120	Braids Renaissance / Digital Filter Pk	Timbre / Colour / Chord scale
+2	Alloy	121	Braids Renaissance / Digital Filter Bp	Timbre / Colour / Chord scale
+2	Alloy	122	Braids Renaissance / Digital Filter Hp	Timbre / Colour / Chord scale
+2	Alloy	123	Braids Renaissance / Vosim	Timbre / Colour / Chord scale
+2	Alloy	124	Braids Renaissance / Vowel	Timbre / Colour / Chord scale
+2	Alloy	125	Braids Renaissance / Vowel Fof	Timbre / Colour / Chord scale
+2	Alloy	126	Braids Renaissance / Harmonics	Timbre / Colour / Chord scale
+2	Alloy	127	Braids Renaissance / Fm	Timbre / Colour / Chord scale
+2	Alloy	128	Braids Renaissance / Feedback Fm	Timbre / Colour / Chord scale
+2	Alloy	129	Braids Renaissance / Chaotic Feedback Fm	Timbre / Colour / Chord scale
+2	Alloy	130	Braids Renaissance / Plucked	Timbre / Colour / Chord scale
+2	Alloy	131	Braids Renaissance / Bowed	Timbre / Colour / Chord scale
+2	Alloy	132	Braids Renaissance / Blown	Timbre / Colour / Chord scale
+2	Alloy	133	Braids Renaissance / Fluted	Timbre / Colour / Chord scale
+2	Alloy	134	Braids Renaissance / Struck Bell	Timbre / Colour / Chord scale
+2	Alloy	135	Braids Renaissance / Struck Drum	Timbre / Colour / Chord scale
+2	Alloy	136	Braids Renaissance / Kick	Timbre / Colour / Chord scale
+2	Alloy	137	Braids Renaissance / Cymbal	Timbre / Colour / Chord scale
+2	Alloy	138	Braids Renaissance / Snare	Timbre / Colour / Chord scale
+2	Alloy	139	Braids Renaissance / Wavetables	Timbre / Colour / Chord scale
+2	Alloy	140	Braids Renaissance / Wave Map	Timbre / Colour / Chord scale
+2	Alloy	141	Braids Renaissance / Wave Line	Timbre / Colour / Chord scale
+2	Alloy	142	Braids Renaissance / Sam1	Timbre / Colour / Chord scale
+2	Alloy	143	Braids Renaissance / Sam2	Timbre / Colour / Chord scale
+2	Alloy	144	Braids Renaissance / Filtered Noise	Timbre / Colour / Chord scale
+2	Alloy	145	Braids Renaissance / Twin Peaks Noise	Timbre / Colour / Chord scale
+2	Alloy	146	Braids Renaissance / Clocked Noise	Timbre / Colour / Chord scale
+2	Alloy	147	Braids Renaissance / Granular Cloud	Timbre / Colour / Chord scale
+2	Alloy	148	Braids Renaissance / Particle Noise	Timbre / Colour / Chord scale
+3	Matter	0	Strike	
+3	Matter	1	Bow	
+3	Matter	2	Blow	
+3	Matter	3	Combined	
+3	Matter	4	Study / Geometry selection	Resonator / Geometry / Brightness / Damping
+5	Scatter	0	Steady	
+5	Scatter	1	Fine scatter	
+5	Scatter	2	Wide scatter	
+5	Scatter	3	Diffuse	
+5	Scatter	4	Drizzlet / Abyss	Room / Decay / Drift / Diffusion / Gravity / Pitch / Tone / Mix
+5	Scatter	5	Drizzlet / Wood	Room / Decay / Drift / Diffusion / Gravity / Pitch / Tone / Mix
+5	Scatter	6	Drizzlet / String	Room / Decay / Drift / Diffusion / Gravity / Pitch / Tone / Mix
+5	Scatter	7	Drizzlet / Glass	Room / Decay / Drift / Diffusion / Gravity / Pitch / Tone / Mix
+5	Scatter	8	Drizzlet / Bell	Room / Decay / Drift / Diffusion / Gravity / Pitch / Tone / Mix
+5	Scatter	9	Drizzlet / Marimba	Room / Decay / Drift / Diffusion / Gravity / Pitch / Tone / Mix
+5	Scatter	10	Drizzlet / Drum	Room / Decay / Drift / Diffusion / Gravity / Pitch / Tone / Mix
+5	Scatter	11	Drizzlet / Bowl	Room / Decay / Drift / Diffusion / Gravity / Pitch / Tone / Mix
+5	Scatter	12	Drizzlet / Gong	Room / Decay / Drift / Diffusion / Gravity / Pitch / Tone / Mix
+5	Scatter	13	Study / Diffusion loop	Left time / Right time / Feedback / Diffusion
+5	Scatter	14	Restrung / 1 bar	Density / Order / Size / Shape / Breaks / Wet / Order motion / Size motion / Shape motion / Breaks motion / Idle · Mutate · Restore
+5	Scatter	15	Restrung / 2 bars	Density / Order / Size / Shape / Breaks / Wet / Order motion / Size motion / Shape motion / Breaks motion / Idle · Mutate · Restore
+5	Scatter	16	Restrung / 4 bars	Density / Order / Size / Shape / Breaks / Wet / Order motion / Size motion / Shape motion / Breaks motion / Idle · Mutate · Restore
+5	Scatter	17	Restrung / 8 bars	Density / Order / Size / Shape / Breaks / Wet / Order motion / Size motion / Shape motion / Breaks motion / Idle · Mutate · Restore
+5	Scatter	18	Restrung / 16 bars	Density / Order / Size / Shape / Breaks / Wet / Order motion / Size motion / Shape motion / Breaks motion / Idle · Mutate · Restore
+6	Contact	0	External	
+6	Contact	1	Sine · Saw	
+6	Contact	2	Triangle · Pulse	
+6	Contact	3	Saw · Noise	
+6	Contact	4	Shift · External	
+6	Contact	5	Shift · Sine	
+6	Contact	6	Shift · Harmonics	
+6	Contact	7	Shift · Buzzy	
+6	Contact	8	Parasites / Doppler	Algorithm / Timbre / Drive 1 / Drive 2 / Carrier
+6	Contact	9	Parasites / Fold	Algorithm / Timbre / Drive 1 / Drive 2 / Carrier
+6	Contact	10	Parasites / Chebyshev	Algorithm / Timbre / Drive 1 / Drive 2 / Carrier
+6	Contact	11	Parasites / Frequency shift	Algorithm / Timbre / Drive 1 / Drive 2 / Carrier
+6	Contact	12	Parasites / Bitcrusher	Algorithm / Timbre / Drive 1 / Drive 2 / Carrier
+6	Contact	13	Parasites / Comparator	Algorithm / Timbre / Drive 1 / Drive 2 / Carrier
+6	Contact	14	Parasites / Vocoder	Algorithm / Timbre / Drive 1 / Drive 2 / Carrier
+6	Contact	15	Parasites / Delay	Algorithm / Timbre / Drive 1 / Drive 2 / Carrier
+6	Contact	16	Parasites / Meta	Algorithm / Timbre / Drive 1 / Drive 2 / Carrier
+6	Contact	17	Study / Chebyshev pair	Order A / Order B / Drive / Exchange
+6	Contact	18	Study / Bit pair	Bits A / Bits B / Drive / XOR
+6	Contact	19	Study / Moving delay	Time / Feedback / Modulation / Speed
+6	Contact	20	Study / Doppler orbit	Speed / Radius / Distance / Width
+6	Contact	21	Study / Bias fold	Folds / Bias / Second input / Polarity
+6	Contact	22	Study / Comparator morph	Comparison / Order / Drive / Blend
+6	Contact	23	Study / Twelve-band vocoder	Band shift / Release / Gain / Carrier
+7	Duet	0	Kick + snare	
+7	Duet	1	Snare + hat	
+7	Duet	2	Hat + FM	
+7	Duet	3	FM + kick	
+7	Duet	4	Dead Man’s Catch / Envelope	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	5	Dead Man’s Catch / LFO	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	6	Dead Man’s Catch / Tap LFO	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	7	Dead Man’s Catch / Bass drum	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	8	Dead Man’s Catch / Snare drum	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	9	Dead Man’s Catch / Hi-hat	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	10	Dead Man’s Catch / FM drum	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	11	Dead Man’s Catch / Pulse shaper	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	12	Dead Man’s Catch / Pulse randomizer	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	13	Dead Man’s Catch / Mini sequencer	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	14	Dead Man’s Catch / Number station	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	15	Dead Man’s Catch / Bytebeats	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	16	Dead Man’s Catch / Dual attack	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	17	Dead Man’s Catch / Repeating attack	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	18	Dead Man’s Catch / Looping envelope	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	19	Dead Man’s Catch / Randomized envelope	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	20	Dead Man’s Catch / Bouncing ball	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	21	Dead Man’s Catch / Random bass drum	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	22	Dead Man’s Catch / Random snare	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	23	Dead Man’s Catch / Turing machine	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	24	Dead Man’s Catch / Mod sequencer	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	25	Dead Man’s Catch / FM LFO	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	26	Dead Man’s Catch / Random FM LFO	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	27	Dead Man’s Catch / WS LFO	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	28	Dead Man’s Catch / Random WS LFO	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	29	Dead Man’s Catch / PLO	A1 / A2 / A3 / A4 / B1 / B2 / B3 / B4
+7	Duet	30	Study / Looping shift register	Length / Mutation / Interval / Glide
+7	Duet	31	Study / Clock divider	Divisor A / Divisor B / Duty A / Duty B
+8	Relief	0	Drum map	
+8	Relief	1	Euclidean	
+8	Relief	2	Truchets · maps / Map A	X / Y / Kick / Snare / Hat / Length
+8	Relief	3	Truchets · maps / Map B	X / Y / Kick / Snare / Hat / Length
+8	Relief	4	Truchets · maps / Map C	X / Y / Kick / Snare / Hat / Length
+8	Relief	5	Truchets · maps / Metric	X / Y / Kick / Snare / Hat / Length
+8	Relief	6	Truchets · maps / Henri A	X / Y / Kick / Snare / Hat / Length
+8	Relief	7	Truchets · maps / Henri B	X / Y / Kick / Snare / Hat / Length
+8	Relief	8	Truchets · maps / Henri C	X / Y / Kick / Snare / Hat / Length
+8	Relief	9	Study / Clock rotation	Step 1 / Step 2 / Step 3 / Step 4
+9	Fork	0	Direct	
+9	Fork	1	Toggle A	
+9	Fork	2	Toggle B	
+9	Fork	3	Toggle both	
+9	Fork	4	Twigs · timing / Factor / Factor	Lane A / Lane B / Decay
+9	Fork	5	Twigs · timing / Swing / Factor	Lane A / Lane B / Decay
+9	Fork	6	Twigs · timing / Factor / Swing	Lane A / Lane B / Decay
+9	Fork	7	Twigs · timing / Swing / Swing	Lane A / Lane B / Decay
+9	Fork	8	Study / Factor and swing	Factor I / Factor II / Swing I / Swing II
+10	Pixel	0	Triangle	
+10	Pixel	1	NES triangle	
+10	Pixel	2	Noise	
+10	Pixel	3	NES long	
+10	Pixel	4	NES short	
+10	Pixel	5	Sine	
+10	Pixel	6	Study / Pulse lattice	Divide I / Divide II / Width / Displacement
+11	Fold	0	Envelope	
+11	Fold	1	Six segments	
+11	Fold	2	Loop	
+11	Fold	3	Steps	
+11	Fold	4	Quantized	
+11	Fold	5	Decay	
+11	Fold	6	Timed pulse	
+11	Fold	7	Chance gate	
+11	Fold	8	Sample & hold	
+11	Fold	9	Slew	
+11	Fold	10	CV delay	
+11	Fold	11	Free LFO	
+11	Fold	12	Tap LFO	
+11	Fold	13	Oscillator	
+11	Fold	14	PLL oscillator	
+11	Fold	15	Six sources	
+11	Fold	16	Qiemem / Six staggered DAHDSR	Delay / Attack / Hold / Decay / Sustain / Release / Attack curve / Decay curve / Release curve / Stagger / Loop
+11	Fold	17	Qiemem · Advanced / Rise and fall	Main 1 / Main 2 / Main 3 / Main 4 / Main 5 / Main 6 / Secondary 1 / Secondary 2 / Secondary 3 / Secondary 4 / Secondary 5 / Secondary 6 / Bipolar / Range / Gate reset
+11	Fold	18	Qiemem · Advanced / Free LFO	Main 1 / Main 2 / Main 3 / Main 4 / Main 5 / Main 6 / Secondary 1 / Secondary 2 / Secondary 3 / Secondary 4 / Secondary 5 / Secondary 6 / Bipolar / Range / Gate reset
+11	Fold	19	Qiemem · Advanced / Decay envelope	Main 1 / Main 2 / Main 3 / Main 4 / Main 5 / Main 6 / Secondary 1 / Secondary 2 / Secondary 3 / Secondary 4 / Secondary 5 / Secondary 6 / Bipolar / Range / Gate reset
+11	Fold	20	Qiemem · Advanced / Tap LFO	Main 1 / Main 2 / Main 3 / Main 4 / Main 5 / Main 6 / Secondary 1 / Secondary 2 / Secondary 3 / Secondary 4 / Secondary 5 / Secondary 6 / Bipolar / Range / Gate reset
+11	Fold	21	Qiemem · Advanced / Portamento	Main 1 / Main 2 / Main 3 / Main 4 / Main 5 / Main 6 / Secondary 1 / Secondary 2 / Secondary 3 / Secondary 4 / Secondary 5 / Secondary 6 / Bipolar / Range / Gate reset
+11	Fold	22	Qiemem · Advanced / Attenuverter	Main 1 / Main 2 / Main 3 / Main 4 / Main 5 / Main 6 / Secondary 1 / Secondary 2 / Secondary 3 / Secondary 4 / Secondary 5 / Secondary 6 / Bipolar / Range / Gate reset
+11	Fold	23	Qiemem · Advanced / Sample and hold	Main 1 / Main 2 / Main 3 / Main 4 / Main 5 / Main 6 / Secondary 1 / Secondary 2 / Secondary 3 / Secondary 4 / Secondary 5 / Secondary 6 / Bipolar / Range / Gate reset
+11	Fold	24	Qiemem · Advanced / Attenuated sample and hold	Main 1 / Main 2 / Main 3 / Main 4 / Main 5 / Main 6 / Secondary 1 / Secondary 2 / Secondary 3 / Secondary 4 / Secondary 5 / Secondary 6 / Bipolar / Range / Gate reset
+11	Fold	25	Qiemem · Advanced / Delay	Main 1 / Main 2 / Main 3 / Main 4 / Main 5 / Main 6 / Secondary 1 / Secondary 2 / Secondary 3 / Secondary 4 / Secondary 5 / Secondary 6 / Bipolar / Range / Gate reset
+11	Fold	26	Qiemem · Advanced / Loop flag · Delay	Main 1 / Main 2 / Main 3 / Main 4 / Main 5 / Main 6 / Secondary 1 / Secondary 2 / Secondary 3 / Secondary 4 / Secondary 5 / Secondary 6 / Bipolar / Range / Gate reset
+11	Fold	27	Qiemem · Advanced / Timed pulse	Main 1 / Main 2 / Main 3 / Main 4 / Main 5 / Main 6 / Secondary 1 / Secondary 2 / Secondary 3 / Secondary 4 / Secondary 5 / Secondary 6 / Bipolar / Range / Gate reset
+11	Fold	28	Qiemem · Advanced / Probability gate	Main 1 / Main 2 / Main 3 / Main 4 / Main 5 / Main 6 / Secondary 1 / Secondary 2 / Secondary 3 / Secondary 4 / Secondary 5 / Secondary 6 / Bipolar / Range / Gate reset
+11	Fold	29	Qiemem · Advanced / Double scroll	Main 1 / Main 2 / Main 3 / Main 4 / Main 5 / Main 6 / Secondary 1 / Secondary 2 / Secondary 3 / Secondary 4 / Secondary 5 / Secondary 6 / Bipolar / Range / Gate reset
+11	Fold	30	Qiemem · Advanced / Random LFO	Main 1 / Main 2 / Main 3 / Main 4 / Main 5 / Main 6 / Secondary 1 / Secondary 2 / Secondary 3 / Secondary 4 / Secondary 5 / Secondary 6 / Bipolar / Range / Gate reset
+11	Fold	31	Qiemem · Advanced / Turing machine	Main 1 / Main 2 / Main 3 / Main 4 / Main 5 / Main 6 / Secondary 1 / Secondary 2 / Secondary 3 / Secondary 4 / Secondary 5 / Secondary 6 / Bipolar / Range / Gate reset
+11	Fold	32	Qiemem · Advanced / Tap random LFO	Main 1 / Main 2 / Main 3 / Main 4 / Main 5 / Main 6 / Secondary 1 / Secondary 2 / Secondary 3 / Secondary 4 / Secondary 5 / Secondary 6 / Bipolar / Range / Gate reset
+11	Fold	33	Study / Six DAHDSR	Delay / Attack / Hold / Decay / Sustain / Release
+11	Fold	34	BRIBESTAGES / Sync LFO	Ratio 1 / Ratio 2 / Ratio 3 / Ratio 4 / Ratio 5 / Ratio 6 / Shape 1 / Shape 2 / Shape 3 / Shape 4 / Shape 5 / Shape 6 / Group breaks / Bipolar / Phase × 90° 1 / Phase × 90° 2 / Phase × 90° 3 / Phase × 90° 4 / Phase × 90° 5 / Phase × 90° 6
+11	Fold	35	BRIBESTAGES / Follow	Release 1 / Release 2 / Release 3 / Release 4 / Release 5 / Release 6 / Attack 1 / Attack 2 / Attack 3 / Attack 4 / Attack 5 / Attack 6 / Group breaks / Invert / Gain × 2^ 1 / Gain × 2^ 2 / Gain × 2^ 3 / Gain × 2^ 4 / Gain × 2^ 5 / Gain × 2^ 6
+11	Fold	36	BRIBESTAGES / Linked ramps	Time 1 / Time 2 / Time 3 / Time 4 / Time 5 / Time 6 / Curve 1 / Curve 2 / Curve 3 / Curve 4 / Curve 5 / Curve 6 / Group breaks / Bipolar / Range 1 / Range 2 / Range 3 / Range 4 / Range 5 / Range 6
+11	Fold	37	Superstage / Saw + saw	Detune / Cutoff / Resonance / Attack / Decay and release / Level / Tune / Filter envelope / Chord / Side mix / Sustain / High pass / Octave · 2 neutral / Filter · 24 or 12 dB / Chorus / Reverb / Drift / Accent / Glide / Loop / Raw saws
+11	Fold	38	Superstage / Saw + square	Detune / Cutoff / Resonance / Attack / Decay and release / Level / Tune / Filter envelope / Chord / Side mix / Sustain / High pass / Octave · 2 neutral / Filter · 24 or 12 dB / Chorus / Reverb / Drift / Accent / Glide / Loop / Raw saws
+11	Fold	39	Superstage / Square + square	Detune / Cutoff / Resonance / Attack / Decay and release / Level / Tune / Filter envelope / Chord / Side mix / Sustain / High pass / Octave · 2 neutral / Filter · 24 or 12 dB / Chorus / Reverb / Drift / Accent / Glide / Loop / Raw saws
+12	Quartet	0	Orbit	
+12	Quartet	1	Manual	
+12	Quartet	2	Sequencer	
+12	Quartet	3	Poly LFO	
+12	Quartet	4	Direct gains	
+12	Quartet	5	Parasites / Euclidean quartet	Fill 1 / Fill 2 / Fill 3 / Fill 4 / Length / Rotate / Shape
+12	Quartet	6	Parasites · Poly LFO / Four phases	Rate / Shape / Shape spread / Spread / Coupling / Reset on trigger
+12	Quartet	7	Study / Euclidean quartet	Pulses I / Pulses II / Pulses III / Pulses IV
+12	Quartet	8	Study / Shift canon	New value / Mutation / Decay / Spacing
+13	Press	0	Independent	
+13	Press	1	Cross-key	
+13	Press	2	Soft knee	
+13	Press	3	Soft cross-key	
+13	Press	4	Envelope AD	
+13	Press	5	Envelope AR	
+13	Press	6	Vactrol	
+13	Press	7	Plucked	
+13	Press	8	Follower	
+13	Press	9	Spectral follower	
+13	Press	10	Filter control	
+13	Press	11	Lorenz	
+13	Press	12	Dual compressor	
+13	Press	13	Dual soft knee	
+13	Press	14	Linked AD	
+13	Press	15	Linked AR	
+13	Press	16	Linked vactrol	
+13	Press	17	Linked plucked	
+13	Press	18	Linked follower	
+13	Press	19	Linked spectral	
+13	Press	20	Study / Linked ducking	Threshold / Depth / Attack / Release
+14	Accord	0	Sine	
+14	Accord	1	Saw	
+14	Accord	2	Pulse 25%	
+14	Accord	3	Square	
+14	Accord	4	Triangle	
+14	Accord	5	Noise	
+14	Accord	6	Loom · oscillator / Noise Notch	Timbre / Envelope
+14	Accord	7	Loom · oscillator / Noise Lp	Timbre / Envelope
+14	Accord	8	Loom · oscillator / Noise Bp	Timbre / Envelope
+14	Accord	9	Loom · oscillator / Noise Hp	Timbre / Envelope
+14	Accord	10	Loom · oscillator / Cz Pulse Lp	Timbre / Envelope
+14	Accord	11	Loom · oscillator / Cz Pulse Pk	Timbre / Envelope
+14	Accord	12	Loom · oscillator / Cz Pulse Bp	Timbre / Envelope
+14	Accord	13	Loom · oscillator / Cz Pulse Hp	Timbre / Envelope
+14	Accord	14	Loom · oscillator / Cz Saw Lp	Timbre / Envelope
+14	Accord	15	Loom · oscillator / Cz Saw Pk	Timbre / Envelope
+14	Accord	16	Loom · oscillator / Cz Saw Bp	Timbre / Envelope
+14	Accord	17	Loom · oscillator / Cz Saw Hp	Timbre / Envelope
+14	Accord	18	Loom · oscillator / Lp Pulse	Timbre / Envelope
+14	Accord	19	Loom · oscillator / Lp Saw	Timbre / Envelope
+14	Accord	20	Loom · oscillator / Variable Pulse	Timbre / Envelope
+14	Accord	21	Loom · oscillator / Variable Saw	Timbre / Envelope
+14	Accord	22	Loom · oscillator / Saw Pulse Morph	Timbre / Envelope
+14	Accord	23	Loom · oscillator / Sync Sine	Timbre / Envelope
+14	Accord	24	Loom · oscillator / Sync Pulse	Timbre / Envelope
+14	Accord	25	Loom · oscillator / Sync Saw	Timbre / Envelope
+14	Accord	26	Loom · oscillator / Dirac Comb	Timbre / Envelope
+14	Accord	27	Loom · oscillator / Tanh Sine	Timbre / Envelope
+14	Accord	28	Loom · oscillator / Exp Sine	Timbre / Envelope
+14	Accord	29	Loom · oscillator / Sine Thru Sine	Timbre / Envelope
+14	Accord	30	Loom · oscillator / Tri Thru Sine	Timbre / Envelope
+14	Accord	31	Loom · oscillator / Exp Thru Sine	Timbre / Envelope
+14	Accord	32	Loom · oscillator / Sine Thru Sine Biased	Timbre / Envelope
+14	Accord	33	Loom · oscillator / Tri Thru Sine Biased	Timbre / Envelope
+14	Accord	34	Loom · oscillator / Exp Thru Sine Biased	Timbre / Envelope
+14	Accord	35	Loom · oscillator / Sine Thru Tri	Timbre / Envelope
+14	Accord	36	Loom · oscillator / Tri Thru Tri	Timbre / Envelope
+14	Accord	37	Loom · oscillator / Exp Thru Tri	Timbre / Envelope
+14	Accord	38	Loom · oscillator / Sine Thru Tri Biased	Timbre / Envelope
+14	Accord	39	Loom · oscillator / Tri Thru Tri Biased	Timbre / Envelope
+14	Accord	40	Loom · oscillator / Exp Thru Tri Biased	Timbre / Envelope
+14	Accord	41	Loom · oscillator / Sine Thru Exp	Timbre / Envelope
+14	Accord	42	Loom · oscillator / Tri Thru Exp	Timbre / Envelope
+14	Accord	43	Loom · oscillator / Exp Thru Exp	Timbre / Envelope
+14	Accord	44	Loom · oscillator / Sine Thru Exp Biased	Timbre / Envelope
+14	Accord	45	Loom · oscillator / Tri Thru Exp Biased	Timbre / Envelope
+14	Accord	46	Loom · oscillator / Exp Thru Exp Biased	Timbre / Envelope
+14	Accord	47	Loom · oscillator / Fm	Timbre / Envelope
+14	Accord	48	Study / Cue envelopes	Attack / Decay / Sustain / Release
+15	Crest	0	Looping	
+15	Crest	1	Attack release	
+15	Crest	2	Attack decay	
+15	Crest	3	Parasites / Function	Slope / Shape / Smoothness / AD / Loop / AR / High / Mid / Low / Pulse width
+15	Crest	4	Parasites / Two bumps	Slope / Shape / Smoothness / AD / Loop / AR / High / Mid / Low / Pulse width
+15	Crest	5	Parasites / Two drunks	Slope / Shape / Smoothness / AD / Loop / AR / High / Mid / Low / Pulse width
+15	Crest	6	Sheep · wavetable / Wavetable	Slope / Shape / Smoothness / AD / Loop / AR / High / Mid / Low / Pulse width
+15	Crest	7	Study / Twin peaks · 16 partials	Centre I / Centre II / Width / Odd / even
+15	Crest	8	Study / Dual walk	Step L / Step R / Smoothing / Range
+15	Crest	9	Study / Wave field	Sine to triangle / Saw to pulse / Bank blend / Pulse width
+15	Crest	10	Study / Seven scales	Scale / Root / Octave span / Glide
+16	Current	0	Phases	
+16	Current	1	Frequency	
+16	Current	2	Gates	
+16	Current	3	Amplitude	
+16	Current	4	Freshets / Alt gates	Slope / Shape / Smoothness / Shift
+16	Current	5	Freshets / Alt amplitude	Slope / Shape / Smoothness / Shift
+16	Current	6	Freshets / Alt slope / phase	Slope / Shape / Smoothness / Shift
+16	Current	7	Freshets / Alt frequency	Slope / Shape / Smoothness / Shift
+16	Current	8	Freshets / Formant	Slope / Shape / Smoothness / Shift
+16	Current	9	Freshets / Alt formant	Slope / Shape / Smoothness / Shift
+16	Current	10	Freshets / Wavetable	Slope / Shape / Smoothness / Shift
+16	Current	11	Freshets / Alt wavetable	Slope / Shape / Smoothness / Shift
+16	Current	12	Freshets / Chord table	Slope / Shape / Smoothness / Shift
+16	Current	13	Freshets / Lorenz + Rössler	Slope / Shape / Smoothness / Shift
+16	Current	14	Freshets / Thomas + Chua	Slope / Shape / Smoothness / Shift
+16	Current	15	Study / Phase canon	Delay / Ratio / Feedback / Width
+18	Map	0	Local	
+18	Map	1	Shared · T2	
+18	Map	2	Shared · T1	
+18	Map	3	Shared · T3	
+18	Map	4	Resurrection · loop / 16 steps	Length / Start / Déjà vu / Idle / Save / Load / Reset
+18	Map	5	Resurrection · loop / 128 steps	Length / Start / Déjà vu / Idle / Save / Load / Reset
+18	Map	6	Resurrection · loop / 192 steps	Length / Start / Déjà vu / Idle / Save / Load / Reset
+18	Map	7	Resurrection · loop / 320 steps	Length / Start / Déjà vu / Idle / Save / Load / Reset
+18	Map	8	Resurrection · loop / 233 steps	Length / Start / Déjà vu / Idle / Save / Load / Reset
+18	Map	9	Truchets · maps / Map A	X / Y / Kick / Snare / Hat / Length
+18	Map	10	Truchets · maps / Map B	X / Y / Kick / Snare / Hat / Length
+18	Map	11	Truchets · maps / Map C	X / Y / Kick / Snare / Hat / Length
+18	Map	12	Truchets · maps / Metric	X / Y / Kick / Snare / Hat / Length
+18	Map	13	Truchets · maps / Henri A	X / Y / Kick / Snare / Hat / Length
+18	Map	14	Truchets · maps / Henri B	X / Y / Kick / Snare / Hat / Length
+18	Map	15	Truchets · maps / Henri C	X / Y / Kick / Snare / Hat / Length
+18	Map	16	Study / Interval memory	Spread / Root / Memory / Change rate
+19	Divide	0	Independent	
+19	Divide	1	Coupled	
+20	Liquid	0	2020 · 4-pole	
+20	Liquid	1	2020 · 2-pole	
+20	Liquid	2	Original · v4	
+21	Strata	0	Equalizer	
+22	Polarity	0	Bipolar	
+23	Balance	0	Bipolar	
+23	Balance	1	Positive	
+24	Aperture	0	11.0 · Slider	
+24	Aperture	1	4.0 · Pot	
+25	Logic	0	Sign + logic + hold	
+26	Junction	0	Mult + sum + mix	
+27	Impact	0	Preamp + follower	
+28	Reference	0	Reference tone	

@@ -1,0 +1,69 @@
+{
+  "baseline": "0.7.1",
+  "candidate": "0.7.3",
+  "before": 666,
+  "after": 674,
+  "same_fields": 666,
+  "changed_fields": [],
+  "added": {
+    "Facet": 8
+  },
+  "new_rows": [
+    [
+      "1",
+      "Facet",
+      "233",
+      "DUB STAB PLAITS / Dub Saw",
+      "Harmonics / Timbre / Morph / Envelope / Resonance / Density minus one / Length minus one / Clock ratio / Octave minus one / External trigger / Pattern"
+    ],
+    [
+      "1",
+      "Facet",
+      "234",
+      "DUB STAB PLAITS / Virtual analog",
+      "Harmonics / Timbre / Morph / Envelope / Resonance / Density minus one / Length minus one / Clock ratio / Octave minus one / External trigger / Pattern"
+    ],
+    [
+      "1",
+      "Facet",
+      "235",
+      "DUB STAB PLAITS / Waveshape",
+      "Harmonics / Timbre / Morph / Envelope / Resonance / Density minus one / Length minus one / Clock ratio / Octave minus one / External trigger / Pattern"
+    ],
+    [
+      "1",
+      "Facet",
+      "236",
+      "DUB STAB PLAITS / FM",
+      "Harmonics / Timbre / Morph / Envelope / Resonance / Density minus one / Length minus one / Clock ratio / Octave minus one / External trigger / Pattern"
+    ],
+    [
+      "1",
+      "Facet",
+      "237",
+      "DUB STAB PLAITS / Phase distortion",
+      "Harmonics / Timbre / Morph / Envelope / Resonance / Density minus one / Length minus one / Clock ratio / Octave minus one / External trigger / Pattern"
+    ],
+    [
+      "1",
+      "Facet",
+      "238",
+      "DUB STAB PLAITS / Chiptune",
+      "Harmonics / Timbre / Morph / Envelope / Resonance / Density minus one / Length minus one / Clock ratio / Octave minus one / External trigger / Pattern"
+    ],
+    [
+      "1",
+      "Facet",
+      "239",
+      "DUB STAB PLAITS / Chords",
+      "Harmonics / Timbre / Morph / Envelope / Resonance / Density minus one / Length minus one / Clock ratio / Octave minus one / External trigger / Pattern"
+    ],
+    [
+      "1",
+      "Facet",
+      "240",
+      "DUB STAB PLAITS / String machine",
+      "Harmonics / Timbre / Morph / Envelope / Resonance / Density minus one / Length minus one / Clock ratio / Octave minus one / External trigger / Pattern"
+    ]
+  ]
+}

@@ -1,0 +1,77 @@
+D’APRÈS
+Studio 39 for Mac  •  0.7.5  •  Build 75.2
+AUv2 and VST3  /  29 instruments and processors
+
+Project and adaptations
+Takeyuki Hakozaki
+
+With gratitude to Émilie Gillet for designing the original Mutable Instruments
+modules and making their firmware and hardware designs available. Her work is
+at the centre of these instruments. D’APRÈS is an independent adaptation.
+No endorsement by the original designers or any software vendor is implied.
+
+Original instruments and code
+Émilie Gillet, Mutable Instruments, stmlib and contributors
+https://github.com/pichenettes/eurorack/tree/f4cfa7697095a28d292bff758beb51deb49b5a86
+https://github.com/pichenettes/stmlib/tree/e3bd7c9cc00e4364166f9905c0509b6ffd0535ec
+The firmware includes MIT and GPLv3-covered code. Grids, Branches and
+Edges retain GPL-3.0-or-later notices. See the original source headers
+and Native/licenses/ for each component’s terms.
+Hardware and adapted layouts are credited separately under CC BY-SA 3.0.
+Ears also credits Tom Whitwell. The original circuit references, changes
+and exact panel sources are listed in Notices/Studio39/studio/faces/README.txt.
+https://creativecommons.org/licenses/by-sa/3.0/
+
+Alternative firmware and contributions
+Matthias Puech • Parasites
+Patrick Dowling and Julius Kammerl • Superparasites and Kammerl modes
+Tim Churches • Bees and Dead Man’s Catch
+Bryan Head, Qiemem, joeSeggiola and Bribery • Stages adaptations
+Dylan Bolink • Freshets and Truchets
+Ari Russo • Twigs
+Andreas Jansson • Plaits Duo
+Chris Rogers • Loom
+Insolent Construct and contributors • Drizzlet and Restrung
+Lyle Mills, Rubato Audio • Mini-Elements and Plaits Palette
+ukyzky • Marbles
+Luke Zulauf • Stages envelope handling
+Combust • Lenticular
+almogzach • Overcast
+Will Axelsson • Superstage
+Tom Burns • Braids Renaissance and Rings Live
+Padbangers, Lyle Mills, Émilie Gillet and collaborators • Padbangers Plaits
+Narti Live • DUB STAB PLAITS
+Georgios Jason Efstathiou • Yarns MPE
+
+See Native/licenses/Studio.txt, Padbangers-CREDITS-LICENSES.txt and
+Yarns-MPE.txt, as well as the individual files in the source package.
+In Overcast, 116 factory slots use Plaits data by Émilie Gillet. D’APRÈS
+programmed 44 new voices for banks 4 and 5. See the individual slot map
+in studio/alternate/overcast/poly4/dsp/dx/banks/README.md inside the
+Studio source archive. The original Overcast code is by almogzach.
+https://github.com/almogzach/overcast/tree/08f1f5cd3c42caf99632293b4d2ffc4c7b50d36b
+
+Development and hosting
+JUCE 8.0.12 • JUCE licence or GNU AGPLv3
+https://juce.com/legal/juce-8-licence/
+AudioUnitSDK • Apple • Apache 2.0
+VST3 SDK • Steinberg Media Technologies • MIT
+QuickJS • Fabrice Bellard, Charlie Gordon and contributors • MIT
+WABT • WebAssembly Community Group participants • Apache 2.0
+HarfBuzz and SheenBidi • see Notices/JUCE/
+This software is based in part on the work of the Independent JPEG Group.
+The framework and source package include additional software. The licence
+text for each component is kept with the source.
+
+Studio source materials
+Bill Gardner and Keith Martin, MIT Media Lab Machine Listening Group
+HRTF Measurements of a KEMAR Dummy-Head Microphone
+Measurement data © 1994 MIT Media Laboratory
+https://sound.media.mit.edu/resources/KEMAR.html
+Inter • The Inter Project Authors • SIL Open Font License 1.1
+
+See Native/THIRD_PARTY.md and Native/licenses/PROVENANCE.md for sources,
+modifications and individual terms. Browser adapters retain their
+GPL-3.0-or-later notices. Twigs retains GPL version 3 (GPL-3.0-only).
+Individual licence notices take priority over this summary. Some components
+are included only in the website or source materials.

@@ -1,0 +1,50 @@
+[
+  {
+    "case": 0,
+    "settings_match": true,
+    "same_audio": true,
+    "selection": {
+      "mode": "Grains",
+      "variation": "Original"
+    },
+    "max_error": 0.0,
+    "rms_error": 0.0,
+    "rms": 0.003673274302855134,
+    "changed_samples": 0,
+    "first_delta": 0,
+    "first_old": 0,
+    "first_new": 0
+  },
+  {
+    "case": 1,
+    "settings_match": true,
+    "same_audio": true,
+    "selection": {
+      "mode": "Stretch",
+      "variation": "Original"
+    },
+    "max_error": 0.0,
+    "rms_error": 0.0,
+    "rms": 0.0008313014404848218,
+    "changed_samples": 0,
+    "first_delta": 0,
+    "first_old": 0,
+    "first_new": 0
+  },
+  {
+    "case": 2,
+    "settings_match": true,
+    "same_audio": true,
+    "selection": {
+      "mode": "Loop delay",
+      "variation": "Original"
+    },
+    "max_error": 0.0,
+    "rms_error": 0.0,
+    "rms": 0.0012679356150329113,
+    "changed_samples": 0,
+    "first_delta": 0,
+    "first_old": 0,
+    "first_new": 0
+  }
+]

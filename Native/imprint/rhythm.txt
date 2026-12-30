@@ -1,0 +1,10 @@
+8	The three contours accumulate drum triggers and accents on the sequencer’s own 32 steps. The seven alternate map programs use peaks of the left, right and first-difference signals in sixteenth-note windows.
+9	Observe the two gates at attacks, at changes and during sustained output. A fan joins consecutive observations across the two lanes. Its depth follows the peak. In alternative timing modes the cuts mark channel activity.
+10	The four oscillator signs are sampled once per millisecond. Width compares occupancy in successive windows of up to 240 ms. Yellow follows the active state, red the negative output samples.
+11	The upper contour holds 80 five-millisecond peaks of the output and, in the base programs, the envelope. The lower edge stretches in proportion to their area. Yellow follows elapsed time. The fold is visual only.
+12	Each channel’s gain and the stereo output level determine the size of a frame. Sixty 16 ms cells retain their history. Yellow identifies the largest smoothed contribution.
+13	The two histories combine reduction meters with output peaks. The strongest pair in the last 120 cells is compared to the present through the crossing lines. The label gives its age, not a processing delay.
+14	The three interval controls are read on attacks and changes, then every 125 ms of sound. The red cuts follow the output envelope. Yellow joins the upper voice whose interval moved least. Alternate modes use left and right RMS and stereo peak instead of pitches.
+15	Every millisecond the last left and right samples extend a 40 ms trace. Red follows the left channel, yellow the midpoint. The dot marks the latest detected upward crossing in the left channel.
+16	The four slope outputs are ranked every 16 ms. Crossings show changes of relative order between readings. In alternate oscillator modes the inputs are the positive and negative stereo traces. No cable is switched.
+18	The three pitch voltages are recorded at changes and new attacks. Each line mirrors a value about 1 V, with the latest reading in yellow. Alternate programs compare left and right RMS with first-difference energy.

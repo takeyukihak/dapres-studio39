@@ -1,0 +1,28 @@
+PASS plain
+PASS no install
+PASS runtime
+PASS validator nonzero
+PASS auval incomplete
+PASS wrong install
+PASS ambiguous install
+PASS universal framework cycle
+PASS wrong cpu in dependency
+PASS missing transitive library
+PASS absolute external library
+PASS relative external library
+PASS unsafe symlink absolute
+PASS unsafe symlink relative
+PASS unsafe symlink cycle
+PASS unsafe symlink dangling
+PASS duplicate components
+PASS string version
+PASS lowercase manufacturer
+PASS bad subtype
+PASS build mismatch
+PASS shared id warning
+PASS path traversal
+PASS AU missing factory
+PASS VST3 missing factory
+PASS wrong platform
+PASS missing x86_64
+PASS no executable bit

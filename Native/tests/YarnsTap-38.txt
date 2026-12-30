@@ -1,0 +1,6 @@
+PASS · 1016 native Ui::TapTempo comparisons including 249/250 and 1499/1500 ms, irregular intervals and uint32 rollover.
+PASS · Independent patches, manual edits, replacement Multi and actual WASM tempo 100 / MIDI 39 / 100 / 80.
+PASS · Studio and Hardware share one series. MIDI clock blocks local taps and both controls still enter rests in step entry and live capture.
+PASS · Firmware clock changes keep running state, accept a 500 ms Hardware interval and retain the mean across a second source change. Studio 21 lock restored.
+PASS · Rack Studio and Hardware share tap history across a view change. MIDI selection, rearming and undo passed.
+PASS · Rack Firmware clock change and shared plate-to-Studio series, MIDI clock to 150 BPM internal.

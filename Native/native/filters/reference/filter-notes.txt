@@ -1,0 +1,31 @@
+D’APRÈS Studio 10 / Blades and Ripples
+
+These are real-time analog circuit models. Mutable Instruments did not publish audio firmware for these analog filters. The electrical topology and component values come from Émilie Gillet’s hardware repository. The transfer equations, nonlinear device curves, resampling, user interface and extensions are implemented here. No hardware recordings or bench traces were used. Circuit component references are the labels from the corresponding EAGLE drawings.
+
+Source documents
+https://github.com/pichenettes/eurorack/tree/master/blades/hardware_design
+https://github.com/pichenettes/eurorack/tree/master/ripples/hardware_design
+https://pichenettes.github.io/mutable-instruments-documentation/modules/blades/manual/
+https://pichenettes.github.io/mutable-instruments-documentation/modules/ripples_original/manual/
+https://pichenettes.github.io/mutable-instruments-documentation/modules/ripples_2020/manual/
+
+Local drawings and component lists
+blades/hardware_design/pcb/blades_v40.sch and .brd, Blades.xlsx
+ripples/hardware_design/pcb/ripples_v40.sch and .brd, ripples_v90.sch and .brd, Ripples.xlsx
+The model uses the project’s hardware revision numbers. The original 2015 v4 Ripples revision changed jack style, FM detent and trimmer placement, which do not require separate signal processors.
+
+Blades v4
+The two state-variable cores use IC16 and IC17, with paired 30 kΩ, 220 pF integrators C62 through C65. In normalized frequency s = j f / fc, the low and band transfers are 1 / D and s / D. D = 1 + k s + s². The 15 kΩ feedback resistors R142 and R141 provide a factor two relative to a 30 kΩ input. R122 and R123 inject a fixed 0.1 of the band node. This gives k = 2 × 10^(−control / 0.66) − 0.1 under the nominal 33 mV/dB control law. The high summer is input minus low plus 0.1 band. The BP zener knee is included in the implicit state update. Mode selects between the three signed summers. The audio output has a 120/62 scaling before the rail limiter.
+
+Drive is a DC-coupled path with a nominal +2 V when unpatched. The gain has a nominal unity reference near 11 o’clock. The two fold stages use 100 kΩ antiparallel-diode branches and 30/100 then 100/100 feedback ratios. For each stage its output is (1 + ratio) times the diode node minus ratio times the input. The diode curve is a precomputed Shockley pair using nominal 2.52 nA and 45.3 mV. The two legs of the grounded 10 kΩ blend pot load the 62 kΩ and 5.1 kΩ summing legs. The pot taper, zener knee and op-amp rails are fits. Routing blends I and II at Main. Above the midpoint it also crossfades the normalized input of II from raw input I to output I. In II disconnects this second crossfade. Coupling adds the cutoff controls in octaves. D’APRÈS Cross FM sends the previous sample of each output to the other cutoff with opposite signs. The sample of delay prevents a digital algebraic loop.
+
+Ripples v4 and v9
+The four V2164 sections have matched resistors, 33 kΩ for v4 or 33.2 kΩ for v9, and 220 pF capacitors. Each normalized pole is L = 1 / (1 + s). All taps come from a single four-stage cascade. At zero resonance the original input scales by 33/100, followed by 100/39 BP2 and LP2 amplifiers and a 100/33 LP4 amplifier. With alternating inversions these become (33/39)(L − L²), −(33/39)L² and −L⁴. Gain controls the separately AC-coupled LP4 VCA. The open gain jack receives a reference through R47. The model estimates it at 12 × 27 / (15 + 27) V.
+
+On v9, R42, R44, R45 and R46 form the high-pass combination 51/33.2 × (input − 2 LP1 + LP2) in sign-corrected coordinates. SW1 selects the negative 100/33.2 × (LP1 − LP2) or positive 100/16.2 × (LP2 − 2 LP3 + LP4) band sum and selects the matching low-pass tap for the VCA. The high-pass includes the direct input, so its response changes with feedback. In I has up to ×5 gain and an approximate 3.3 V zener plus diode soft knee. In II is clean. The open gain input uses the documented 7 V reference. On v4 the extra input and first-input gain are inactive. The LP4-only jack is silent on v9. Pole blend is a D’APRÈS continuous crossfade from the switch position toward the other pole count. On v4 it applies only to the VCA input.
+
+On both revisions, the OTA feeds the AC-coupled input minus the final LP state into the first stage. The relative input sense comes from R15/R14 and R16/R17 on v4 or R25/R22 and R26/R27 on v9. Its small-signal loop reaches self-oscillation at gain four. A differential-pair tanh referred through those dividers limits oscillation. Each sample uses bounded Newton iteration with the current fourth stage expressed as an affine function of excitation. The level VCA is AC-coupled through C16 on v4 or C17 on v9. It is silent at 0 V and nominally unity for small signals at +5 V. The gain above that point is compressed.
+
+Limits and validation
+Outputs are in volts. Both models use two prewarped trapezoidal substeps per 48 kHz frame and a triangular decimator. The VCA transfer curves, CV smoothing, drive trim, coupling range, clipping thresholds, device mismatch and crosstalk are approximations. No power-supply, thermal or parasitic model is included. Rapid modulation and high-frequency nonlinear folding can alias. Self-oscillation receives a deterministic starting displacement. Very high cutoff CV is bounded at 21 kHz. The tests use analytic linear gains at 250, 1000 and 3000 Hz plus nonlinear DC, self-oscillation, 1 V/oct, routing, harmonic and bounded-output checks. A passing result describes these equations, not measured agreement with a physical module.
+Run node filter-test.mjs from studio/. Results are in filter-test.txt.

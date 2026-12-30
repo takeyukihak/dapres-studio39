@@ -1,0 +1,13 @@
+0.7.3 / Zig Clang, macOS 12 target assembly. C11 runtime and C++17 wasm_rt_impl_try probe. No final Mac link or execution.
+aarch64 PASS wasm_rt_call_stack_depth matched runtime definition; wrapper removed
+aarch64 PASS wasm_rt_saved_call_stack_depth matched runtime definition; wrapper removed
+aarch64 PASS g_wasm_rt_jmp_buf matched runtime definition; wrapper removed
+x86_64 PASS wasm_rt_call_stack_depth matched runtime definition; wrapper removed
+x86_64 PASS wasm_rt_saved_call_stack_depth matched runtime definition; wrapper removed
+x86_64 PASS g_wasm_rt_jmp_buf matched runtime definition; wrapper removed
+
+Additional cross-link test with the same C runtime, including its memory and exception units, and an exported C++ probe.
+The original C++ header from 0.7.2 failed with all three missing wrappers on both targets. Patched header linked on both.
+This small library isolates the reported fault. Neither AU nor VST3 was linked on macOS during this test.
+aarch64.dylib: Mach-O 64-bit arm64 dynamically linked shared library, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|NO_REEXPORTED_DYLIBS|HAS_TLV_DESCRIPTORS>
+x86_64.dylib: Mach-O 64-bit x86_64 dynamically linked shared library, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|NO_REEXPORTED_DYLIBS|HAS_TLV_DESCRIPTORS>

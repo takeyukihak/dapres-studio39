@@ -1,0 +1,2 @@
+PASS Resonance 4 entries for Pitch grid
+PASS Resonance editor, menu (19), 6 dials, output two-way, toggle, bypass, save-load, 75%, 100% and 200% paint

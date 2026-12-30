@@ -1,0 +1,65 @@
+D’APRÈS 0.7.4  /  Overcast factory voice checks  /  2026-12-30
+
+Scope
+The comparison covers the Overcast DSP module, its C translation and
+the supplied bank data. Tests ran offline on Linux, without an audio
+device. These checks do not measure the AUv2 or VST3 host on macOS.
+They do not judge timbre, authorize distribution or establish Apple
+approval.
+
+Contents
+Bank 4 has 28 new voices. Slots 12, 26, 30 and 32 retain their Plaits
+settings. Slot 26 uses its original Plaits name spacing. In bank 5, slots
+17–32 are new and slots 1–16 retain Plaits bank 2 data. Banks 1–3 remain
+unchanged. The factory table therefore has 160 slots, with 44 changed
+programs and 116 retained sounds. All five bulk messages pass their
+checksums. The three browser user slots use the previous code.
+
+Source agreement
+  C++ table compiled on Linux, C++14.
+  All 20,480 voice bytes and 160 trim bytes matched the WebAssembly data.
+  All WebAssembly bytes outside this data span matched the prior module.
+  The built-in data region in the existing WABT 1.0.42 C translation
+  was refreshed. The runtime and instruction stream were left intact.
+  No matching old 118-byte program records were found in the new Studio
+  sources or the new Overcast C translation. Name bytes were excluded
+  from that check.
+
+Render comparison
+  A new instance was used per case with silent stereo inputs at 48 kHz.
+  Each instance rendered 1.25 s. The gate was held for 1.10 s.
+  Factory slots 160 × notes 36, 48, 60, 72 = 640 cases.
+  All 76,800,000 float samples matched byte for byte between the
+  WebAssembly engine and the C translation, with no non-finite values.
+  Largest absolute sample across these 640 cases was 0.390971.
+  For the retained slots all 464 case fingerprints matched the old module.
+  All 176 cases for the changed slots gave different fingerprints from
+  the prior module and from one another.
+  A second WebAssembly setting used MIDI 36, 60 and 84 with higher tone
+  and cutoff settings, a different chord and voicing and faster attack.
+  For the 44 new slots, across both settings (308 cases), the largest
+  absolute sample was 0.306814, approximately −10.26 dBFS. Measured peaks
+  apply to these settings only.
+
+Further checks
+  The browser DX test passed its 64 renders plus switching, factory
+  recall, instance isolation, corrupt input and state round-trip checks.
+  firmware-test.mjs, alternate/test.cjs and alternate/limits.cjs exited 0.
+  Studio source manifest verified all 2,268 entries.
+
+SHA-256
+  Voice and trim data
+  9707c6990305f28fa52885af1f73c44be658add258f93ca22738dc97d58f7e0b
+  overcast.wasm
+  e4f3a7ea9c3afed3050b918a9732deff349fc8716344f9990af2567d7bcfe42b
+  altovercast.c
+  afe5893ff09513e265e1f6cb6ba37062c72496ef9d24bed1da49dc913962e256
+
+Reconstruction note
+The current 0.7.4 build inputs were reconstructed from the original
+0.7.3 sources and the saved 44-voice parameter notes after a workspace
+reset. These checks were run again on the files identified above.
+An earlier unpublished 0.7.4 draft had different bank digests. The
+median across 84 high-setting bank 4 cases measured −26.991 dBFS here
+and −26.944 dBFS in that draft. No claim of bit identity to that draft
+is made. The retained-slot comparison above is relative to 0.7.3.

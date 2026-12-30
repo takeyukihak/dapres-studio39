@@ -1,0 +1,15 @@
+D’APRÈS / Matter / 03 — 2026-12-29
+Linux x86_64, GCC 14.2.0 -O2, C++17
+mode 0 peak 0.3318948 RMS 0.0458143 stereo sum 186.4428452
+soft/forte energy 0.0688299, tail energy 0.0111404
+mode 1 peak 0.1560650 RMS 0.0574169 stereo sum 57.4386933
+soft/forte energy 0.0843559, tail energy 29.6279962
+mode 2 peak 0.4111995 RMS 0.2777922 stereo sum 1545.7736515
+soft/forte energy 0.2943269, tail energy 757.1785407
+mode 3 peak 0.4098053 RMS 0.2786405 stereo sum 1514.1774464
+soft/forte energy 0.3143579, tail energy 273.7358032
+PASS 4 modes, 32 kHz stereo, idle, gate, 8 s tail, bend, velocity, alternating geometry, multiple instances, RNG, operator new 0, 128 endpoint and 2600 automation settings
+Clang 19.1.7 -O2, C++17
+PASS 4 modes, 32 kHz stereo, idle, gate, 8 s tail, bend, velocity, alternating geometry, multiple instances, RNG, operator new 0, 128 endpoint and 2600 automation settings
+GCC 14.2.0 -O1 ASan + UBSan, leak checking disabled, 0 diagnostics
+PASS 4 modes, 32 kHz stereo, idle, gate, 8 s tail, bend, velocity, alternating geometry, multiple instances, RNG, operator new 0, 128 endpoint and 2600 automation settings

@@ -1,0 +1,122 @@
+{
+  "numpy": "2.6.0",
+  "pedalboard": "0.9.26",
+  "passed": 70,
+  "tests": [
+    {
+      "rate": 32000,
+      "block": 64,
+      "untagged_state_bytes_identical": true,
+      "different_oliverb_references": true,
+      "different_stretch_references": true,
+      "checks": {
+        "fresh_06": true,
+        "fresh_06_resaved": true,
+        "import_03": true,
+        "resave_03": true,
+        "import_04": true,
+        "resave_04": true,
+        "untagged_precedence": true,
+        "explicit_05": true,
+        "explicit_05_resaved": true,
+        "fresh_stretch": true,
+        "recalled_stretch": true,
+        "stretch_after_legacy": true,
+        "stretch_05": true,
+        "stretch_05_resaved": true
+      }
+    },
+    {
+      "rate": 44100,
+      "block": 512,
+      "untagged_state_bytes_identical": true,
+      "different_oliverb_references": true,
+      "different_stretch_references": true,
+      "checks": {
+        "fresh_06": true,
+        "fresh_06_resaved": true,
+        "import_03": true,
+        "resave_03": true,
+        "import_04": true,
+        "resave_04": true,
+        "untagged_precedence": true,
+        "explicit_05": true,
+        "explicit_05_resaved": true,
+        "fresh_stretch": true,
+        "recalled_stretch": true,
+        "stretch_after_legacy": true,
+        "stretch_05": true,
+        "stretch_05_resaved": true
+      }
+    },
+    {
+      "rate": 48000,
+      "block": 127,
+      "untagged_state_bytes_identical": true,
+      "different_oliverb_references": true,
+      "different_stretch_references": true,
+      "checks": {
+        "fresh_06": true,
+        "fresh_06_resaved": true,
+        "import_03": true,
+        "resave_03": true,
+        "import_04": true,
+        "resave_04": true,
+        "untagged_precedence": true,
+        "explicit_05": true,
+        "explicit_05_resaved": true,
+        "fresh_stretch": true,
+        "recalled_stretch": true,
+        "stretch_after_legacy": true,
+        "stretch_05": true,
+        "stretch_05_resaved": true
+      }
+    },
+    {
+      "rate": 88200,
+      "block": 385,
+      "untagged_state_bytes_identical": true,
+      "different_oliverb_references": true,
+      "different_stretch_references": true,
+      "checks": {
+        "fresh_06": true,
+        "fresh_06_resaved": true,
+        "import_03": true,
+        "resave_03": true,
+        "import_04": true,
+        "resave_04": true,
+        "untagged_precedence": true,
+        "explicit_05": true,
+        "explicit_05_resaved": true,
+        "fresh_stretch": true,
+        "recalled_stretch": true,
+        "stretch_after_legacy": true,
+        "stretch_05": true,
+        "stretch_05_resaved": true
+      }
+    },
+    {
+      "rate": 96000,
+      "block": 2048,
+      "untagged_state_bytes_identical": true,
+      "different_oliverb_references": true,
+      "different_stretch_references": true,
+      "checks": {
+        "fresh_06": true,
+        "fresh_06_resaved": true,
+        "import_03": true,
+        "resave_03": true,
+        "import_04": true,
+        "resave_04": true,
+        "untagged_precedence": true,
+        "explicit_05": true,
+        "explicit_05_resaved": true,
+        "fresh_stretch": true,
+        "recalled_stretch": true,
+        "stretch_after_legacy": true,
+        "stretch_05": true,
+        "stretch_05_resaved": true
+      }
+    }
+  ]
+}

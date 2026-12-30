@@ -1,0 +1,16 @@
+D’APRÈS 0.7.3 | Darwin thread-local symbol regression check
+Linux cross-compilation using Debian clang version 19.1.7 (3+b1)
+Compiled the supplied wasm-rt-impl.c (C11) and a C++17 call to wasm_rt_impl_try() via the real WABT headers.
+Flags: -O3 -DNDEBUG -DWASM_RT_USE_MMAP=0 -fPIC -fvisibility=hidden; macOS 12.0 targets.
+System declarations were stubbed, including the setjmp buffer. Checked the Mach-O object symbol tables and assembly only.
+No Apple SDK, final linking, execution, code signing or notarization was involved.
+Original wasm-rt.h SHA-256  8c02913f9953784e9f43dad7343304bad320b44f3689edae427ea690a362732f
+Updated  wasm-rt.h SHA-256  5e39e8303230302be0dd157b6d9152f10781a75896604c8d2f94796823ac0f8c
+
+PASS  arm64  Before: 3 missing C++ wrappers. After: 0 wrapper references; all 3 C++ TLS references match C definitions in __thread_vars.
+PASS  x86_64  Before: 3 missing C++ wrappers. After: 0 wrapper references; all 3 C++ TLS references match C definitions in __thread_vars.
+
+Before (unresolved C++ reference)  ->  After (matching C symbol)
+__ZTW24wasm_rt_call_stack_depth  ->  _wasm_rt_call_stack_depth
+__ZTW30wasm_rt_saved_call_stack_depth  ->  _wasm_rt_saved_call_stack_depth
+__ZTW17g_wasm_rt_jmp_buf  ->  _g_wasm_rt_jmp_buf

@@ -1,0 +1,11 @@
+# Imprint · processor / editor tests. Link one object into all product probes.
+add_library(ImprintTestObject OBJECT EXCLUDE_FROM_ALL tests/ImprintTests.cpp)
+target_include_directories(ImprintTestObject PRIVATE "$<TARGET_PROPERTY:Facet,INCLUDE_DIRECTORIES>")
+target_compile_definitions(ImprintTestObject PRIVATE "$<TARGET_PROPERTY:Facet,COMPILE_DEFINITIONS>")
+add_custom_target(ImprintTests)
+foreach(product Facet Alloy Matter Frost Scatter Contact Duet Relief Fork Pixel Fold Quartet Press Accord Crest Current Resonance Map Divide Liquid Strata Polarity Balance Aperture Logic Junction Impact Reference Inflection)
+    set(check_target ${product}_ImprintTests)
+    add_executable(${check_target} EXCLUDE_FROM_ALL $<TARGET_OBJECTS:ImprintTestObject>)
+    target_link_libraries(${check_target} PRIVATE ${product})
+    add_dependencies(ImprintTests ${check_target})
+endforeach()

@@ -1,0 +1,26 @@
+{
+  "Grains": {
+    "loaded_01": true,
+    "resaved_01": true,
+    "beat_repeat_after_01": true,
+    "return_to_original": true,
+    "loaded_05_over_01": true,
+    "fresh_05_behavior": true
+  },
+  "Stretch": {
+    "loaded_01": true,
+    "resaved_01": true,
+    "beat_repeat_after_01": true,
+    "return_to_original": true,
+    "loaded_05_over_01": true,
+    "fresh_05_behavior": true
+  },
+  "Loop delay": {
+    "loaded_01": true,
+    "resaved_01": true,
+    "beat_repeat_after_01": true,
+    "return_to_original": true,
+    "loaded_05_over_01": true,
+    "fresh_05_behavior": true
+  }
+}

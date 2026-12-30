@@ -1,0 +1,20 @@
+[
+  {
+    "mode": "Grains",
+    "packet": "9f9ea8e13f2780193bf7e2bd5e8565a071330dbe758476a548bc78a863377c0f",
+    "render": "23f65cf9ced9d4825c0b5004caf2ee533641c50edc7b6dedf27d491b720ab131",
+    "match": true
+  },
+  {
+    "mode": "Stretch",
+    "packet": "9f9ea8e13f2780193bf7e2bd5e8565a071330dbe758476a548bc78a863377c0f",
+    "render": "1d97a14ac51900ca2a9ad9e323919d64778a61a5014d6708b4f56f4d15350236",
+    "match": true
+  },
+  {
+    "mode": "Loop delay",
+    "packet": "9f9ea8e13f2780193bf7e2bd5e8565a071330dbe758476a548bc78a863377c0f",
+    "render": "e805a9dfb8605f00435038fde1527d8149aeb0973d7181140dd3c1cbd48a81cf",
+    "match": true
+  }
+]

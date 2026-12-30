@@ -1,0 +1,683 @@
+{
+  "platform": "Linux",
+  "machine": "x86_64",
+  "python": "3.12.16",
+  "pedalboard": "0.9.26",
+  "numpy": "2.6.0",
+  "format": "VST3",
+  "config": "Release",
+  "rates": [
+    44100,
+    48000,
+    96000
+  ],
+  "blocks": [
+    32,
+    127,
+    512,
+    2048
+  ],
+  "products": [
+    {
+      "product": "Resonance",
+      "cases": [
+        {
+          "test": "identity",
+          "ok": true
+        },
+        {
+          "test": "idle",
+          "ok": true
+        },
+        {
+          "test": "audio/44100/32",
+          "ok": true,
+          "rate": 44100,
+          "frames": 32,
+          "peak": 0.18383587896823883,
+          "rms": 0.018550899964295566,
+          "host_reported_latency": 32,
+          "left_peak": 0.16923244297504425,
+          "right_peak": 0.18383587896823883
+        },
+        {
+          "test": "audio/44100/127",
+          "ok": true,
+          "rate": 44100,
+          "frames": 127,
+          "peak": 0.18383587896823883,
+          "rms": 0.018550899964295566,
+          "host_reported_latency": 32,
+          "left_peak": 0.16923244297504425,
+          "right_peak": 0.18383587896823883
+        },
+        {
+          "test": "audio/44100/512",
+          "ok": true,
+          "rate": 44100,
+          "frames": 512,
+          "peak": 0.18383587896823883,
+          "rms": 0.018550899964295566,
+          "host_reported_latency": 32,
+          "left_peak": 0.16923244297504425,
+          "right_peak": 0.18383587896823883
+        },
+        {
+          "test": "audio/44100/2048",
+          "ok": true,
+          "rate": 44100,
+          "frames": 2048,
+          "peak": 0.18383587896823883,
+          "rms": 0.018550899964295566,
+          "host_reported_latency": 32,
+          "left_peak": 0.16923244297504425,
+          "right_peak": 0.18383587896823883
+        },
+        {
+          "test": "audio/48000/32",
+          "ok": true,
+          "rate": 48000,
+          "frames": 32,
+          "peak": 0.18355216085910797,
+          "rms": 0.01855095964730768,
+          "host_reported_latency": 32,
+          "left_peak": 0.1692216843366623,
+          "right_peak": 0.18355216085910797
+        },
+        {
+          "test": "audio/48000/127",
+          "ok": true,
+          "rate": 48000,
+          "frames": 127,
+          "peak": 0.18355216085910797,
+          "rms": 0.01855095964730768,
+          "host_reported_latency": 32,
+          "left_peak": 0.1692216843366623,
+          "right_peak": 0.18355216085910797
+        },
+        {
+          "test": "audio/48000/512",
+          "ok": true,
+          "rate": 48000,
+          "frames": 512,
+          "peak": 0.18355216085910797,
+          "rms": 0.01855095964730768,
+          "host_reported_latency": 32,
+          "left_peak": 0.1692216843366623,
+          "right_peak": 0.18355216085910797
+        },
+        {
+          "test": "audio/48000/2048",
+          "ok": true,
+          "rate": 48000,
+          "frames": 2048,
+          "peak": 0.18355216085910797,
+          "rms": 0.01855095964730768,
+          "host_reported_latency": 32,
+          "left_peak": 0.1692216843366623,
+          "right_peak": 0.18355216085910797
+        },
+        {
+          "test": "audio/96000/32",
+          "ok": true,
+          "rate": 96000,
+          "frames": 32,
+          "peak": 0.1838429868221283,
+          "rms": 0.018551007597475064,
+          "host_reported_latency": 32,
+          "left_peak": 0.1692219227552414,
+          "right_peak": 0.1838429868221283
+        },
+        {
+          "test": "audio/96000/127",
+          "ok": true,
+          "rate": 96000,
+          "frames": 127,
+          "peak": 0.1838429868221283,
+          "rms": 0.018551007597475064,
+          "host_reported_latency": 32,
+          "left_peak": 0.1692219227552414,
+          "right_peak": 0.1838429868221283
+        },
+        {
+          "test": "audio/96000/512",
+          "ok": true,
+          "rate": 96000,
+          "frames": 512,
+          "peak": 0.1838429868221283,
+          "rms": 0.018551007597475064,
+          "host_reported_latency": 32,
+          "left_peak": 0.1692219227552414,
+          "right_peak": 0.1838429868221283
+        },
+        {
+          "test": "audio/96000/2048",
+          "ok": true,
+          "rate": 96000,
+          "frames": 2048,
+          "peak": 0.1838429868221283,
+          "rms": 0.018551007597475064,
+          "host_reported_latency": 32,
+          "left_peak": 0.1692219227552414,
+          "right_peak": 0.1838429868221283
+        },
+        {
+          "test": "midi",
+          "ok": true
+        },
+        {
+          "test": "state/instances",
+          "ok": true
+        }
+      ],
+      "failures": [],
+      "metrics": {
+        "idle_peak": 0.0,
+        "rms_velocity24": 0.009572042070799723,
+        "rms_velocity112": 0.022389623397484116,
+        "velocity_difference": 0.022692739480064977,
+        "pre_note_peak": 0.0,
+        "parameters": [
+          "brightness",
+          "bypass",
+          "decay",
+          "double_strike",
+          "model",
+          "output",
+          "position",
+          "structure"
+        ],
+        "changed_parameters": [
+          "brightness",
+          "decay",
+          "double_strike",
+          "model",
+          "output",
+          "position",
+          "structure"
+        ],
+        "state_bytes": 620,
+        "max_recall_error": 0.0,
+        "state_audio_difference": 0.01835170175185073
+      },
+      "host_info": {
+        "name": "Resonance",
+        "manufacturer": "D’APRÈS",
+        "version": "0.1.0",
+        "instrument": true
+      },
+      "passed": 16,
+      "binary_sha256": {
+        "Contents/x86_64-linux/Resonance.so": "6c40752603063d7be91b3529881f971bbad9fab0398b16339bbd2e17d2c8068a"
+      }
+    },
+    {
+      "product": "Frost",
+      "cases": [
+        {
+          "test": "identity",
+          "ok": true
+        },
+        {
+          "test": "idle",
+          "ok": true
+        },
+        {
+          "test": "audio/44100/32",
+          "ok": true,
+          "rate": 44100,
+          "frames": 32,
+          "peak": 0.375,
+          "rms": 0.00155646576135904,
+          "host_reported_latency": 160,
+          "left_peak": 0.375,
+          "right_peak": 0.25,
+          "dry_offset": 0,
+          "repeated_dry_offset": 0,
+          "repeated_host_reported_latency": 160
+        },
+        {
+          "test": "audio/44100/127",
+          "ok": true,
+          "rate": 44100,
+          "frames": 127,
+          "peak": 0.375,
+          "rms": 0.00155646576135904,
+          "host_reported_latency": 160,
+          "left_peak": 0.375,
+          "right_peak": 0.25,
+          "dry_offset": 0,
+          "repeated_dry_offset": 0,
+          "repeated_host_reported_latency": 160
+        },
+        {
+          "test": "audio/44100/512",
+          "ok": true,
+          "rate": 44100,
+          "frames": 512,
+          "peak": 0.375,
+          "rms": 0.00155646576135904,
+          "host_reported_latency": 160,
+          "left_peak": 0.375,
+          "right_peak": 0.25,
+          "dry_offset": 0,
+          "repeated_dry_offset": 0,
+          "repeated_host_reported_latency": 160
+        },
+        {
+          "test": "audio/44100/2048",
+          "ok": true,
+          "rate": 44100,
+          "frames": 2048,
+          "peak": 0.375,
+          "rms": 0.00155646576135904,
+          "host_reported_latency": 160,
+          "left_peak": 0.375,
+          "right_peak": 0.25,
+          "dry_offset": 0,
+          "repeated_dry_offset": 0,
+          "repeated_host_reported_latency": 160
+        },
+        {
+          "test": "audio/48000/32",
+          "ok": true,
+          "rate": 48000,
+          "frames": 32,
+          "peak": 0.375,
+          "rms": 0.0014887152893007167,
+          "host_reported_latency": 160,
+          "left_peak": 0.375,
+          "right_peak": 0.25,
+          "dry_offset": 0,
+          "repeated_dry_offset": 0,
+          "repeated_host_reported_latency": 160
+        },
+        {
+          "test": "audio/48000/127",
+          "ok": true,
+          "rate": 48000,
+          "frames": 127,
+          "peak": 0.375,
+          "rms": 0.0014887152893007167,
+          "host_reported_latency": 160,
+          "left_peak": 0.375,
+          "right_peak": 0.25,
+          "dry_offset": 0,
+          "repeated_dry_offset": 0,
+          "repeated_host_reported_latency": 160
+        },
+        {
+          "test": "audio/48000/512",
+          "ok": true,
+          "rate": 48000,
+          "frames": 512,
+          "peak": 0.375,
+          "rms": 0.0014887152893007167,
+          "host_reported_latency": 160,
+          "left_peak": 0.375,
+          "right_peak": 0.25,
+          "dry_offset": 0,
+          "repeated_dry_offset": 0,
+          "repeated_host_reported_latency": 160
+        },
+        {
+          "test": "audio/48000/2048",
+          "ok": true,
+          "rate": 48000,
+          "frames": 2048,
+          "peak": 0.375,
+          "rms": 0.0014887152893007167,
+          "host_reported_latency": 160,
+          "left_peak": 0.375,
+          "right_peak": 0.25,
+          "dry_offset": 0,
+          "repeated_dry_offset": 0,
+          "repeated_host_reported_latency": 160
+        },
+        {
+          "test": "audio/96000/32",
+          "ok": true,
+          "rate": 96000,
+          "frames": 32,
+          "peak": 0.375,
+          "rms": 0.0010397671922290133,
+          "host_reported_latency": 160,
+          "left_peak": 0.375,
+          "right_peak": 0.25,
+          "dry_offset": 0,
+          "repeated_dry_offset": 0,
+          "repeated_host_reported_latency": 160
+        },
+        {
+          "test": "audio/96000/127",
+          "ok": true,
+          "rate": 96000,
+          "frames": 127,
+          "peak": 0.375,
+          "rms": 0.0010397671922290133,
+          "host_reported_latency": 160,
+          "left_peak": 0.375,
+          "right_peak": 0.25,
+          "dry_offset": 0,
+          "repeated_dry_offset": 0,
+          "repeated_host_reported_latency": 160
+        },
+        {
+          "test": "audio/96000/512",
+          "ok": true,
+          "rate": 96000,
+          "frames": 512,
+          "peak": 0.375,
+          "rms": 0.0010397671922290133,
+          "host_reported_latency": 160,
+          "left_peak": 0.375,
+          "right_peak": 0.25,
+          "dry_offset": 0,
+          "repeated_dry_offset": 0,
+          "repeated_host_reported_latency": 160
+        },
+        {
+          "test": "audio/96000/2048",
+          "ok": true,
+          "rate": 96000,
+          "frames": 2048,
+          "peak": 0.375,
+          "rms": 0.0010397671922290133,
+          "host_reported_latency": 160,
+          "left_peak": 0.375,
+          "right_peak": 0.25,
+          "dry_offset": 0,
+          "repeated_dry_offset": 0,
+          "repeated_host_reported_latency": 160
+        },
+        {
+          "test": "tail",
+          "ok": true
+        },
+        {
+          "test": "state/instances",
+          "ok": true
+        }
+      ],
+      "failures": [],
+      "metrics": {
+        "idle_peak": 0.0,
+        "impulse_tail_peak": 0.049889955669641495,
+        "burst_tail_peak": 0.10320991277694702,
+        "impulse_tail_rms": 0.00034366159129388824,
+        "burst_tail_rms": 0.0037447407627655476,
+        "burst_peak": 0.12499845027923584,
+        "fresh_instances": 16,
+        "max_fresh_difference": 0.0,
+        "parameters": [
+          "bypass",
+          "density",
+          "feedback",
+          "freeze",
+          "mix",
+          "mode",
+          "output",
+          "pitch_st",
+          "position",
+          "reverb",
+          "scan",
+          "size",
+          "stereo_spread",
+          "texture"
+        ],
+        "changed_parameters": [
+          "density",
+          "feedback",
+          "freeze",
+          "mix",
+          "mode",
+          "output",
+          "pitch_st",
+          "position",
+          "reverb",
+          "scan",
+          "size",
+          "stereo_spread",
+          "texture"
+        ],
+        "state_bytes": 863,
+        "max_recall_error": 0.0,
+        "state_audio_difference": 0.0013116259253561843
+      },
+      "host_info": {
+        "name": "Frost",
+        "manufacturer": "D’APRÈS",
+        "version": "0.1.0",
+        "instrument": false
+      },
+      "passed": 16,
+      "binary_sha256": {
+        "Contents/x86_64-linux/Frost.so": "648e04954848206b03f7e725314e3d600b746b031a61a2dd113074fc38348bd8"
+      }
+    },
+    {
+      "product": "Inflection",
+      "cases": [
+        {
+          "test": "identity",
+          "ok": true
+        },
+        {
+          "test": "idle",
+          "ok": true
+        },
+        {
+          "test": "audio/44100/32",
+          "ok": true,
+          "rate": 44100,
+          "frames": 32,
+          "peak": 0.5938965678215027,
+          "rms": 0.0931477755763788,
+          "host_reported_latency": 32,
+          "left_peak": 0.5938965678215027,
+          "right_peak": 0.5268600583076477
+        },
+        {
+          "test": "audio/44100/127",
+          "ok": true,
+          "rate": 44100,
+          "frames": 127,
+          "peak": 0.5938965678215027,
+          "rms": 0.0931477755763788,
+          "host_reported_latency": 32,
+          "left_peak": 0.5938965678215027,
+          "right_peak": 0.5268600583076477
+        },
+        {
+          "test": "audio/44100/512",
+          "ok": true,
+          "rate": 44100,
+          "frames": 512,
+          "peak": 0.5938965678215027,
+          "rms": 0.0931477755763788,
+          "host_reported_latency": 32,
+          "left_peak": 0.5938965678215027,
+          "right_peak": 0.5268600583076477
+        },
+        {
+          "test": "audio/44100/2048",
+          "ok": true,
+          "rate": 44100,
+          "frames": 2048,
+          "peak": 0.5938965678215027,
+          "rms": 0.0931477755763788,
+          "host_reported_latency": 32,
+          "left_peak": 0.5938965678215027,
+          "right_peak": 0.5268600583076477
+        },
+        {
+          "test": "audio/48000/32",
+          "ok": true,
+          "rate": 48000,
+          "frames": 32,
+          "peak": 0.6025657057762146,
+          "rms": 0.09316612314912395,
+          "host_reported_latency": 32,
+          "left_peak": 0.6025657057762146,
+          "right_peak": 0.5423329472541809
+        },
+        {
+          "test": "audio/48000/127",
+          "ok": true,
+          "rate": 48000,
+          "frames": 127,
+          "peak": 0.6025657057762146,
+          "rms": 0.09316612314912395,
+          "host_reported_latency": 32,
+          "left_peak": 0.6025657057762146,
+          "right_peak": 0.5423329472541809
+        },
+        {
+          "test": "audio/48000/512",
+          "ok": true,
+          "rate": 48000,
+          "frames": 512,
+          "peak": 0.6025657057762146,
+          "rms": 0.09316612314912395,
+          "host_reported_latency": 32,
+          "left_peak": 0.6025657057762146,
+          "right_peak": 0.5423329472541809
+        },
+        {
+          "test": "audio/48000/2048",
+          "ok": true,
+          "rate": 48000,
+          "frames": 2048,
+          "peak": 0.6025657057762146,
+          "rms": 0.09316612314912395,
+          "host_reported_latency": 32,
+          "left_peak": 0.6025657057762146,
+          "right_peak": 0.5423329472541809
+        },
+        {
+          "test": "audio/96000/32",
+          "ok": true,
+          "rate": 96000,
+          "frames": 32,
+          "peak": 0.6036204695701599,
+          "rms": 0.09314901215080468,
+          "host_reported_latency": 32,
+          "left_peak": 0.6036204695701599,
+          "right_peak": 0.5419568419456482
+        },
+        {
+          "test": "audio/96000/127",
+          "ok": true,
+          "rate": 96000,
+          "frames": 127,
+          "peak": 0.6036204695701599,
+          "rms": 0.09314901215080468,
+          "host_reported_latency": 32,
+          "left_peak": 0.6036204695701599,
+          "right_peak": 0.5419568419456482
+        },
+        {
+          "test": "audio/96000/512",
+          "ok": true,
+          "rate": 96000,
+          "frames": 512,
+          "peak": 0.6036204695701599,
+          "rms": 0.09314901215080468,
+          "host_reported_latency": 32,
+          "left_peak": 0.6036204695701599,
+          "right_peak": 0.5419568419456482
+        },
+        {
+          "test": "audio/96000/2048",
+          "ok": true,
+          "rate": 96000,
+          "frames": 2048,
+          "peak": 0.6036204695701599,
+          "rms": 0.09314901215080468,
+          "host_reported_latency": 32,
+          "left_peak": 0.6036204695701599,
+          "right_peak": 0.5419568419456482
+        },
+        {
+          "test": "midi",
+          "ok": true
+        },
+        {
+          "test": "state/instances",
+          "ok": true
+        }
+      ],
+      "failures": [],
+      "metrics": {
+        "idle_peak": 0.0,
+        "idle_mode": "silent",
+        "rms_velocity24": 0.023291530787280988,
+        "rms_velocity112": 0.10869381038083346,
+        "velocity_difference": 0.08540227933099309,
+        "pre_note_peak": 0.0,
+        "parameters": [
+          "articulation",
+          "bypass",
+          "height_1",
+          "height_2",
+          "height_3",
+          "height_4",
+          "height_5",
+          "height_6",
+          "height_7",
+          "height_8",
+          "host_sync",
+          "output",
+          "range",
+          "root",
+          "tempo",
+          "time_1",
+          "time_2",
+          "time_3",
+          "time_4",
+          "time_5",
+          "time_6",
+          "time_7",
+          "time_8"
+        ],
+        "changed_parameters": [
+          "articulation",
+          "height_1",
+          "height_2",
+          "height_3",
+          "height_4",
+          "height_5",
+          "height_6",
+          "height_7",
+          "height_8",
+          "host_sync",
+          "output",
+          "range",
+          "root",
+          "tempo",
+          "time_1",
+          "time_2",
+          "time_3",
+          "time_4",
+          "time_5",
+          "time_6",
+          "time_7",
+          "time_8"
+        ],
+        "state_bytes": 1320,
+        "max_recall_error": 5.960464477539063e-08,
+        "state_audio_difference": 0.0932172529748324
+      },
+      "host_info": {
+        "name": "Inflection",
+        "manufacturer": "D’APRÈS",
+        "version": "0.1.0",
+        "instrument": true
+      },
+      "passed": 16,
+      "binary_sha256": {
+        "Contents/x86_64-linux/Inflection.so": "b97101ab6b4d65766d25c75efca6c7c433cb18433bbe0fd73b969cad92424d5b"
+      }
+    }
+  ]
+}

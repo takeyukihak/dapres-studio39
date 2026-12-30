@@ -1,0 +1,18 @@
+PASS normal ['package', '--team', '123456ABCD'] blocked
+PASS normal ['package', '--team', 'BAD'] blocked
+PASS too_old [] blocked
+PASS notools [] blocked
+PASS broken [] blocked
+PASS badcheck [] blocked
+PASS badDSP [] blocked
+PASS badProbe [] blocked
+PASS normal [] OK
+PASS badcheck ['package', '--team', '123456ABCD'] blocked
+PASS normal ['package', '--team', '123456ABCD'] OK
+PASS normal ['package', '--team', '123456ABCD'] blocked
+PASS normal ['package', '--team', '123456ABCD', '--out', 'new folder'] OK
+PASS automatic CMake acquisition, no stdin, with archive, signature and Gatekeeper verification.
+7 offline CMake setup cases passed.
+3 adjacent-kit cache cases passed, including invalid digest and incorrect signer.
+PASS normal [] blocked
+14 simulated commands passed.

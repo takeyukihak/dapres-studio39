@@ -1,0 +1,37 @@
+{
+  "baseline": "Studio38",
+  "candidate": "Studio39",
+  "unchanged": 2249,
+  "added": [
+    "studio/dx-bank.js",
+    "studio/dx-test.mjs",
+    "studio/verify-39.sh"
+  ],
+  "removed": [
+    "studio/verify-38.sh"
+  ],
+  "changed": [
+    "SHA256SUMS.txt",
+    "START.txt",
+    "studies.html",
+    "studio/README.txt",
+    "studio/alternate/README.txt",
+    "studio/alternate/overcast.cpp",
+    "studio/alternate/overcast.wasm",
+    "studio/alternate/verification.txt",
+    "studio/catalog.js",
+    "studio/firmware-ui.js",
+    "studio/firmware.js",
+    "studio/imprint.html",
+    "studio/index.html",
+    "studio/rack.html"
+  ],
+  "host_source_paths": [
+    "studio/catalog.js",
+    "studio/firmware-ui.js",
+    "studio/firmware.js"
+  ],
+  "wasm_paths": [
+    "studio/alternate/overcast.wasm"
+  ]
+}

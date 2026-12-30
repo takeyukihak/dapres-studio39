@@ -1,0 +1,491 @@
+{
+  "baseline": "0.6.1",
+  "candidate": "0.7.0",
+  "before": 502,
+  "after": 570,
+  "same_fields": 502,
+  "changed_fields": [],
+  "added": {
+    "Alloy": 57,
+    "Scatter": 5,
+    "Fold": 6
+  },
+  "new_rows": [
+    [
+      "2",
+      "Alloy",
+      "92",
+      "Braids Renaissance / Csaw",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "93",
+      "Braids Renaissance / Morph",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "94",
+      "Braids Renaissance / Saw Square",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "95",
+      "Braids Renaissance / Sine Triangle",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "96",
+      "Braids Renaissance / Buzz",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "97",
+      "Braids Renaissance / Square Sub",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "98",
+      "Braids Renaissance / Saw Sub",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "99",
+      "Braids Renaissance / Square Sync",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "100",
+      "Braids Renaissance / Saw Sync",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "101",
+      "Braids Renaissance / Triple Saw",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "102",
+      "Braids Renaissance / Triple Square",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "103",
+      "Braids Renaissance / Triple Triangle",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "104",
+      "Braids Renaissance / Triple Sine",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "105",
+      "Braids Renaissance / Triple Ring Mod",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "106",
+      "Braids Renaissance / Chord Saw",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "107",
+      "Braids Renaissance / Chord Square",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "108",
+      "Braids Renaissance / Chord Triangle",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "109",
+      "Braids Renaissance / Chord Sine",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "110",
+      "Braids Renaissance / Chord Wavetable",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "111",
+      "Braids Renaissance / Stack Saw",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "112",
+      "Braids Renaissance / Stack Square",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "113",
+      "Braids Renaissance / Stack Triangle",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "114",
+      "Braids Renaissance / Stack Sine",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "115",
+      "Braids Renaissance / Stack Wavetable",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "116",
+      "Braids Renaissance / Saw Swarm",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "117",
+      "Braids Renaissance / Saw Comb",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "118",
+      "Braids Renaissance / Toy",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "119",
+      "Braids Renaissance / Digital Filter Lp",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "120",
+      "Braids Renaissance / Digital Filter Pk",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "121",
+      "Braids Renaissance / Digital Filter Bp",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "122",
+      "Braids Renaissance / Digital Filter Hp",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "123",
+      "Braids Renaissance / Vosim",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "124",
+      "Braids Renaissance / Vowel",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "125",
+      "Braids Renaissance / Vowel Fof",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "126",
+      "Braids Renaissance / Harmonics",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "127",
+      "Braids Renaissance / Fm",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "128",
+      "Braids Renaissance / Feedback Fm",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "129",
+      "Braids Renaissance / Chaotic Feedback Fm",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "130",
+      "Braids Renaissance / Plucked",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "131",
+      "Braids Renaissance / Bowed",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "132",
+      "Braids Renaissance / Blown",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "133",
+      "Braids Renaissance / Fluted",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "134",
+      "Braids Renaissance / Struck Bell",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "135",
+      "Braids Renaissance / Struck Drum",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "136",
+      "Braids Renaissance / Kick",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "137",
+      "Braids Renaissance / Cymbal",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "138",
+      "Braids Renaissance / Snare",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "139",
+      "Braids Renaissance / Wavetables",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "140",
+      "Braids Renaissance / Wave Map",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "141",
+      "Braids Renaissance / Wave Line",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "142",
+      "Braids Renaissance / Sam1",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "143",
+      "Braids Renaissance / Sam2",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "144",
+      "Braids Renaissance / Filtered Noise",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "145",
+      "Braids Renaissance / Twin Peaks Noise",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "146",
+      "Braids Renaissance / Clocked Noise",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "147",
+      "Braids Renaissance / Granular Cloud",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "2",
+      "Alloy",
+      "148",
+      "Braids Renaissance / Particle Noise",
+      "Timbre / Colour / Chord scale"
+    ],
+    [
+      "5",
+      "Scatter",
+      "14",
+      "Restrung / 1 bar",
+      "Density / Order / Size / Shape / Breaks / Wet / Order motion / Size motion / Shape motion / Breaks motion / Idle · Mutate · Restore"
+    ],
+    [
+      "5",
+      "Scatter",
+      "15",
+      "Restrung / 2 bars",
+      "Density / Order / Size / Shape / Breaks / Wet / Order motion / Size motion / Shape motion / Breaks motion / Idle · Mutate · Restore"
+    ],
+    [
+      "5",
+      "Scatter",
+      "16",
+      "Restrung / 4 bars",
+      "Density / Order / Size / Shape / Breaks / Wet / Order motion / Size motion / Shape motion / Breaks motion / Idle · Mutate · Restore"
+    ],
+    [
+      "5",
+      "Scatter",
+      "17",
+      "Restrung / 8 bars",
+      "Density / Order / Size / Shape / Breaks / Wet / Order motion / Size motion / Shape motion / Breaks motion / Idle · Mutate · Restore"
+    ],
+    [
+      "5",
+      "Scatter",
+      "18",
+      "Restrung / 16 bars",
+      "Density / Order / Size / Shape / Breaks / Wet / Order motion / Size motion / Shape motion / Breaks motion / Idle · Mutate · Restore"
+    ],
+    [
+      "11",
+      "Fold",
+      "34",
+      "BRIBESTAGES / Sync LFO",
+      "Ratio 1 / Ratio 2 / Ratio 3 / Ratio 4 / Ratio 5 / Ratio 6 / Shape 1 / Shape 2 / Shape 3 / Shape 4 / Shape 5 / Shape 6 / Group breaks / Bipolar / Phase × 90° 1 / Phase × 90° 2 / Phase × 90° 3 / Phase × 90° 4 / Phase × 90° 5 / Phase × 90° 6"
+    ],
+    [
+      "11",
+      "Fold",
+      "35",
+      "BRIBESTAGES / Follow",
+      "Release 1 / Release 2 / Release 3 / Release 4 / Release 5 / Release 6 / Attack 1 / Attack 2 / Attack 3 / Attack 4 / Attack 5 / Attack 6 / Group breaks / Invert / Gain × 2^ 1 / Gain × 2^ 2 / Gain × 2^ 3 / Gain × 2^ 4 / Gain × 2^ 5 / Gain × 2^ 6"
+    ],
+    [
+      "11",
+      "Fold",
+      "36",
+      "BRIBESTAGES / Linked ramps",
+      "Time 1 / Time 2 / Time 3 / Time 4 / Time 5 / Time 6 / Curve 1 / Curve 2 / Curve 3 / Curve 4 / Curve 5 / Curve 6 / Group breaks / Bipolar / Range 1 / Range 2 / Range 3 / Range 4 / Range 5 / Range 6"
+    ],
+    [
+      "11",
+      "Fold",
+      "37",
+      "Superstage / Saw + saw",
+      "Detune / Cutoff / Resonance / Attack / Decay and release / Level / Tune / Filter envelope / Chord / Side mix / Sustain / High pass / Octave · 2 neutral / Filter · 24 or 12 dB / Chorus / Reverb / Drift / Accent / Glide / Loop / Raw saws"
+    ],
+    [
+      "11",
+      "Fold",
+      "38",
+      "Superstage / Saw + square",
+      "Detune / Cutoff / Resonance / Attack / Decay and release / Level / Tune / Filter envelope / Chord / Side mix / Sustain / High pass / Octave · 2 neutral / Filter · 24 or 12 dB / Chorus / Reverb / Drift / Accent / Glide / Loop / Raw saws"
+    ],
+    [
+      "11",
+      "Fold",
+      "39",
+      "Superstage / Square + square",
+      "Detune / Cutoff / Resonance / Attack / Decay and release / Level / Tune / Filter envelope / Chord / Side mix / Sustain / High pass / Octave · 2 neutral / Filter · 24 or 12 dB / Chorus / Reverb / Drift / Accent / Glide / Loop / Raw saws"
+    ]
+  ]
+}

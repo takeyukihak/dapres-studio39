@@ -1,0 +1,47 @@
+name: Studio 39 audio and MIDI checks
+
+'on':
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check release manifests
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          shasum -a 256 -c SHA256SUMS >/dev/null
+          (cd Native && shasum -a 256 -c SHA256SUMS >/dev/null)
+      - name: Build the audio tests from bundled sources
+        run: |
+          test "$(uname -m)" = arm64
+          cmake -S Native -B build -G "Unix Makefiles" \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DDAPRES_CLASSIC=OFF
+          cmake --build build --parallel 2 --target ClassicTests EngineTests InputTests StudioTests
+      - name: Check the engines and audio inputs
+        run: |
+          for suite in ClassicTests EngineTests InputTests StudioTests; do
+            echo "Running $suite"
+            "build/$suite" | tail -n 1
+          done
+      - name: Check MIDI note handling and MPE
+        run: |
+          for suite in MonoKeysTests AccordMPETests; do
+            c++ -std=c++17 -O2 -UNDEBUG "Native/tests/$suite.cpp" -o "build/$suite"
+            "build/$suite"
+          done

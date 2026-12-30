@@ -1,0 +1,1 @@
+PASS lower zone, per-channel pressure and CC74, held pitch, four release states, RPN 0/6, master bend, priorities, sustain, glide, equal notes, panic

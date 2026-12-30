@@ -1,0 +1,15 @@
+{
+  "version": "0.7.4",
+  "host": "Pedalboard 0.9.26",
+  "controller_checks": [
+    0,
+    136,
+    137,
+    232,
+    233,
+    240
+  ],
+  "states_loaded": 241,
+  "audio_exact": 241,
+  "mismatches": []
+}

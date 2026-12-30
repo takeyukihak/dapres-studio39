@@ -1,0 +1,6 @@
+ready 1
+1 [({'mode': 'Grains', 'variation': 'Original'}, 0), ({'mode': 'Stretch', 'variation': 'Original'}, 0), ({'mode': 'Loop delay', 'variation': 'Original'}, 0)]
+ready 3
+3 [({'mode': 'Grains', 'variation': 'Original'}, 0), ({'mode': 'Stretch', 'variation': 'Original'}, 0), ({'mode': 'Loop delay', 'variation': 'Original'}, 0), ({'mode': 'Grains', 'variation': 'SP Oliverb'}, 0)]
+ready 4
+4 [({'mode': 'Grains', 'variation': 'Original'}, 0), ({'mode': 'Stretch', 'variation': 'Original'}, 0), ({'mode': 'Loop delay', 'variation': 'Original'}, 0), ({'mode': 'Grains', 'variation': 'SP Oliverb'}, 0)]

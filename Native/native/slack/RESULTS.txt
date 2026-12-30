@@ -1,0 +1,34 @@
+D’APRÈS / Resonance 17 / Slack — numerical verification
+Linux 6.18.64 x86_64
+g++ (Debian 14.2.0-19) 14.2.0
+v24.24.0
+C++17, -O2 -ffp-contract=off
+PASS native: silence, note off, isolation, reset, 4 simultaneous notes, pitch bend, parameter bounds
+PASS native: 48 kHz, MIDI 52, velocity 0.98, 1 s: 64 contacts (wide gap 0, soft 0)
+PASS stress: 1440000 frames, peak 0.4267, C++ new calls 0
+No trigger          0 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Soft                0 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Medium             32 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Hard               64 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Wide gap            0 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Offset 23          64 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Pitch bend         57 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Four voices       303 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Motion             81 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Tight gap         420 contacts, peak error 0.000e+0 RMSE 0.000e+0
+PASS Studio 30 Slack comparison, 504000 stereo frames, 21000 contact checks, peak error 0
+C++17, -O1 -ffp-contract=off AddressSanitizer and UndefinedBehaviorSanitizer (leak detection disabled)
+PASS native: silence, note off, isolation, reset, 4 simultaneous notes, pitch bend, parameter bounds
+PASS native: 48 kHz, MIDI 52, velocity 0.98, 1 s: 64 contacts (wide gap 0, soft 0)
+PASS stress: 1440000 frames, peak 0.4267, C++ new calls 0
+No trigger          0 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Soft                0 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Medium             32 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Hard               64 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Wide gap            0 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Offset 23          64 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Pitch bend         57 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Four voices       303 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Motion             81 contacts, peak error 0.000e+0 RMSE 0.000e+0
+Tight gap         420 contacts, peak error 0.000e+0 RMSE 0.000e+0
+PASS Studio 30 Slack comparison, 504000 stereo frames, 21000 contact checks, peak error 0

@@ -1,0 +1,83 @@
+Facet and Alloy / C++17 host verification / 2026-12-29
+Linux x86_64
+GCC 14.2 -O2, -fno-strict-aliasing -fwrapv -ffp-contract=off
+1 00  peak 0.1323887 RMS 0.0256782
+1 01  peak 0.2224596 RMS 0.0517487
+1 02  peak 0.3244211 RMS 0.1448216
+1 03  peak 0.1732313 RMS 0.0264108
+1 04  peak 0.2454447 RMS 0.0717885
+1 05  peak 0.2210255 RMS 0.0584249
+1 06  peak 0.1045169 RMS 0.0152319
+1 07  peak 0.1821145 RMS 0.1221746
+1 08  peak 0.2150294 RMS 0.0379635
+1 09  peak 0.1624502 RMS 0.0300321
+1 10  peak 0.2006469 RMS 0.0510716
+1 11  peak 0.2044596 RMS 0.0275251
+1 12  peak 0.2354106 RMS 0.0322214
+1 13  peak 0.1476096 RMS 0.0221232
+1 14  peak 0.1723296 RMS 0.0303827
+1 15  peak 0.2886385 RMS 0.0267309
+1 16  peak 0.2508946 RMS 0.0183254
+1 17  peak 0.2117700 RMS 0.0325945
+1 18  peak 0.2140654 RMS 0.0072105
+1 19  peak 0.0538875 RMS 0.0026596
+1 20  peak 0.2926708 RMS 0.0130032
+1 21  peak 0.2107735 RMS 0.0196265
+1 22  peak 0.2011758 RMS 0.0118141
+1 23  peak 0.2350837 RMS 0.0100658
+PASS kind 1: 24 models, onset and release, bend, velocity, four lanes, mixed instances, bounds, random isolation, operator new count 0
+2 00  peak 0.2479838 RMS 0.1435549
+2 01  peak 0.3189936 RMS 0.2545369
+2 02  peak 0.2501970 RMS 0.1195656
+2 03  peak 0.2382927 RMS 0.1334243
+2 04  peak 0.3053301 RMS 0.1549786
+2 05  peak 0.4025024 RMS 0.2576143
+2 06  peak 0.2510245 RMS 0.1280060
+2 07  peak 0.2478716 RMS 0.1773979
+2 08  peak 0.2360992 RMS 0.1039140
+2 09  peak 0.2997912 RMS 0.1272021
+2 10  peak 0.3194660 RMS 0.2139192
+2 11  peak 0.2906964 RMS 0.1334304
+2 12  peak 0.2952958 RMS 0.1607537
+2 13  peak 0.1540807 RMS 0.0576128
+2 14  peak 0.3009833 RMS 0.0492513
+2 15  peak 0.2719306 RMS 0.1081728
+2 16  peak 0.2227959 RMS 0.1441516
+2 17  peak 0.2865916 RMS 0.1305319
+2 18  peak 0.1976102 RMS 0.0821730
+2 19  peak 0.2907003 RMS 0.1274014
+2 20  peak 0.2975095 RMS 0.1278747
+2 21  peak 0.2152300 RMS 0.1039277
+2 22  peak 0.2503278 RMS 0.0948412
+2 23  peak 0.1618350 RMS 0.0415529
+2 24  peak 0.2754252 RMS 0.0644596
+2 25  peak 0.3155475 RMS 0.2167257
+2 26  peak 0.3307379 RMS 0.2153707
+2 27  peak 0.3399843 RMS 0.2259451
+2 28  peak 0.2124722 RMS 0.0141990
+2 29  peak 0.1656268 RMS 0.0466860
+2 30  peak 0.1236304 RMS 0.0628952
+2 31  peak 0.2426222 RMS 0.1705808
+2 32  peak 0.1532512 RMS 0.0136402
+2 33  peak 0.2233394 RMS 0.0281134
+2 34  peak 0.2607263 RMS 0.0173205
+2 35  peak 0.1472902 RMS 0.0501449
+2 36  peak 0.3037705 RMS 0.0192006
+2 37  peak 0.3033612 RMS 0.1700450
+2 38  peak 0.3020632 RMS 0.1699804
+2 39  peak 0.2848112 RMS 0.1350696
+2 40  peak 0.2598556 RMS 0.0907686
+2 41  peak 0.1006425 RMS 0.0263211
+2 42  peak 0.2742725 RMS 0.1058537
+2 43  peak 0.3499685 RMS 0.1791907
+2 44  peak 0.2372965 RMS 0.0620446
+2 45  peak 0.2006862 RMS 0.0332262
+2 46  peak 0.3132484 RMS 0.2168687
+2 47  peak 0.2947060 RMS 0.0608284
+PASS kind 2: 48 models, onset and release, bend, velocity, four lanes, mixed instances, bounds, random isolation, operator new count 0
+Clang 19.1.7 -O2, same flags
+PASS kind 1: 24 models, onset and release, bend, velocity, four lanes, mixed instances, bounds, random isolation, operator new count 0
+PASS kind 2: 48 models, onset and release, bend, velocity, four lanes, mixed instances, bounds, random isolation, operator new count 0
+GCC 14.2 -O1 ASan + UBSan, leak detector disabled, 0 diagnostics
+PASS kind 1: 24 models, onset and release, bend, velocity, four lanes, mixed instances, bounds, random isolation, operator new count 0
+PASS kind 2: 48 models, onset and release, bend, velocity, four lanes, mixed instances, bounds, random isolation, operator new count 0

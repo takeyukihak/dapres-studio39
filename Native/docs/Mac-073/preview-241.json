@@ -1,0 +1,21 @@
+{
+  "version": "0.7.3",
+  "platform": "Linux x86-64 VST3",
+  "candidate_sha256": "fbdeb5a4997068d40473f3a585bc65f209b7b8fcf3e0fe5590a4b60e56369f78",
+  "method": "Synthetic flattened 33-parameter IComponent payloads, no padProgram or dub parameters, 21 alternate parameters in the old -0.01 to 1.0 domain. Playback compared to split-bank reference renders, not an original preview binary.",
+  "reference_0_through_232": "0.7.1 Facet, 0.28 s, MIDI note 52 velocity 112 on 0.01 off 0.235",
+  "reference_233_through_240": "0.7.2 Facet, 1.20 s, MIDI note 55 velocity 104 on 0.005, explicit DUB Pattern 9",
+  "sample_rate": 48000,
+  "frames_per_block": 127,
+  "controller_checks": [
+    0,
+    136,
+    137,
+    232,
+    233,
+    240
+  ],
+  "states_loaded": 241,
+  "audio_exact": 241,
+  "mismatches": []
+}

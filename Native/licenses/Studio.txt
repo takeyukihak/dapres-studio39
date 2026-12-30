@@ -1,0 +1,1045 @@
+D’APRÈS binaural monitor / adapted KEMAR impulse responses
+HRTF Measurements of a KEMAR Dummy-Head Microphone
+Bill Gardner and Keith Martin, MIT Media Lab Machine Listening Group.
+Measurement data © 1994 MIT Media Laboratory.
+https://sound.media.mit.edu/resources/KEMAR.html
+Equalised horizontal-plane adaptation for 48 kHz. See Stage_EN.md and Ears_EN.md in the Studio 30 source archive.
+
+Mutable Instruments / hardware references for circuit and front panel studies
+Original circuit designs by Émilie Gillet. Ears also credits Tom Whitwell.
+https://github.com/pichenettes/eurorack/tree/f4cfa7697095a28d292bff758beb51deb49b5a86
+Hardware designs released under Creative Commons Attribution-ShareAlike 3.0.
+https://creativecommons.org/licenses/by-sa/3.0/
+D’APRÈS models these designs using numerical approximations, virtual wiring and
+additional controls. Any adaptations of the hardware designs are shared under
+the same terms. See the four circuit notes for assumptions and source links.
+For the derived artwork, front panel layouts and file credits see faces/README.txt.
+Independent software study. No endorsement by the original designers.
+
+Firmware and software notices
+
+// Copyright 2011 Emilie Gillet.
+// Copyright 2012 Emilie Gillet.
+// Copyright 2013 Emilie Gillet.
+// Copyright 2014 Emilie Gillet.
+// Copyright 2015 Emilie Gillet.
+// Copyright 2016 Emilie Gillet.
+// Copyright 2017 Emilie Gillet.
+// Copyright 2017 Fred's Lab.
+// Copyright 2017-2018 Emilie Gillet, Fred's Lab
+// Copyright 2017-2021 Emilie Gillet.
+// Copyright 2018 Emilie Gillet.
+// Copyright 2018 Fred's Lab and Mutable Instruments.
+// Copyright 2019 Emilie Gillet.
+// Copyright 2021 Emilie Gillet.
+// Copyright 2022 Emilie Gillet.
+Except when noted otherwise, all code is copyright Emilie Gillet and is
+released under the MIT License with the following notice:
+
+Copyright 2012 Emilie Gillet.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+-------------------------------------------------------------------------------
+
+The code in third_party/STM is from STMicroelectronics, and released with the
+following notice:
+
+THE PRESENT FIRMWARE WHICH IS FOR GUIDANCE ONLY AIMS AT PROVIDING CUSTOMERS
+WITH CODING INFORMATION REGARDING THEIR PRODUCTS IN ORDER FOR THEM TO SAVE TIME.
+AS A RESULT, STMICROELECTRONICS SHALL NOT BE HELD LIABLE FOR ANY DIRECT,
+INDIRECT OR CONSEQUENTIAL DAMAGES WITH RESPECT TO ANY CLAIMS ARISING FROM THE
+CONTENT OF SUCH FIRMWARE AND/OR THE USE MADE BY CUSTOMERS OF THE CODING
+INFORMATION CONTAINED HEREIN IN CONNECTION WITH THEIR PRODUCTS.
+
+-------------------------------------------------------------------------------
+
+The code in programming/serial is from Ivan A-R, and released under the GPL with
+the following notice:
+
+Author: Ivan A-R <ivan@tuxotronic.org>
+Project page: http://tuxotronic.org/wiki/projects/stm32loader
+
+This file is part of stm32loader.
+
+stm32loader is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
+Software Foundation; either version 3, or (at your option) any later
+version.
+
+stm32loader is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with stm32loader; see the file COPYING3.  If not see
+<http://www.gnu.org/licenses/>.
+Émilie Gillet — DSP source headers, under the same MIT terms above.
+Copyright 2014, 2015, 2017, 2019 Emilie Gillet.
+https://github.com/pichenettes/eurorack/tree/f4cfa7697095a28d292bff758beb51deb49b5a86
+
+==============================================================================
+The LLVM Project is under the Apache License v2.0 with LLVM Exceptions:
+==============================================================================
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+    TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+    1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+    2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+    3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+    4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+    5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+    6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+    7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+    8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+    9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+    END OF TERMS AND CONDITIONS
+
+    APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+    Copyright [yyyy] [name of copyright owner]
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+
+
+---- LLVM Exceptions to the Apache 2.0 License ----
+
+As an exception, if, as a result of your compiling your source code, portions
+of this Software are embedded into an Object form of such source code, you
+may redistribute such embedded portions in such Object form without complying
+with the conditions of Sections 4(a), 4(b) and 4(d) of the License.
+
+In addition, if you combine or link compiled forms of this Software with
+software that is licensed under the GPLv2 ("Combined Software") and if a
+court of competent jurisdiction determines that the patent provision (Section
+3), the indemnity provision (Section 9) or other Section of the License
+conflicts with the conditions of the GPLv2, you may retroactively and
+prospectively choose to deem waived or otherwise exclude such Section(s) of
+the License, but only in their entirety and only with respect to the Combined
+Software.
+
+==============================================================================
+Software from third parties included in the LLVM Project:
+==============================================================================
+The LLVM Project contains third party software which is under different license
+terms. All such code will be identified clearly using at least one of two
+mechanisms:
+1) It will be in a separate directory tree with its own `LICENSE.txt` or
+   `LICENSE` file at the top containing the specific license and restrictions
+   which apply to that software, or
+2) It will contain specific license and restriction terms at the top of every
+   file.
+
+==============================================================================
+Legacy LLVM License (https://llvm.org/docs/DeveloperPolicy.html#legacy):
+==============================================================================
+
+The libc++ library is dual licensed under both the University of Illinois
+"BSD-Like" license and the MIT license.  As a user of this code you may choose
+to use it under either license.  As a contributor, you agree to allow your code
+to be used under both.
+
+Full text of the relevant licenses is included below.
+
+==============================================================================
+
+University of Illinois/NCSA
+Open Source License
+
+Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT
+
+All rights reserved.
+
+Developed by:
+
+    LLVM Team
+
+    University of Illinois at Urbana-Champaign
+
+    http://llvm.org
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal with
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+    * Redistributions of source code must retain the above copyright notice,
+      this list of conditions and the following disclaimers.
+
+    * Redistributions in binary form must reproduce the above copyright notice,
+      this list of conditions and the following disclaimers in the
+      documentation and/or other materials provided with the distribution.
+
+    * Neither the names of the LLVM Team, University of Illinois at
+      Urbana-Champaign, nor the names of its contributors may be used to
+      endorse or promote products derived from this Software without specific
+      prior written permission.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
+CONTRIBUTORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH THE
+SOFTWARE.
+
+==============================================================================
+
+Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+musl as a whole is licensed under the following standard MIT license:
+
+----------------------------------------------------------------------
+Copyright © 2005-2020 Rich Felker, et al.
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+----------------------------------------------------------------------
+
+Authors/contributors include:
+
+A. Wilcox
+Ada Worcester
+Alex Dowad
+Alex Suykov
+Alexander Monakov
+Andre McCurdy
+Andrew Kelley
+Anthony G. Basile
+Aric Belsito
+Arvid Picciani
+Bartosz Brachaczek
+Benjamin Peterson
+Bobby Bingham
+Boris Brezillon
+Brent Cook
+Chris Spiegel
+Clément Vasseur
+Daniel Micay
+Daniel Sabogal
+Daurnimator
+David Carlier
+David Edelsohn
+Denys Vlasenko
+Dmitry Ivanov
+Dmitry V. Levin
+Drew DeVault
+Emil Renner Berthing
+Fangrui Song
+Felix Fietkau
+Felix Janda
+Gianluca Anzolin
+Hauke Mehrtens
+He X
+Hiltjo Posthuma
+Isaac Dunham
+Jaydeep Patil
+Jens Gustedt
+Jeremy Huntwork
+Jo-Philipp Wich
+Joakim Sindholt
+John Spencer
+Julien Ramseier
+Justin Cormack
+Kaarle Ritvanen
+Khem Raj
+Kylie McClain
+Leah Neukirchen
+Luca Barbato
+Luka Perkov
+M Farkas-Dyck (Strake)
+Mahesh Bodapati
+Markus Wichmann
+Masanori Ogino
+Michael Clark
+Michael Forney
+Mikhail Kremnyov
+Natanael Copa
+Nicholas J. Kain
+orc
+Pascal Cuoq
+Patrick Oppenlander
+Petr Hosek
+Petr Skocik
+Pierre Carrier
+Reini Urban
+Rich Felker
+Richard Pennington
+Ryan Fairfax
+Samuel Holland
+Segev Finer
+Shiz
+sin
+Solar Designer
+Stefan Kristiansson
+Stefan O'Rear
+Szabolcs Nagy
+Timo Teräs
+Trutz Behn
+Valentin Ochs
+Will Dietz
+William Haddon
+William Pitcock
+
+Portions of this software are derived from third-party works licensed
+under terms compatible with the above MIT license:
+
+The TRE regular expression implementation (src/regex/reg* and
+src/regex/tre*) is Copyright © 2001-2008 Ville Laurikari and licensed
+under a 2-clause BSD license (license text in the source files). The
+included version has been heavily modified by Rich Felker in 2012, in
+the interests of size, simplicity, and namespace cleanliness.
+
+Much of the math library code (src/math/* and src/complex/*) is
+Copyright © 1993,2004 Sun Microsystems or
+Copyright © 2003-2011 David Schultz or
+Copyright © 2003-2009 Steven G. Kargl or
+Copyright © 2003-2009 Bruce D. Evans or
+Copyright © 2008 Stephen L. Moshier or
+Copyright © 2017-2018 Arm Limited
+and labelled as such in comments in the individual source files. All
+have been licensed under extremely permissive terms.
+
+The ARM memcpy code (src/string/arm/memcpy.S) is Copyright © 2008
+The Android Open Source Project and is licensed under a two-clause BSD
+license. It was taken from Bionic libc, used on Android.
+
+The AArch64 memcpy and memset code (src/string/aarch64/*) are
+Copyright © 1999-2019, Arm Limited.
+
+The implementation of DES for crypt (src/crypt/crypt_des.c) is
+Copyright © 1994 David Burren. It is licensed under a BSD license.
+
+The implementation of blowfish crypt (src/crypt/crypt_blowfish.c) was
+originally written by Solar Designer and placed into the public
+domain. The code also comes with a fallback permissive license for use
+in jurisdictions that may not recognize the public domain.
+
+The smoothsort implementation (src/stdlib/qsort.c) is Copyright © 2011
+Valentin Ochs and is licensed under an MIT-style license.
+
+The x86_64 port was written by Nicholas J. Kain and is licensed under
+the standard MIT terms.
+
+The mips and microblaze ports were originally written by Richard
+Pennington for use in the ellcc project. The original code was adapted
+by Rich Felker for build system and code conventions during upstream
+integration. It is licensed under the standard MIT terms.
+
+The mips64 port was contributed by Imagination Technologies and is
+licensed under the standard MIT terms.
+
+The powerpc port was also originally written by Richard Pennington,
+and later supplemented and integrated by John Spencer. It is licensed
+under the standard MIT terms.
+
+All other files which have no copyright comments are original works
+produced specifically for use as part of this library, written either
+by Rich Felker, the main author of the library, or by one or more
+contibutors listed above. Details on authorship of individual files
+can be found in the git version control history of the project. The
+omission of copyright and license comments in each file is in the
+interest of source tree size.
+
+In addition, permission is hereby granted for all public header files
+(include/* and arch/*/bits/*) and crt files intended to be linked into
+applications (crt/*, ldso/dlstart.c, and arch/*/crt_arch.h) to omit
+the copyright notice and permission notice otherwise required by the
+license, and to use these files without any requirement of
+attribution. These files include substantial contributions from:
+
+Bobby Bingham
+John Spencer
+Nicholas J. Kain
+Rich Felker
+Richard Pennington
+Stefan Kristiansson
+Szabolcs Nagy
+
+all of whom have explicitly granted such permission.
+
+This file previously contained text expressing a belief that most of
+the files covered by the above exception were sufficiently trivial not
+to be subject to copyright, resulting in confusion over whether it
+negated the permissions granted in the license. In the spirit of
+permissive licensing, and of not having licensing issues being an
+obstacle to adoption, that text has been removed.
+MIT License
+
+Copyright 2013 Emilie Gillet
+Copyright 2026 Georgios Jason Efstathiou
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+D’APRÈS / Studio 39   •   Alternate DSP   •   2026-12-30
+Original instruments and DSP by Émilie Gillet, Mutable Instruments.
+Original copyrights and licences are retained in the source and licence files.
+D’APRÈS browser adapters and host changes are distributed under GPL-3.0-or-later.
+See ../GPL-3.txt and ../Notices.txt. Twigs portions follow twigs/LICENSE.
+These are selected ports for a browser, independent of the original makers.
+
+Build from this directory with Python 3, Zig 0.13.0 on PATH and an empty obj
+directory. Run python3 build.py then, from the parent, bash verify-39.sh.
+Remove obj before changing headers. No external runtime or audio fetch is
+required. Source snapshots are subsets of the following revisions.
+
+https://github.com/mqtthiqs/parasites/tree/32fa66f5acce1bff2f0a7bdd041e29bad3222557
+https://github.com/patrickdowling/superparasites/tree/2e9ed7c8c860121baa287ccecfa0de4f4000dd7d
+https://github.com/mqtthiqs/stmlib/tree/8ab2aaee77cbacb47b646d46d22ee5d358effe2d
+https://github.com/timchurches/Mutated-Mutables/tree/b9b222e26b1f75ffc48111ea06c8d8eb71c884f5
+https://github.com/qiemem/eurorack/tree/6057666614b8cb3ca3708a99a332f8784e4822ff
+https://github.com/pichenettes/stmlib/tree/d18def816c51d1da0c108236928b2bbd25c17481
+https://github.com/Dylan-Bolink/eurorack/tree/fb3622424b671ea8b3b3159bd6a5a8de89963381
+https://github.com/arirusso/twigs/tree/724790dd0faa252cdd74731c56bd16148095bb56
+https://github.com/andreasjansson/plaits-duo/tree/301657f0d69ed1ea1e390aebde942f527d23b2e9
+https://github.com/rcrogers/yarns-loom/tree/7d49fdec18b032513fbb27f37d4664355e11f671
+https://github.com/rcrogers/mutable-instruments-stmlib/tree/11a3d3c895a579d9eb1c681eecea3bbed26118c4
+https://github.com/insolentconstruct/eurorack/tree/ac11d7f1756dbadb2c52db59fec27eb4c3e8a030
+https://github.com/ukyzky/eurorack/tree/36d9f215457a6994af1585aa00b217bb375b2bf5
+https://github.com/lylepmills/eurorack/tree/eccf089b3e0017ac93b89790a5d696f600ca45ce
+
+Parasites (Matthias Puech) supplies Clouds, Warps, Tides and the Frames
+Euclidean processor. Sheep recompiles Tides with WAVETABLE_HACK.
+Superparasites (Patrick Dowling) adds the Julius Kammerl modes. The host
+uses 1 ms blocks and adapts rate, controls and memory to the browser.
+Clouds quality and freeze are independent of base buffer slots. At 48 kHz
+the return uses interpolation from 32 kHz. The algorithm, level and trigger
+mapping may differ from the hardware. Reverse applies to granular operation.
+Bees and Dead Man’s Catch (Tim Churches) supply oscillator and processor
+banks. Bytebeat divisors that could be zero are guarded for WebAssembly.
+Stages uses Bryan Head’s envelope with a six-lane Studio stagger.
+Freshets and Truchets use Dylan Bolink’s alternate engine and pattern code.
+Twigs uses Ari Russo’s control laws and a Studio clock scheduler.
+Plaits Duo uses Andreas Jansson’s paired voice and stereo processing.
+Loom uses Chris Rogers’ oscillator and envelope with portable fixed-point
+multiply and saturation, a host DAC block definition and 45 to 48 kHz
+monitor conversion. Drizzlet (Insolent Construct) supplies Abyss and modal
+resonance. Resonance uses Lyle Mills’ Mini-Elements and insertion sorting
+for note filtering. Marbles uses ukyzky’s RandomSequence, with one volatile
+slot and a Studio monitor. Other firmware settings and hardware drivers
+are not implied. The two Grids and Marbles map links share one binary.
+Diagrams, rack signals, original trace data and visual indicators may still
+describe the underlying base patch. No claim of hardware equivalence.
+
+Studio 39 / Palette uses Lyle Mills’ palette_seed3 FwVoice and generated
+96-engine table with the bundled Plaits sources. No board-specific loaders.
+Frames Poly LFO uses Parasites. Qiemem Advanced runs six single segments at
+31.25 kHz with held output, one shared gate and individually adjustable pairs.
+The two delay switch states use the same routine. Group editing and calibration
+are outside this host. Controls in these builds are mapped to Studio timing.
+
+Studio 39 / Combust's Lenticular (ARS, Stretch, Loop and Voice) and
+almogzach's Overcast (four-voice engine, effects and five internal DX banks).
+The former disables two test prints, the latter uses insertion sort for
+four notes. Both use Studio I/O at 48 kHz with internal processing at 32 kHz.
+See each adapter for the parameter mapping. No hardware configurator,
+firmware flashing or persistent hardware slot emulation.
+Current also includes Freshets' chord table and both attractor pairs.
+https://github.com/ErnestG4/Lenticular/tree/02a0b143ce097e32fe387214fdb5b0f10c213c40
+https://github.com/almogzach/overcast/tree/08f1f5cd3c42caf99632293b4d2ffc4c7b50d36b
+
+BRIBESTAGES v1.1 by Bribery, based on Qiemem. See bribe/LICENSE and
+https://github.com/thisisbribery/bribestages . The adapter processes
+8-sample blocks at 31.25 kHz. Six Sync LFOs share one clock. Follow uses
+alternating left/right input and Freeze holds all six envelopes. Linked
+ramps use a five-bit split mask for the 32 possible contiguous partitions.
+Each head carries the envelope. Other outputs indicate active segments.
+These are three separate patches. Arbitrary mixed segment types across
+chained physical modules, hardware calibration and flash storage are absent.
+
+Studio 39 / Additional engines and panel behaviour
+Superstage by Will Axelsson, MIT. The hardware-independent voice runs at
+31.25 kHz in blocks of eight. Six outputs are mapped to the stage monitor.
+Stereo uses outputs 5 and 6. Selected controls include three waves, the
+chord knob, two filters, five chorus positions, two reverbs and drift.
+There is no VCV Rack runtime, calibration or physical button state storage.
+Restrung uses the upstream slice sequencer, clock, slicer and stereo
+16-bit delay line. The maximum is 1,572,856 samples at 48 kHz. The Studio
+tempo supplies sixteenths. Hardware memory formats, front-end gain, echo,
+sample import and storage are separate from this port. See restrung/LICENSE.
+Braids Renaissance by Tom Burns uses 57 macro oscillator selections,
+including the two SAM banks in this revision. Studio controls expose
+timbre, colour and the first seven scale positions. Sources retain their
+original notices. Hardware settings and sample bank editors are not included.
+Rings Live by Tom Burns supplies the model-switch behaviour mapped in
+../ring-live.js. Tap for model, hold 600 ms for bank. The browser monitor
+uses the existing Rings engine. Triggering clears the current alternative.
+https://github.com/13i313/superstage/releases/tag/v2026.12.01
+https://github.com/iikku/beads-restrung
+https://github.com/boourns/eurorack/releases/tag/renaissance-0.4
+https://github.com/boourns/eurorack/releases/tag/rings_live_v1.0
+restrung  46276b069b0025956cc36ae3c25f7950bfa674bc
+renaissance  071fd20c7798ba881090b0dfa4409e2ce6e7215e
+superstage  410955a21a206037c7451c28fa8aa868af7b719b
+rings-live  071fd20c7798ba881090b0dfa4409e2ce6e7215e
+
+Studio 39 / Padbangers Plaits 2.0, MIT
+https://github.com/padbangers/padbangers-plaits/tree/047f50a5a610dedce9f4484a614a3af3f310a94c
+https://github.com/lylepmills/eurorack/tree/83f86ae77f4078740c6cf64cbee397eeae5931cd
+The three 32-slot recipes share engines. StepSequencer, TuringMachine,
+ScaleQuantizer and OutputFilter come from the upstream patch. Chords
+Supersaw comes from its pinned Palette base, with the macro field renamed
+twist. The other models use the Studio Palette build and gain table.
+The panel maps the two sequencers, seed, scales, trigger input and filters.
+Filter modes replace the LPG and may sustain after a note ends. Use the
+LPG for gated playback. Turing length is capped at eight. Calibration,
+CV normalisation, full button menus, author gain trims and flash storage
+are not reproduced. See padbangers/CREDITS-LICENSES.txt and LICENSE.
+
+Studio 39 / DUB STAB PLAITS, MIT
+https://github.com/Narti-Live/dub-base-Plaits/tree/2f4b677cf73ec25c7b89a024ef8d052c20970287
+https://github.com/pichenettes/eurorack/tree/f4cfa7697095a28d292bff758beb51deb49b5a86
+Eight models, 101 patterns. Use the clock or trigger input. The upstream
+patch uses insertion sort here and omits an unused header. The audio
+output feeds both channels. The hardware AUX pitch voltage is omitted.
+See dub/LICENSE and dub.cpp.
+
+Accord / Yarns MPE, MIT
+https://github.com/efstajas/yarns-mpe/tree/ad4665b40a4cd8ce0a2992a5268f1287a9590ed8
+See ../Yarns-MPE.txt. Studio implements the 1M layout in yarns.cc.
+Channel 1 is the master and 2–16 are members. MIDI/CV → Expression →
+MPE 1M. Lanes 1–4 carry pitch, velocity, slide (CC74) and pressure.
+Save the setup to a program. Other MPE layouts and hardware outputs
+are outside this port.
+
+Studio 39 / Frost · Overcast user DX banks
+Choose a DX7 mode, select a destination and import a local 4,104-byte
+32-voice Yamaha DX7 SysEx bulk file. The last data byte is checked against
+the sum of the 4,096 patch bytes. A rejected file leaves the current bank
+unchanged. Factory restores the selected mode's built-in voices. Changing
+mode keeps imported banks but switches playback to Factory. Save setting
+stores all three user slots in this browser. Export .syx returns the
+selected user bank, including its original header. No MIDI hardware write.
+User voices use the engine's 0 dB trim. This feature applies to Studio
+in a browser. Native 0.7.2 still has five factory banks only.
+MIT License
+
+Copyright (c) 2026 almogzach (Overcast)
+Portions copyright (c) 2014-2021 Emilie Gillet (Mutable Instruments), MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The eurorack submodule (Mutable Instruments' code) keeps its own licences:
+software under the MIT License, hardware under CC BY-SA 3.0.
+Copyright 2016 Ari Russo
+
+Licensed under the GPL, Version 3.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.gnu.org/licenses/gpl-3.0.en.html
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+MIT License
+
+Copyright 2012-2018 Emilie Gillet (Mutable Instruments).
+Multi-mode and bipolar firmware changes copyright joeSeggiola and qiemem.
+Linking and Follow changes copyright 2026 Bribery.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+Mutable Instruments is a registered trademark. This is an unofficial firmware,
+not made or supported by Mutable Instruments.
+MIT License
+
+Copyright (c) 2017-2021 Emilie Gillet
+Copyright (c) 2026 Insolent Construct
+Copyright (c) 2026 Restrung contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+MIT License
+
+Copyright (c) 2026 Will Axelsson
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+Third-party work and credits
+-------------------------------------------------------------------------------
+
+JP-8000 supersaw detune table {0, 128, -128, 816, -824, 1408, -1440}
+  Reverse-engineered from the Roland JP-8000 DSP by Giulioz ("From Silicon to
+  Darude Sand-storm: breaking famous synthesizer DSPs", 39C3, 2025).
+  Taken via ÜBERSAW, https://github.com/house-of-houses/ubersaw
+  Copyright (c) 2026 ÜBERSAW Contributors, MIT License.
+  No Roland ROM code is used.
+
+Detune knob curve (11th-order polynomial) and supersaw measurements
+  Adam Szabo, "How to Emulate the Super Saw", KTH Royal Institute of
+  Technology, 2010.
+
+Stages hardware constants and conventions (sample rate, block size, DAC
+scaling, CV smoothing coefficients, Ouroboros mode as a model)
+  Mutable Instruments Stages firmware by Emilie Gillet,
+  https://github.com/pichenettes/eurorack (stages/), MIT License.
+Padbangers Plaits (sound sets: Original, Alt Sounds, Techno)
+Credits and licenses
+=================================================
+
+Padbangers Plaits is an alternative firmware for Mutable Instruments Plaits.
+It is built from the work of the people listed below. Every part is released
+under the MIT license; the full license text is at the end of this file and
+applies to each copyright notice listed here.
+
+Not affiliated with Mutable Instruments, Rubato Audio or any of the authors.
+
+
+Original firmware
+-----------------
+Plaits firmware, stmlib
+  Copyright (c) 2016 Emilie Gillet (Mutable Instruments)
+  https://github.com/pichenettes/eurorack
+
+Plaits Palette (base of this firmware: model registry, banks, options menu,
+TWIST, sub-oscillator, attenuverter drift/step and more)
+  Copyright (c) 2026 Lyle Mills (Rubato Audio)
+  https://github.com/lylepmills/eurorack
+
+
+Models
+------
+Braids models: Toy, Morph, Saw Square, CSaw, Sub Osc, Wave Paraphonic
+  (Original); CSaw, Sub Osc, Raw FM, Fold, Saw Swarm, Bowed, Kick, Snare,
+  Cymbal (Alt Sounds); Saw Square, Sub Osc, CSaw, Morph, Triple, Fold, Dual
+  Sync, Saw Swarm, Raw FM, Wave Paraphonic, Struck Bell, Saw Comb, Ring Mod
+  (Techno)
+  Copyright (c) 2012 Emilie Gillet (Mutable Instruments)
+
+Braids Renaissance models: Wavetable Scale Stack, Wavetable Diatonic Chord
+  (Original); Wavetable Diatonic Chord, Diatonic Chord (Alt Sounds);
+  Wavetable Diatonic Chord (Techno)
+  Copyright (c) 2012 Emilie Gillet
+  Copyright (c) 2018 Tom Burns
+
+Rubato Lab models: Rulefield (Original); Rulefield, GENDY, Pulsar,
+  Scanned, Glisson, Loopback, Undertow, Spectral Spiral, Helix, Reed Pipe,
+  Skins, Metalwork, Shakers (Alt Sounds); Undertow, Loopback, Pulsar, Helix
+  (Techno)
+  Copyright (c) 2026 Lyle Mills
+
+Shakers is derived from The Synthesis ToolKit in C++ (STK)
+  Copyright (c) 1995--2023 Perry R. Cook and Gary P. Scavone
+  https://github.com/thestk/stk
+  STK asks (not as a binding provision) that modifications be sent to the
+  original developer so they can be incorporated into the canonical version.
+
+Acid, Analog Clap, Analog Percussion (Alt Sounds); Acid (Techno)
+  Copyright (c) 2026 Dylan Bolink
+
+Acid: feedback-path highpass, feedback waveshaper and resonance taper from
+  Open303
+  Copyright (c) 2009 Robin Schmidt (www.rs-met.com)
+
+Supersaw Chords (Alt Sounds, Techno), modified from Chords by Emilie Gillet
+  Copyright (c) 2026 Dirk Hoppmann
+
+
+Step sequencer
+--------------
+Pattern generation and clocking follow DUB STAB PLAITS
+  Copyright (c) 2026 Narti Live
+  https://github.com/Narti-Live/dub-base-Plaits
+
+
+Turing Machine
+--------------
+The idea of the looping random shift register comes from the Turing Machine
+by Tom Whitwell (Music Thing Modular), https://www.musicthing.co.uk
+Independent implementation; no code or circuit of the original is used.
+
+
+Padbangers changes
+------------------
+Button gestures, step sequencer integration, Turing Machine, attenuverter controls, options
+menu layout, output filters (ladder, 303-style, high-pass, LP/HP, comb),
+manuals
+  Copyright (c) 2026 Padbangers
+  https://padbangers.com
+
+
+MIT License
+-----------
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+MIT License
+
+Copyright (c) 2026 Padbangers
+Copyright (c) 2026 Lyle Mills (Rubato Audio)
+Copyright (c) 2016 Emilie Gillet (Mutable Instruments)
+Further copyright holders of included and patched code: see CREDITS-LICENSES.txt.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+MIT License
+
+Copyright (c) 2026 Narti Live
+Plaits firmware Copyright (c) 2016-2021 Emilie Gillet
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The app's panel font is Inter (SIL Open Font License 1.1). The website uses
+Barlow Condensed (SIL OFL 1.1), self-hosted in assets/fonts/.

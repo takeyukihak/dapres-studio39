@@ -1,0 +1,534 @@
+{
+  "platform": "Linux x86_64 VST3",
+  "version": "0.7.0",
+  "DAPRES_CLASSIC": "OFF",
+  "products": 29,
+  "checked": 29,
+  "successful": 29,
+  "passed": 1363,
+  "failed": 0,
+  "results": [
+    {
+      "name": "Resonance",
+      "version": "0.7.0",
+      "binary_sha256": "6654e3be26933597980c19d98397634b75ff3733e3bc569e49b370ff8c813be6",
+      "moduleinfo_sha256": "9d58b11867ecb23beed9f9eb75cc147093e69062973064a176f3c2564feadc7c",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "0821b2e4dd540a237faf840caacaec78b22e0ceff79bee01f4ff22ccc23ffba3",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707252733137",
+        "ABCDEF011234ABCD4461707252733137"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Frost",
+      "version": "0.7.0",
+      "binary_sha256": "707ad576c5d055b168b5daec9d61ee99e43bdb63b1727525a018656aae02ee0f",
+      "moduleinfo_sha256": "74bf519d434cd0bef225eaf27ee42923252ca3552427b5de65b3c5645f8846a6",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "5df3a07c0f1730d157740bb563075303e9ae917789a1af411de7ce89d5925abe",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707246723034",
+        "ABCDEF011234ABCD4461707246723034"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Inflection",
+      "version": "0.7.0",
+      "binary_sha256": "30379fec6a08c61710cbb5bec84c6a9d8e22751c9c991c1b15186cdf0eee2800",
+      "moduleinfo_sha256": "12955f448f75b59ccfd235b59902b8a937aed2e77fa0a5a9547c301190857a8f",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "2c963ff84267248c3574198a872bba6cfab9220bc1ebed88de282700e5fa99a8",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707249663239",
+        "ABCDEF011234ABCD4461707249663239"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Facet",
+      "version": "0.7.0",
+      "binary_sha256": "edac549cd131958406875da0cc3acbcb34c23ee4faaf73b76d9569ce7109307d",
+      "moduleinfo_sha256": "889a262842b6a900590a34e50f4324dfdc8a172ef269e3944460ba92fc7b9c70",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "1804fb0360831bdb95a38637ec3530802a3cb2c7a5a854c20b82367f27135343",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613031",
+        "ABCDEF011234ABCD4461707244613031"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Alloy",
+      "version": "0.7.0",
+      "binary_sha256": "f9df3a478648d72f1d6d97cf48c4a6d18ad431b891803f982df7a98df4c5f64d",
+      "moduleinfo_sha256": "33090786506079af0804e24a001e1172ad5ad5b3e42198db382c7854889d4f20",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "69781f7cbb1325d91b818ac13ba9253a68ed622cfc011932244896cb484111e9",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613032",
+        "ABCDEF011234ABCD4461707244613032"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Matter",
+      "version": "0.7.0",
+      "binary_sha256": "bda6f5275fa9b6eec3a8d530b269ec3692540a96d9fea536c42e93add02fe434",
+      "moduleinfo_sha256": "f9ef909a5492af289faec736ca1897c9f219adeaf1763334edd7401e6b840c6c",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "f26d6921a63901630a5ff492cc4cab7abb42253010ee366a4f8b09ea9e291fb0",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613033",
+        "ABCDEF011234ABCD4461707244613033"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Scatter",
+      "version": "0.7.0",
+      "binary_sha256": "0edafc57d54900b839ab029185255cfa604de7ac3604cc0c8ebea7120cd8ad04",
+      "moduleinfo_sha256": "949967c89a5519d7a242cd8426d5a94514bb2c32c00d332fa9bd916003eff013",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "5ab494e6dcada63c465960e1c77c0f442477dfd8a6bb5833062fb167c3171fb8",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613035",
+        "ABCDEF011234ABCD4461707244613035"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Contact",
+      "version": "0.7.0",
+      "binary_sha256": "9c8dbda0c004689dcffe9252a69be8d6c3099dba9e9d263158e3778e872f39d5",
+      "moduleinfo_sha256": "778dfd554079fffb8a3f787201dae4973d276602c66338fb2c834f0421dafca9",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "437118a393c6f6c35605686750e7234277912fa337ed92b85767da6630e64df6",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613036",
+        "ABCDEF011234ABCD4461707244613036"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Duet",
+      "version": "0.7.0",
+      "binary_sha256": "1a9cb139c719542499d4a757b9d378fd7a8c784c2b1e3cfd6e420be9b48ac087",
+      "moduleinfo_sha256": "fd12f00ec81d5376046abc4fe273c49c4226c580e30617b3ebc191a1737eff1d",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "ec5db2c2e859da4e13c4cb1223ad900c5ab529da871d5552c4acfd4aae2c0813",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613037",
+        "ABCDEF011234ABCD4461707244613037"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Relief",
+      "version": "0.7.0",
+      "binary_sha256": "2bfa43ac8c6e389ed343775c36d354fd11a937d4ceca0ecec5a73b6049639a18",
+      "moduleinfo_sha256": "87778d9364e4be0b5549d1a2197222c1d4f64a54d760f08e00dc0fe037d2f68d",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "37d0276998667a9ea12f9faa69567a3688195c2cc4547c753cde5e0b258230f5",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613038",
+        "ABCDEF011234ABCD4461707244613038"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Fork",
+      "version": "0.7.0",
+      "binary_sha256": "3d41d0cbd51dfbea36fd466a741e19587ffcb2e95e7c9ce94996a883a7e83096",
+      "moduleinfo_sha256": "14177455b1a1c1bb02c1b94724b7f9ed5ffa25b6be9468f952d3dfbed6707c7e",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "3c4d7bb50c622ec90941bbd3f7efff28023f4160f9068a8ea09160615414e391",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613039",
+        "ABCDEF011234ABCD4461707244613039"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Pixel",
+      "version": "0.7.0",
+      "binary_sha256": "38576636f87d7ae6510b716de1830a624fb4af1714c3c904e0a08417d8d978b3",
+      "moduleinfo_sha256": "a91a2fd82778fdc263308c5ce6e14f48d2c6cf007379f4a0b8e5e49f60cde346",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "485ac03d1d0825803934f615f726b6d910c84c41c3539241ed51b7490ff4c9d8",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613130",
+        "ABCDEF011234ABCD4461707244613130"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Fold",
+      "version": "0.7.0",
+      "binary_sha256": "d2618bd9a2759dbb591a2fe5b766241cd198bf7aa33977715f6a54c0bc75257e",
+      "moduleinfo_sha256": "b8d4bd8615f789ad854e42dd9f51123dee5987ea826de7418c42b59cf8e32e3f",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "e7838ac618df22fd0e0afc9f0bfc94d59ff39daaef7bb5c924817a1eaa6a2793",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613131",
+        "ABCDEF011234ABCD4461707244613131"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Quartet",
+      "version": "0.7.0",
+      "binary_sha256": "0ad01065c9ef6fa738d17a9f297d1c606928e4b58f3a10c5f98f66a0e3be6d55",
+      "moduleinfo_sha256": "564fd7242768717233ffc1cddf196bfd5434a39be75ae0447bbcd6f59ec07583",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "718b797e88a6e8e937c1be218fef0af886a42e8bf4f68714340f3a69ec113e21",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613132",
+        "ABCDEF011234ABCD4461707244613132"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Press",
+      "version": "0.7.0",
+      "binary_sha256": "194c7bb590f1024ac7b72ca366e6bc455e2c81a821c2e97a1db68cb15870fa25",
+      "moduleinfo_sha256": "30653ab4f31aae1b832812b04b1f392615f90a344099ca6d9f409303ac88027e",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "393c25c5912b624dab0f5cfbede4ae4a79b8150b4447eaf11fcc682c5495e7a3",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613133",
+        "ABCDEF011234ABCD4461707244613133"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Accord",
+      "version": "0.7.0",
+      "binary_sha256": "ee404bdf16718862ee678ef336f7fa1f4f1d428c9d78d21ed67c94d7db563a81",
+      "moduleinfo_sha256": "e49fa7df2afd254061ac137e9d11c18d9352aaa82aaeed6d0b6a60c9eebb8d32",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "a35c1315cdc7f1051c5805dfb724f7dcbfbed14f9ed0d5ef03b47a40c2bd74e9",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613134",
+        "ABCDEF011234ABCD4461707244613134"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Crest",
+      "version": "0.7.0",
+      "binary_sha256": "29c74e3b5d72e6bd483dadda384fc87f251aa1ae5f8197b8e7a38d25cb6ecbf1",
+      "moduleinfo_sha256": "552955e86da24b3fe282a889e2075b75d4690eae8db4f2226a7f271e989c8ae0",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "91f2a2757d9c94ad2b3d6dea86548aa0fd1116197ad436ace772cba2d13a0066",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613135",
+        "ABCDEF011234ABCD4461707244613135"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Current",
+      "version": "0.7.0",
+      "binary_sha256": "f6446e49555a5a4b9ac8d9bc9895782184c1e71a6a6ef2e2415e703824cd3028",
+      "moduleinfo_sha256": "d0ee1d7fb7bc18d3458f46521f6cbbabf69ba4c6f4d1546ddd10567c9a6faef3",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "226c1d66d5391f7d8a05057da42996d24e6be8110aaf3c2b09821c4645a46139",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613136",
+        "ABCDEF011234ABCD4461707244613136"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Map",
+      "version": "0.7.0",
+      "binary_sha256": "91983febd7295f8a659d2a40bb691fcb7c46a3e8396d411facc06891c3288793",
+      "moduleinfo_sha256": "e599ef86b1115ee3a2b510e7e0f4d4db4d5b074eb90090b0ab2c3fbad3dc0cf2",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "796a838d57f9499ec50af062fe61db71b4c7af28aefa55a138affc5842c078a2",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613138",
+        "ABCDEF011234ABCD4461707244613138"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Divide",
+      "version": "0.7.0",
+      "binary_sha256": "9c28f94fcf4342c17feb271bbb2c9898ecbb7cd009e88cc3e7ce51db1c0d26f7",
+      "moduleinfo_sha256": "28327b9b2c47630c215fabbb998a775a325e8c0e11032fed465289bf2f430e8b",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "37e9b66e6328b3484a89ce2ea881617a01d9b203baa8f8c380b96f2f44118f41",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613139",
+        "ABCDEF011234ABCD4461707244613139"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Liquid",
+      "version": "0.7.0",
+      "binary_sha256": "d75bd3c56f87d835671f7b546adcd40f4dc2ee4723e0dc4032b90ae5ca9878ea",
+      "moduleinfo_sha256": "56f434e84ca165a20b15e09709ee61242e1a4fca961d3dd499c34c3ab46234d2",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "aede517336f925eb2a46e3587216f4c4ca9fde0897c6f9d75c3037ee92e6c8b4",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613230",
+        "ABCDEF011234ABCD4461707244613230"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Strata",
+      "version": "0.7.0",
+      "binary_sha256": "d829f5ee4ab47561b59aae97a6330e8bbb8d11dae6cbe9d3df9216186087c46c",
+      "moduleinfo_sha256": "5c4bdc9d810be65413f9a931800c3b02d8da964350a08a09ada6ac8f73cd096d",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "9af771d7cdd6a77f3362f9ae134a06e82bccd0aad0b05800bed326550284cdc9",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613231",
+        "ABCDEF011234ABCD4461707244613231"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Polarity",
+      "version": "0.7.0",
+      "binary_sha256": "8c35d3ee7d70751a148e872c9d943962bdc852cad6c534790b90aa42c1ca3b30",
+      "moduleinfo_sha256": "1596ceb5d8a35767b5cfbd3f62566cd605cf1874a1c75a87737fd71384d34a6b",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "0fe6f74442e772e2b1503fe5b10eb1bd4e150a0092f09d2ba954d01bf3d739f0",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613232",
+        "ABCDEF011234ABCD4461707244613232"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Balance",
+      "version": "0.7.0",
+      "binary_sha256": "5f5547e9949ef678a78da7256ec09481b92044e69a6ade99cc2c3eea27e88e92",
+      "moduleinfo_sha256": "beeb636eb02a20a042cb2b4527d196d1e79b5b8f279692588eb7d5f43cd1b83d",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "bb5d4be3ee4b7883c8265f8e26f190fee14f01507aabeb05c1f8a772b2a8923c",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613233",
+        "ABCDEF011234ABCD4461707244613233"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Aperture",
+      "version": "0.7.0",
+      "binary_sha256": "23bb4923626319999c8cbb4da42055d19e37ff906f9c108aef5f2b8adbf125f9",
+      "moduleinfo_sha256": "272feb4ce6ef5e22e33e4ec8903259fcf29c37d7717bec0eeae600bdbc1126d5",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "821aa9178c8feb9478e58826e5e9adbcdc97344e40b6a7c82d4aa9b54c18cf34",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613234",
+        "ABCDEF011234ABCD4461707244613234"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Logic",
+      "version": "0.7.0",
+      "binary_sha256": "a3d8d735a5cd86350fe548e151c34c9edbaa644e54528440484cc2dd9e9645e4",
+      "moduleinfo_sha256": "bb49f245e27565251bd64ed7e63d6cfe38ce33c338d4b0585dc851c48ecbf900",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "3fa78f182b4e170b0175d32393065d11ff265755108629d0d55478e74779a8bf",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613235",
+        "ABCDEF011234ABCD4461707244613235"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Junction",
+      "version": "0.7.0",
+      "binary_sha256": "58be4471652a99a41a95498cc0200d0ce79cf5c33b65489f5d9074f7c6ffd442",
+      "moduleinfo_sha256": "b58a10dae1e10818b2bd47942b1b32e0e97f2199d4bc4c7ed37f06c802546ee1",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "123cffdb58220998e4275497757060134a4d7cc2254abca57d9915e53f689639",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613236",
+        "ABCDEF011234ABCD4461707244613236"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Impact",
+      "version": "0.7.0",
+      "binary_sha256": "04980fc4e67356a967a030e5a049efb73339c87d09c8deb41e8d064dc748a9f1",
+      "moduleinfo_sha256": "7c429799e300f084bbf7fd08dd700fb1314b5a5577806cf31bedce7747d83117",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "8eea3678411e758f0d74ff12546d91f367a9de35e297cff927a0ef251dcdb03c",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613237",
+        "ABCDEF011234ABCD4461707244613237"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    },
+    {
+      "name": "Reference",
+      "version": "0.7.0",
+      "binary_sha256": "5e288464148168aa01731378b1f37db9166255577f486324000bb55ed8280298",
+      "moduleinfo_sha256": "2a2518e4f6b236d9a6e38ab6ef2841c8644f3ef8a0f8dbc9ad57af1d58d9e3ec",
+      "validator_sha256": "cf7bc756a43a5b51e5d0b78eb3b974d5441a49a9613e3f0ef8d7250cf9d26023",
+      "passed": 47,
+      "failed": 0,
+      "exit_code": 0,
+      "log_sha256": "c61ffd879e86528c0a93806232c3be24dc346cf622929d6d6c9703d7622b34d6",
+      "class_ids": [
+        "ABCDEF019182FAEB4461707244613238",
+        "ABCDEF011234ABCD4461707244613238"
+      ],
+      "identifiers_ok": true,
+      "metadata_ok": true,
+      "ok": true
+    }
+  ]
+}

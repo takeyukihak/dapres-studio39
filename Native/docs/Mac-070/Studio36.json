@@ -1,0 +1,982 @@
+{
+  "rack-yarns.js": {
+    "host": "c108d63dc65ff3e3efd67606b83392e0b1be890311fa1d68f142bf4df12635aa",
+    "studio36": "c108d63dc65ff3e3efd67606b83392e0b1be890311fa1d68f142bf4df12635aa"
+  },
+  "edges-cross.js": {
+    "host": "eb33b35f6f9f06658c6440a1874c19f1c156b12500cbf6b598fb1033c7418e61",
+    "studio36": "eb33b35f6f9f06658c6440a1874c19f1c156b12500cbf6b598fb1033c7418e61"
+  },
+  "braids-panel.js": {
+    "host": "79631ccb2716250645610569ec3d216a64914fc902627c0a9f07593e2dd360b6",
+    "studio36": "79631ccb2716250645610569ec3d216a64914fc902627c0a9f07593e2dd360b6"
+  },
+  "elements-run.js": {
+    "host": "44ecbfb574bcc8a16a571829ec6d8a5459561c2fbc01d634d6508a2cfae9b29f",
+    "studio36": "44ecbfb574bcc8a16a571829ec6d8a5459561c2fbc01d634d6508a2cfae9b29f"
+  },
+  "rack-compare-spec.js": {
+    "host": "6a73b57e322f2546d0fa60d2892727b941d27a46c2edb828a8624325d7df2a4e",
+    "studio36": "6a73b57e322f2546d0fa60d2892727b941d27a46c2edb828a8624325d7df2a4e"
+  },
+  "voices28.js": {
+    "host": "3f77f93240d89a9f49f297f955002bab10c67deecbb05d881ca301d831de5043",
+    "studio36": "3f77f93240d89a9f49f297f955002bab10c67deecbb05d881ca301d831de5043"
+  },
+  "motion.js": {
+    "host": "7a621b10a16bdb6c828325bcb602838b9ce17fca4f1415e8b2bc94c7c2b966f1",
+    "studio36": "7a621b10a16bdb6c828325bcb602838b9ce17fca4f1415e8b2bc94c7c2b966f1"
+  },
+  "endpoints.js": {
+    "host": "a8495b14aee8729be5ca03f61f935fdd9410cee38b12eec340d905bc61702e92",
+    "studio36": "a8495b14aee8729be5ca03f61f935fdd9410cee38b12eec340d905bc61702e92"
+  },
+  "imprint.js": {
+    "host": "091864c09f7fb5a70cd932ab5ef25079b3a7883720d62f27a9f2e49eef560e93",
+    "studio36": "091864c09f7fb5a70cd932ab5ef25079b3a7883720d62f27a9f2e49eef560e93"
+  },
+  "beads-lamps.js": {
+    "host": "b6821c3c5d1a1bd9a801cc9a1b5222815c7cb1cc8c3a54fc0b1a730648a2b17b",
+    "studio36": "b6821c3c5d1a1bd9a801cc9a1b5222815c7cb1cc8c3a54fc0b1a730648a2b17b"
+  },
+  "mix-load.js": {
+    "host": "bb51168c6c462b6441f55821a12a8ffe5b82e45c7493afcbd234093f283acc3f",
+    "studio36": "bb51168c6c462b6441f55821a12a8ffe5b82e45c7493afcbd234093f283acc3f"
+  },
+  "map-view.js": {
+    "host": "dd986424bf4846da8fc6cdbb9296140f594dd7f8c679baa8fc83a11e8cd87272",
+    "studio36": "dd986424bf4846da8fc6cdbb9296140f594dd7f8c679baa8fc83a11e8cd87272"
+  },
+  "rings-view.js": {
+    "host": "0611289368962c3058bb30ceabd494d769298dae8c7ebb1624b3f8ea36d4d67d",
+    "studio36": "0611289368962c3058bb30ceabd494d769298dae8c7ebb1624b3f8ea36d4d67d"
+  },
+  "branches-panel.js": {
+    "host": "558ac2d9b43ca5df079df9e6cabe64bbb7a24e913e3bf7c3639319d1713cb5d4",
+    "studio36": "558ac2d9b43ca5df079df9e6cabe64bbb7a24e913e3bf7c3639319d1713cb5d4"
+  },
+  "rack-portrait.js": {
+    "host": "913bfacc7f20d1b71259d9c8c72a094d844a001386641464e077410c92ad360d",
+    "studio36": "913bfacc7f20d1b71259d9c8c72a094d844a001386641464e077410c92ad360d"
+  },
+  "plaits-bank-desk.js": {
+    "host": "6f46386376522694f3e76da1758491f7bd2b0abe42ce8e55010f46a7f3a82971",
+    "studio36": "6f46386376522694f3e76da1758491f7bd2b0abe42ce8e55010f46a7f3a82971"
+  },
+  "tides-panel.js": {
+    "host": "995645ba15209d8a96bc7af959dcbd44a81befe071f82bea10cadc8c8eeb8056",
+    "studio36": "995645ba15209d8a96bc7af959dcbd44a81befe071f82bea10cadc8c8eeb8056"
+  },
+  "marbles-capture.js": {
+    "host": "fd4fe35c324c4bdfb0c0fe898946ec18aeb29e2fefb9858d370cd5c6f62b320e",
+    "studio36": "fd4fe35c324c4bdfb0c0fe898946ec18aeb29e2fefb9858d370cd5c6f62b320e"
+  },
+  "listening.js": {
+    "host": "60f446807e0793743ba1a40b2ac12a78b735f6ce91e65330bf0b845a2d19eecc",
+    "studio36": "60f446807e0793743ba1a40b2ac12a78b735f6ce91e65330bf0b845a2d19eecc"
+  },
+  "ears-ridges.js": {
+    "host": "2aaadf469433057bc37b542dfc8d89e5cd290b9acc7eaa6d778c19f91c9756f1",
+    "studio36": "2aaadf469433057bc37b542dfc8d89e5cd290b9acc7eaa6d778c19f91c9756f1"
+  },
+  "yarns-run.js": {
+    "host": "3e220be543a81845db75451a91e1bc96be36e9c7488c1318bc6daeff04c652ce",
+    "studio36": "3e220be543a81845db75451a91e1bc96be36e9c7488c1318bc6daeff04c652ce"
+  },
+  "rack-worklet.js": {
+    "host": "b2e99000b10553de864264ee33b2469b8b7dec9d80aea418861b222527efde51",
+    "studio36": "b2e99000b10553de864264ee33b2469b8b7dec9d80aea418861b222527efde51"
+  },
+  "utility-models.js": {
+    "host": "259ce25e6b5dc5561ecf06d64a353becf8c4d8ac3198e7f40f4af5fd42957e12",
+    "studio36": "259ce25e6b5dc5561ecf06d64a353becf8c4d8ac3198e7f40f4af5fd42957e12"
+  },
+  "hw-analog.js": {
+    "host": "865557b37b7e52dab96740dd7a63f396aebeed577c3e8da63dc8e5a375d4e77b",
+    "studio36": "865557b37b7e52dab96740dd7a63f396aebeed577c3e8da63dc8e5a375d4e77b"
+  },
+  "clouds-panel.js": {
+    "host": "eb232dab19b42069a37abe156228291424c46c6f7244e996bf398ef3b8e43159",
+    "studio36": "eb232dab19b42069a37abe156228291424c46c6f7244e996bf398ef3b8e43159"
+  },
+  "yarns-view.js": {
+    "host": "95398c1e25ad6387ec8525c4325d9008622c7e46bc237bbe9385cbf21c17b170",
+    "studio36": "95398c1e25ad6387ec8525c4325d9008622c7e46bc237bbe9385cbf21c17b170"
+  },
+  "stages-switches.js": {
+    "host": "85b8843c7665c39e6124906fc551c1831592bc7b13a9166a1d6f67288426fc06",
+    "studio36": "85b8843c7665c39e6124906fc551c1831592bc7b13a9166a1d6f67288426fc06"
+  },
+  "cloud-bank.js": {
+    "host": "913dcdb380ac9d0881f564260181b48b865e9f38cbaf28c2ad295fefcdf89fc6",
+    "studio36": "913dcdb380ac9d0881f564260181b48b865e9f38cbaf28c2ad295fefcdf89fc6"
+  },
+  "panel.js": {
+    "host": "f147cfb9b337d98897f61498707549dd69c6f62f858674c6985ab9587808d4bb",
+    "studio36": "f147cfb9b337d98897f61498707549dd69c6f62f858674c6985ab9587808d4bb"
+  },
+  "flow-trace.js": {
+    "host": "bbf480d34fe7282521fe80de780c7d5269ea892f69c4c00d0fd6870bd4acf1be",
+    "studio36": "bbf480d34fe7282521fe80de780c7d5269ea892f69c4c00d0fd6870bd4acf1be"
+  },
+  "complement-rack.js": {
+    "host": "24ed769ded1ac6e8c830d5bbcbaa3daa58f5c2e3897fdb2fb99bd93f0a048d88",
+    "studio36": "24ed769ded1ac6e8c830d5bbcbaa3daa58f5c2e3897fdb2fb99bd93f0a048d88"
+  },
+  "hw-map.js": {
+    "host": "e6ef8e0d305388c362f07dc54a7b95bbb35d38272fa3d0a12fe91d4c16a24098",
+    "studio36": "e6ef8e0d305388c362f07dc54a7b95bbb35d38272fa3d0a12fe91d4c16a24098"
+  },
+  "complement.js": {
+    "host": "5982ed6580267db0ce7b12c617c4a95f5ef6d6897ba132c116a4a8fdea727820",
+    "studio36": "5982ed6580267db0ce7b12c617c4a95f5ef6d6897ba132c116a4a8fdea727820"
+  },
+  "meter.js": {
+    "host": "13c6e43530f75b26741f0e4c428b5e6d93460f2dcac3c3af1fcff6e374f84821",
+    "studio36": "13c6e43530f75b26741f0e4c428b5e6d93460f2dcac3c3af1fcff6e374f84821"
+  },
+  "rack-buffer-worklet.js": {
+    "host": "e1018162778ad528d3c49bb38f5c219460be42868f42ac0008e6eda28fca5eb8",
+    "studio36": "e1018162778ad528d3c49bb38f5c219460be42868f42ac0008e6eda28fca5eb8"
+  },
+  "yarns-input.js": {
+    "host": "37efc3cea7bcd899f1e2f1d21d36b8bf20c0c925710653789515b3786b83dc0f",
+    "studio36": "37efc3cea7bcd899f1e2f1d21d36b8bf20c0c925710653789515b3786b83dc0f"
+  },
+  "tides2-scale.js": {
+    "host": "4fd5b526dd2e035579a2eadc5e5ef0314c53dc0da5ea909349a8eb10ccdb47c0",
+    "studio36": "4fd5b526dd2e035579a2eadc5e5ef0314c53dc0da5ea909349a8eb10ccdb47c0"
+  },
+  "volts-data.js": {
+    "host": "e213009cd5c08dcf04beaed4065c76959ff79c56ca2a2dd9a88734bfb524ca92",
+    "studio36": "e213009cd5c08dcf04beaed4065c76959ff79c56ca2a2dd9a88734bfb524ca92"
+  },
+  "travel.js": {
+    "host": "0d1c2969903d40206f3065d840e3f0760103c2b0a6f1f6d0e0fb11e76b409808",
+    "studio36": "0d1c2969903d40206f3065d840e3f0760103c2b0a6f1f6d0e0fb11e76b409808"
+  },
+  "clouds-run.js": {
+    "host": "927174f49941d776377cfc5b1166b817bb58316b1db20e55a87138f86cff33c8",
+    "studio36": "927174f49941d776377cfc5b1166b817bb58316b1db20e55a87138f86cff33c8"
+  },
+  "braids-menu.js": {
+    "host": "b220499fef5cf4bf8622ecb1375074b5031fa0e10f987cd15afb55f5e4975db8",
+    "studio36": "b220499fef5cf4bf8622ecb1375074b5031fa0e10f987cd15afb55f5e4975db8"
+  },
+  "rack-random.js": {
+    "host": "d64dd82c11466c9be32308067ffd9d2af80508d4fa39dcde639d7f1280060ac9",
+    "studio36": "d64dd82c11466c9be32308067ffd9d2af80508d4fa39dcde639d7f1280060ac9"
+  },
+  "imprint-wav.js": {
+    "host": "8d3875a55b0cb9055baf3ce7a42de8bc00895ef0bb4e51d2f84e4be53c4d202a",
+    "studio36": "8d3875a55b0cb9055baf3ce7a42de8bc00895ef0bb4e51d2f84e4be53c4d202a"
+  },
+  "avr-view.js": {
+    "host": "461d1bdcf8043e2e6aefcde868891c9973640d51532e22228c981479cd2b1642",
+    "studio36": "461d1bdcf8043e2e6aefcde868891c9973640d51532e22228c981479cd2b1642"
+  },
+  "hw-control.js": {
+    "host": "64d0ca17021e136184b79eeb1341f71e41cd14669164d9d61d25a49ebcdc108a",
+    "studio36": "64d0ca17021e136184b79eeb1341f71e41cd14669164d9d61d25a49ebcdc108a"
+  },
+  "rack-score-worker.js": {
+    "host": "cee8874307f5fd14e3e549b44106c3bbe93a1497ff2963419cbd158069702d68",
+    "studio36": "cee8874307f5fd14e3e549b44106c3bbe93a1497ff2963419cbd158069702d68"
+  },
+  "rack-bounce.js": {
+    "host": "f2314fa003e85eb8d0663e2a59a48f9d560a66e7dc20571f9f997b8b96153033",
+    "studio36": "f2314fa003e85eb8d0663e2a59a48f9d560a66e7dc20571f9f997b8b96153033"
+  },
+  "map-samples.js": {
+    "host": "08d480948a8ec8298c990d67039dcd71d8e07abcc8b29841b613baae0882218f",
+    "studio36": "08d480948a8ec8298c990d67039dcd71d8e07abcc8b29841b613baae0882218f"
+  },
+  "plaits-panel.js": {
+    "host": "c8b5fbc585485962571533d117aa878fbfa814cadec3a6825650cadb68181cdd",
+    "studio36": "c8b5fbc585485962571533d117aa878fbfa814cadec3a6825650cadb68181cdd"
+  },
+  "flow-view.js": {
+    "host": "060b4141d51212caace080a27a6ddfd5bdca10d4b76511e0dc8354c8f5bb94e4",
+    "studio36": "060b4141d51212caace080a27a6ddfd5bdca10d4b76511e0dc8354c8f5bb94e4"
+  },
+  "rack-level.js": {
+    "host": "9a991d892d7e973060051f6c44a572b315c956affcd02a77d513ca70d907ce06",
+    "studio36": "9a991d892d7e973060051f6c44a572b315c956affcd02a77d513ca70d907ce06"
+  },
+  "beads-memory.js": {
+    "host": "38dc1bc6c1adcd13f10f9165009782caf286fe5d0a6100674ad549300c393439",
+    "studio36": "38dc1bc6c1adcd13f10f9165009782caf286fe5d0a6100674ad549300c393439"
+  },
+  "rack.js": {
+    "host": "24a251f791c46c60d2e04ada121da65c2ed075597f0fe0b42affa9bf719904ab",
+    "studio36": "24a251f791c46c60d2e04ada121da65c2ed075597f0fe0b42affa9bf719904ab"
+  },
+  "rack-display-clock.js": {
+    "host": "9224e87f10e8d0f2c9e05a7895640eff565c66175670b47fe4e18b9983cc46cf",
+    "studio36": "9224e87f10e8d0f2c9e05a7895640eff565c66175670b47fe4e18b9983cc46cf"
+  },
+  "braids-view.js": {
+    "host": "8048ba31a0eb05a60947434e0f5e5a62c5db5f3586d1daf332d41e267afa9859",
+    "studio36": "8048ba31a0eb05a60947434e0f5e5a62c5db5f3586d1daf332d41e267afa9859"
+  },
+  "view.js": {
+    "host": "30f4888f28c2cd02e2e7b186f9a0a78c6cfabb8c363dacc3227cb6bf0d35015f",
+    "studio36": "30f4888f28c2cd02e2e7b186f9a0a78c6cfabb8c363dacc3227cb6bf0d35015f"
+  },
+  "beads-backup.js": {
+    "host": "49e39830dde260e17e4206ee8b3e2937a546a05abea215ad78bc80186f087451",
+    "studio36": "49e39830dde260e17e4206ee8b3e2937a546a05abea215ad78bc80186f087451"
+  },
+  "filter-response-worker.js": {
+    "host": "4e9575289a26f9659f419f1e8f6651f6fa082e388747399dd98fa33113fd7750",
+    "studio36": "4e9575289a26f9659f419f1e8f6651f6fa082e388747399dd98fa33113fd7750"
+  },
+  "ui.js": {
+    "host": "e3016de28bd7f2a7e93a2c2fa6b3c71e7bd405c163bc776c88b07768d661f9fc",
+    "studio36": "e3016de28bd7f2a7e93a2c2fa6b3c71e7bd405c163bc776c88b07768d661f9fc"
+  },
+  "filter-response.js": {
+    "host": "429a1e962c34d5eb44703044cc84727f54f5c78137e193ac7a2dd2022a5234b8",
+    "studio36": "429a1e962c34d5eb44703044cc84727f54f5c78137e193ac7a2dd2022a5234b8"
+  },
+  "marbles-power.js": {
+    "host": "b8253b2f566e36bb830a1379cc716d8fa607c03a82bbb5ab09ba0fe673e13e66",
+    "studio36": "b8253b2f566e36bb830a1379cc716d8fa607c03a82bbb5ab09ba0fe673e13e66"
+  },
+  "plaits-bank.js": {
+    "host": "1217eb78396de5758a7e0d62314a0212e68381b77acbb16e3411b7f8c8920478",
+    "studio36": "1217eb78396de5758a7e0d62314a0212e68381b77acbb16e3411b7f8c8920478"
+  },
+  "resonance-time.js": {
+    "host": "8ce363582880c15ba5dc5d2aa8e5e8ef32e03f8f205a4b27aaa6e6f96705ba9b",
+    "studio36": "8ce363582880c15ba5dc5d2aa8e5e8ef32e03f8f205a4b27aaa6e6f96705ba9b"
+  },
+  "veils-offset.js": {
+    "host": "8fbdaccf696e6e00366fffcb930241a75e417c161ef1045d5b2500a9f4c63ab8",
+    "studio36": "8fbdaccf696e6e00366fffcb930241a75e417c161ef1045d5b2500a9f4c63ab8"
+  },
+  "yarns-tap.js": {
+    "host": "f2326e815d8c1c9b9eaa9fa95ee8d3a5aea1a383847e9d64fb4c2cfd5a605946",
+    "studio36": "f2326e815d8c1c9b9eaa9fa95ee8d3a5aea1a383847e9d64fb4c2cfd5a605946"
+  },
+  "blades-curve-view.js": {
+    "host": "5e43081289debf23273ea08e5fbe4e64869ae4a16dc595fd4d27d17d654c799c",
+    "studio36": "5e43081289debf23273ea08e5fbe4e64869ae4a16dc595fd4d27d17d654c799c"
+  },
+  "hw-geometry.js": {
+    "host": "eabf8cff18dfc6b2527d145b87294a78550b5afe4b999aa549f8277f107a1e17",
+    "studio36": "eabf8cff18dfc6b2527d145b87294a78550b5afe4b999aa549f8277f107a1e17"
+  },
+  "principle.js": {
+    "host": "914d858047c280e10e02fa7019265c27f9d298d94fa608d839562ecf2e6195a3",
+    "studio36": "914d858047c280e10e02fa7019265c27f9d298d94fa608d839562ecf2e6195a3"
+  },
+  "ears-relief.js": {
+    "host": "6d0f42a43f2bdf1731d94ff8c6817b61a22259b6a43f9621b78c4accc7067854",
+    "studio36": "6d0f42a43f2bdf1731d94ff8c6817b61a22259b6a43f9621b78c4accc7067854"
+  },
+  "blades-curves.js": {
+    "host": "9cb8ea900e3266eb2a4e7e82233f764ba29226c8f3364314d25e1ad38456a683",
+    "studio36": "9cb8ea900e3266eb2a4e7e82233f764ba29226c8f3364314d25e1ad38456a683"
+  },
+  "tides2-display.js": {
+    "host": "ea5472d47c3f87c8646fe1e5f185ee1c186ea421eed6b7d3c756db44d1740782",
+    "studio36": "ea5472d47c3f87c8646fe1e5f185ee1c186ea421eed6b7d3c756db44d1740782"
+  },
+  "tides2-view.js": {
+    "host": "5a05da2aa7868b57f0992d73f48b36a06481acacdca27300c1e4d35eed5b5091",
+    "studio36": "5a05da2aa7868b57f0992d73f48b36a06481acacdca27300c1e4d35eed5b5091"
+  },
+  "recorder.js": {
+    "host": "87b018d2e3b105a86d893136265a48fa4a9b3971981ed814977f694b1ac0ac99",
+    "studio36": "87b018d2e3b105a86d893136265a48fa4a9b3971981ed814977f694b1ac0ac99"
+  },
+  "ears-contact.js": {
+    "host": "301ff368ec9d7c0856e6c5961723d5ae08aeeb2ba78171df7d906c1a91f203f8",
+    "studio36": "301ff368ec9d7c0856e6c5961723d5ae08aeeb2ba78171df7d906c1a91f203f8"
+  },
+  "elements-play.js": {
+    "host": "f0a6001cd5a5bda76bc2135cb9ffc666e7114ad8912011a02d80013b968cdb93",
+    "studio36": "f0a6001cd5a5bda76bc2135cb9ffc666e7114ad8912011a02d80013b968cdb93"
+  },
+  "rack-contours.js": {
+    "host": "1a979416a0e3949cc4299fd4989593ee403c289ce13c623b2056df2c20e36b74",
+    "studio36": "1a979416a0e3949cc4299fd4989593ee403c289ce13c623b2056df2c20e36b74"
+  },
+  "grid-memory.js": {
+    "host": "8a4b9bf80ddeace361a2ce4504054d5a570d4bbecc8b7354731c937eb08a5132",
+    "studio36": "8a4b9bf80ddeace361a2ce4504054d5a570d4bbecc8b7354731c937eb08a5132"
+  },
+  "peaks-zero.js": {
+    "host": "69a2a2e916a13b44401e3abbd03d7f46e7e60873bfb792ed123859c35a7182f6",
+    "studio36": "69a2a2e916a13b44401e3abbd03d7f46e7e60873bfb792ed123859c35a7182f6"
+  },
+  "yarns-panel.js": {
+    "host": "0d2b53b030e19721a0b87610c535d420707ada9b93efe7209a171c229b9a18dd",
+    "studio36": "0d2b53b030e19721a0b87610c535d420707ada9b93efe7209a171c229b9a18dd"
+  },
+  "elements-view.js": {
+    "host": "4de630c193486905d17ccf007655832ea8451f4623f87ce428e60bc32d2d58ef",
+    "studio36": "4de630c193486905d17ccf007655832ea8451f4623f87ce428e60bc32d2d58ef"
+  },
+  "shelves-detector.js": {
+    "host": "33974845e5e9280879c817a3142c21a3dc037377a87aebb27138fd97f7524bba",
+    "studio36": "33974845e5e9280879c817a3142c21a3dc037377a87aebb27138fd97f7524bba"
+  },
+  "beads-desk.js": {
+    "host": "0bf8ae6e0374b029f600a458033ea00e5ad1e32fc7e669665c696be4e173078c",
+    "studio36": "0bf8ae6e0374b029f600a458033ea00e5ad1e32fc7e669665c696be4e173078c"
+  },
+  "braids-menu-code.js": {
+    "host": "2061f8435377060d3f87aa80b15c7a1ab52392c14da61a5d38e53821cbf340ae",
+    "studio36": "2061f8435377060d3f87aa80b15c7a1ab52392c14da61a5d38e53821cbf340ae"
+  },
+  "yarns-program.js": {
+    "host": "65e1e33207690d228123f810df0aeb5e4b50955c90420a04d658ec3c6257ae5e",
+    "studio36": "65e1e33207690d228123f810df0aeb5e4b50955c90420a04d658ec3c6257ae5e"
+  },
+  "elements-panel.js": {
+    "host": "46f3f5808553296a3814116d306d440046996584f2a2855918362bb3a9777e1a",
+    "studio36": "46f3f5808553296a3814116d306d440046996584f2a2855918362bb3a9777e1a"
+  },
+  "rings-bench.js": {
+    "host": "87027218be459f8f296b810b6708ef21c2f677d1da06cfa45ab2677d7c98145e",
+    "studio36": "87027218be459f8f296b810b6708ef21c2f677d1da06cfa45ab2677d7c98145e"
+  },
+  "rack-compare-view.js": {
+    "host": "30df6825b3b611a2cba9429c1eb1c965e81e9c74463075fc83d148c8a4971f92",
+    "studio36": "30df6825b3b611a2cba9429c1eb1c965e81e9c74463075fc83d148c8a4971f92"
+  },
+  "rack-buffer-worker.js": {
+    "host": "78f1d23a562a8ea369ce8cf3336c8e9352eaa28e377e09c7784cef0db50dd6c5",
+    "studio36": "78f1d23a562a8ea369ce8cf3336c8e9352eaa28e377e09c7784cef0db50dd6c5"
+  },
+  "rack-avr.js": {
+    "host": "645dd18418078965e4e0d13b50cf8c097ec263aaeb689d9176bc8ce2db6f5742",
+    "studio36": "645dd18418078965e4e0d13b50cf8c097ec263aaeb689d9176bc8ce2db6f5742"
+  },
+  "clouds-mode.js": {
+    "host": "104c5398e6bb487b1df018737a4a5b1a4cb3f3c5297831cc31da98d7cd5c9882",
+    "studio36": "104c5398e6bb487b1df018737a4a5b1a4cb3f3c5297831cc31da98d7cd5c9882"
+  },
+  "clouds-trim.js": {
+    "host": "19a4035b979c9ee1cacef972d882e62052d930f167cdaa89e44275c72a06ce04",
+    "studio36": "19a4035b979c9ee1cacef972d882e62052d930f167cdaa89e44275c72a06ce04"
+  },
+  "beads-media.js": {
+    "host": "97917b1efc6113aef6615bb092a737d9b9015c0afc34c41634886455db457d93",
+    "studio36": "97917b1efc6113aef6615bb092a737d9b9015c0afc34c41634886455db457d93"
+  },
+  "inflection-view.js": {
+    "host": "485667867618dd375e4c952c31ef2983ec8d5bfd2e399789559c9854de85e27b",
+    "studio36": "485667867618dd375e4c952c31ef2983ec8d5bfd2e399789559c9854de85e27b"
+  },
+  "edges-midi.js": {
+    "host": "ded229ec813b3fb3d8f1ec2005a1b7eca952eaf69ca1545a4cdfa046c9b1be9c",
+    "studio36": "ded229ec813b3fb3d8f1ec2005a1b7eca952eaf69ca1545a4cdfa046c9b1be9c"
+  },
+  "circuits.js": {
+    "host": "a5dc31a0a736698b3f88582a5078428e3e09c2443b3d4ac19338c3311d4dd732",
+    "studio36": "a5dc31a0a736698b3f88582a5078428e3e09c2443b3d4ac19338c3311d4dd732"
+  },
+  "clouds-rate.js": {
+    "host": "62276fd8321936de0bb73a82826385e80ec532355dff5a6e0ac3e84b2a170d2c",
+    "studio36": "62276fd8321936de0bb73a82826385e80ec532355dff5a6e0ac3e84b2a170d2c"
+  },
+  "rack-render-worker.js": {
+    "host": "aabbdb85a75892be4a702a2d12dad4019123d4157bb65e859cbd74b0fe14d425",
+    "studio36": "aabbdb85a75892be4a702a2d12dad4019123d4157bb65e859cbd74b0fe14d425"
+  },
+  "plaits-view.js": {
+    "host": "261373697554c5653c716ce390cc4a387aaee2fca45d23033bfd4397ef4b5807",
+    "studio36": "261373697554c5653c716ce390cc4a387aaee2fca45d23033bfd4397ef4b5807"
+  },
+  "hardware.js": {
+    "host": "dd6f64c9455bfa461cd217a752f471eab8e732c3e17f069187c7a78e37b305b5",
+    "studio36": "dd6f64c9455bfa461cd217a752f471eab8e732c3e17f069187c7a78e37b305b5"
+  },
+  "streams-buttons.js": {
+    "host": "810eafa8768434078601b3410da9bb88af53d7e39cbe521fb9388c0f030e376c",
+    "studio36": "810eafa8768434078601b3410da9bb88af53d7e39cbe521fb9388c0f030e376c"
+  },
+  "yarns-ui.js": {
+    "host": "c4e230ca9512f25845f38dd203e9e734f4b637ea3ae137a799eec3f24144a1f9",
+    "studio36": "c4e230ca9512f25845f38dd203e9e734f4b637ea3ae137a799eec3f24144a1f9"
+  },
+  "keys.js": {
+    "host": "a4ce708c1daf3d67609256ae0b64a8ee9419069c18fc9fe019377dceaf77a906",
+    "studio36": "a4ce708c1daf3d67609256ae0b64a8ee9419069c18fc9fe019377dceaf77a906"
+  },
+  "warps-run.js": {
+    "host": "7438565a60e8bc71c578db7da5279b8b6625eedde7546df975c941890d859f04",
+    "studio36": "7438565a60e8bc71c578db7da5279b8b6625eedde7546df975c941890d859f04"
+  },
+  "tides-buttons.js": {
+    "host": "861f144b8e2597283a35ede61f11636d498b226ef9af570b15cb10a207d31d85",
+    "studio36": "861f144b8e2597283a35ede61f11636d498b226ef9af570b15cb10a207d31d85"
+  },
+  "imprint-worklet.js": {
+    "host": "2d5bb605536d820a22801943aa1f409637ac0fdf02fa6dd56bcca1506b5a2216",
+    "studio36": "2d5bb605536d820a22801943aa1f409637ac0fdf02fa6dd56bcca1506b5a2216"
+  },
+  "rings-wave.js": {
+    "host": "8b028825dad022f60c8f25447fa7d54177c3541aacc6f8623068e6326d2175ea",
+    "studio36": "8b028825dad022f60c8f25447fa7d54177c3541aacc6f8623068e6326d2175ea"
+  },
+  "streams-colours.js": {
+    "host": "a2793f8474995a34ee6613d14fc54c76cec236651c48c03240393363c1e78caa",
+    "studio36": "a2793f8474995a34ee6613d14fc54c76cec236651c48c03240393363c1e78caa"
+  },
+  "mix-lamps.js": {
+    "host": "e4bc932794947cf3f32a0d3d1abdade0a0800be214a53e01793a6bf806e67931",
+    "studio36": "e4bc932794947cf3f32a0d3d1abdade0a0800be214a53e01793a6bf806e67931"
+  },
+  "processor.js": {
+    "host": "7704908e7417592bb685fbef3b1c901baa267cc88a748410ae8cc9c6edb3bc97",
+    "studio36": "7704908e7417592bb685fbef3b1c901baa267cc88a748410ae8cc9c6edb3bc97"
+  },
+  "variations-ui.js": {
+    "host": "162b06eaf416f8fa427dd64d373b47ac1820f1035fa49e7d0ad6f8b6c449ad28",
+    "studio36": "162b06eaf416f8fa427dd64d373b47ac1820f1035fa49e7d0ad6f8b6c449ad28"
+  },
+  "paint.js": {
+    "host": "23785205be4b1a4f9f71b6a22b56cb51067ee2d60976b41430576c163eb5c4dc",
+    "studio36": "23785205be4b1a4f9f71b6a22b56cb51067ee2d60976b41430576c163eb5c4dc"
+  },
+  "shelves-view.js": {
+    "host": "beb68f0ed2a6fb07ba7707eb622d4c71ab10e1b2ef74d3e8a3a7e359e4729e7e",
+    "studio36": "beb68f0ed2a6fb07ba7707eb622d4c71ab10e1b2ef74d3e8a3a7e359e4729e7e"
+  },
+  "imprint-engine.js": {
+    "host": "f69f535b25ae16691588d1fb7037e8b17585d8d6e6b0f14a61d9137fc93cf4e2",
+    "studio36": "f69f535b25ae16691588d1fb7037e8b17585d8d6e6b0f14a61d9137fc93cf4e2"
+  },
+  "rack-midi-label.js": {
+    "host": "0a6045da6959c3dc8ea2443358ebe69e3a4b70267dee7400b0a54761c78b799e",
+    "studio36": "0a6045da6959c3dc8ea2443358ebe69e3a4b70267dee7400b0a54761c78b799e"
+  },
+  "rail-view.js": {
+    "host": "56c8bb00e58715f968154733f95e9ba0b8e8e56b36a975f68c7700c59dd2933d",
+    "studio36": "56c8bb00e58715f968154733f95e9ba0b8e8e56b36a975f68c7700c59dd2933d"
+  },
+  "rack-studio.js": {
+    "host": "0fba1d6c8517c4af4a9116eff689768aed3f6123c7e1d03b1ec55a56999c7de0",
+    "studio36": "0fba1d6c8517c4af4a9116eff689768aed3f6123c7e1d03b1ec55a56999c7de0"
+  },
+  "hw-voices.js": {
+    "host": "980fa2574bcc9eb4db2fa4ee69d11932a54a359cd1e878ab77071d1b5253554d",
+    "studio36": "980fa2574bcc9eb4db2fa4ee69d11932a54a359cd1e878ab77071d1b5253554d"
+  },
+  "ring-live.js": {
+    "host": "f2a4227ed53ac71938ce77d47b759d01626f873691aa8eec044a007fd3d71a23",
+    "studio36": "f2a4227ed53ac71938ce77d47b759d01626f873691aa8eec044a007fd3d71a23"
+  },
+  "warps-button.js": {
+    "host": "c1f66db1181e4eb90c249fc9fb240d4716d3872d8930cdebe704027ecab4d6e6",
+    "studio36": "c1f66db1181e4eb90c249fc9fb240d4716d3872d8930cdebe704027ecab4d6e6"
+  },
+  "links-load.js": {
+    "host": "c9f5059f369149971cfb6e994a17a10145ae67939cbe5f63577aeb4106d7d7c0",
+    "studio36": "c9f5059f369149971cfb6e994a17a10145ae67939cbe5f63577aeb4106d7d7c0"
+  },
+  "rack-portrait-view.js": {
+    "host": "41d4edb51cd71b29e3ee337583c08f935ed32a0db6b2587af9117866879732fb",
+    "studio36": "41d4edb51cd71b29e3ee337583c08f935ed32a0db6b2587af9117866879732fb"
+  },
+  "yarns-state.js": {
+    "host": "b1bb96cf65421fee26c7445fd0d036237138b55da46910f0c79011f814a9d971",
+    "studio36": "b1bb96cf65421fee26c7445fd0d036237138b55da46910f0c79011f814a9d971"
+  },
+  "volts-board.js": {
+    "host": "e3cb9b68586c1194af19309e48218844cfa18cd06607750e7a0da11a05269fc0",
+    "studio36": "e3cb9b68586c1194af19309e48218844cfa18cd06607750e7a0da11a05269fc0"
+  },
+  "map-time.js": {
+    "host": "65c751a5878e1edf8f51bbfcb6d6e47d1c03569ffd77986dcab1b3a88629acdf",
+    "studio36": "65c751a5878e1edf8f51bbfcb6d6e47d1c03569ffd77986dcab1b3a88629acdf"
+  },
+  "filter-view.js": {
+    "host": "1c93b6aee4cbdf5fcf3432eabd38896b4939851f237e1d4edbd737326e5ea44b",
+    "studio36": "1c93b6aee4cbdf5fcf3432eabd38896b4939851f237e1d4edbd737326e5ea44b"
+  },
+  "rack-audio.js": {
+    "host": "f7f6c1afc133257dfd4fb339592335e51cdf0a9ef03bcc5b6f716d01a034c17b",
+    "studio36": "f7f6c1afc133257dfd4fb339592335e51cdf0a9ef03bcc5b6f716d01a034c17b"
+  },
+  "rack-din.js": {
+    "host": "661527a83ac5f0171b3ddf54caafa9005c16a22e0c807f98412133b1b0e694c1",
+    "studio36": "661527a83ac5f0171b3ddf54caafa9005c16a22e0c807f98412133b1b0e694c1"
+  },
+  "ears-desk.js": {
+    "host": "4420e74c638b3afe6dee9dbf8b4273f16cd7f2b343e222dd4044e1a2ba40bca0",
+    "studio36": "4420e74c638b3afe6dee9dbf8b4273f16cd7f2b343e222dd4044e1a2ba40bca0"
+  },
+  "frames-animation.js": {
+    "host": "134e2266c5822b301dccd8ac2f840e01e422799002100530d3770723c9b4e669",
+    "studio36": "134e2266c5822b301dccd8ac2f840e01e422799002100530d3770723c9b4e669"
+  },
+  "patch.js": {
+    "host": "d3788eaca99a33cde17067c0b5b72f922e28245edac0c8a494175c83a89609e7",
+    "studio36": "d3788eaca99a33cde17067c0b5b72f922e28245edac0c8a494175c83a89609e7"
+  },
+  "read-trace.js": {
+    "host": "de95df163ee9bdaa4ead439cfdb617f6a92137feebd340ff237603fbf4af394b",
+    "studio36": "de95df163ee9bdaa4ead439cfdb617f6a92137feebd340ff237603fbf4af394b"
+  },
+  "signal-views.js": {
+    "host": "27459ba537ed14c49af31589f8d23b6ebb35fcec345ce91a1ca6821f30e9ff0d",
+    "studio36": "27459ba537ed14c49af31589f8d23b6ebb35fcec345ce91a1ca6821f30e9ff0d"
+  },
+  "marbles-length.js": {
+    "host": "0d2a7f49c8ff1c6803430fda05581b06dfe07b101e0fd29e1d6dc8f8a654ad4d",
+    "studio36": "0d2a7f49c8ff1c6803430fda05581b06dfe07b101e0fd29e1d6dc8f8a654ad4d"
+  },
+  "rack-engine.js": {
+    "host": "fd23a964e07fd92d94836643cdcd216a77bcbf252f104b844e950647c1cc6d33",
+    "studio36": "fd23a964e07fd92d94836643cdcd216a77bcbf252f104b844e950647c1cc6d33"
+  },
+  "elements-adc.js": {
+    "host": "bb70447dfaa2524536cf0a810ab3785d7b3ff018e7edaff383af6fd2b09aefe0",
+    "studio36": "bb70447dfaa2524536cf0a810ab3785d7b3ff018e7edaff383af6fd2b09aefe0"
+  },
+  "plaits-cal-panel.js": {
+    "host": "b84ae42dc3924ffd920925b6afbc71ae083ec7e0ad1e8f4297824edc1499bc41",
+    "studio36": "b84ae42dc3924ffd920925b6afbc71ae083ec7e0ad1e8f4297824edc1499bc41"
+  },
+  "marbles-panel.js": {
+    "host": "c65c29d2f7612d6b4160e489ccbe7cf3df3a44b48dfe650f63ad576e48c1ebcd",
+    "studio36": "c65c29d2f7612d6b4160e489ccbe7cf3df3a44b48dfe650f63ad576e48c1ebcd"
+  },
+  "rack-panels.js": {
+    "host": "457d42490dea933b260ee80f5a7c621f7b9a55ece10647d95c79ad785449669c",
+    "studio36": "457d42490dea933b260ee80f5a7c621f7b9a55ece10647d95c79ad785449669c"
+  },
+  "mix-view.js": {
+    "host": "e5e46cbf6fcdf6c72437bd51487ef019279b223e0996a5245efc8629c17e1c64",
+    "studio36": "e5e46cbf6fcdf6c72437bd51487ef019279b223e0996a5245efc8629c17e1c64"
+  },
+  "rack-ports.js": {
+    "host": "27cb63e10218dd1f33e1182e25565c215e340f8305ebdeeae1ac144a514b07ad",
+    "studio36": "27cb63e10218dd1f33e1182e25565c215e340f8305ebdeeae1ac144a514b07ad"
+  },
+  "tides-view.js": {
+    "host": "76e4599d0b36ad60ae8d8a5821d83521f8ab20f5caab315d94ec620d339215c8",
+    "studio36": "76e4599d0b36ad60ae8d8a5821d83521f8ab20f5caab315d94ec620d339215c8"
+  },
+  "frames-scan.js": {
+    "host": "bc2daea75c8df07ec5db52539c838baed4c867621373ef2912241c8c1d47f2cb",
+    "studio36": "bc2daea75c8df07ec5db52539c838baed4c867621373ef2912241c8c1d47f2cb"
+  },
+  "inflection-hardware.js": {
+    "host": "3eb8075eb629b0cef97662a239112f518d72dd438a69bbd5e2988943e319a8c8",
+    "studio36": "3eb8075eb629b0cef97662a239112f518d72dd438a69bbd5e2988943e319a8c8"
+  },
+  "panel-lamps.js": {
+    "host": "7daca17d2f6ea7969780ff8a276b2d41900b692b67ec6df9319fee7f078eafe4",
+    "studio36": "7daca17d2f6ea7969780ff8a276b2d41900b692b67ec6df9319fee7f078eafe4"
+  },
+  "listening-controls.js": {
+    "host": "44a2ff760dd76656513c5d0492b441a5b8bf89d032ef6eba764390ee010f1e15",
+    "studio36": "44a2ff760dd76656513c5d0492b441a5b8bf89d032ef6eba764390ee010f1e15"
+  },
+  "marbles-switches.js": {
+    "host": "03a3e7768128cdf70f47c881714e857eb137a0c720c636317736afcab2589537",
+    "studio36": "03a3e7768128cdf70f47c881714e857eb137a0c720c636317736afcab2589537"
+  },
+  "stages-jacks.js": {
+    "host": "6528a2b39403ed12d5c612d259a17c46522277d00cea15561180467830012885",
+    "studio36": "6528a2b39403ed12d5c612d259a17c46522277d00cea15561180467830012885"
+  },
+  "marbles-hidden.js": {
+    "host": "54f9561a70d2f00bcb78eff42a31a0c6fb2ea303f7c2fe956aeb0d979eb60ea5",
+    "studio36": "54f9561a70d2f00bcb78eff42a31a0c6fb2ea303f7c2fe956aeb0d979eb60ea5"
+  },
+  "ring-model.js": {
+    "host": "b926682590297f78ef95831aee8744f4d0c7350a1b968133843c8f043a4e2873",
+    "studio36": "b926682590297f78ef95831aee8744f4d0c7350a1b968133843c8f043a4e2873"
+  },
+  "position-desk.js": {
+    "host": "519855943f4e80d9806923f7f4431f0d31f400718ff48deaf000e2bf96957739",
+    "studio36": "519855943f4e80d9806923f7f4431f0d31f400718ff48deaf000e2bf96957739"
+  },
+  "avr-lamps.js": {
+    "host": "d54a0a674ace80e9b0936ba57f688ed8aa4ad913fafae152fe4c49f50ca5de8f",
+    "studio36": "d54a0a674ace80e9b0936ba57f688ed8aa4ad913fafae152fe4c49f50ca5de8f"
+  },
+  "grid-settings.js": {
+    "host": "fdd6b5fbab2e0494558a9cdef6d9a195077d0afb3a39c1b5207996bc43653fc9",
+    "studio36": "fdd6b5fbab2e0494558a9cdef6d9a195077d0afb3a39c1b5207996bc43653fc9"
+  },
+  "rings-bench-worker.js": {
+    "host": "1d7a379879624831838c407798473b7441f1c7f14593ccd536ca406f34a25d8e",
+    "studio36": "1d7a379879624831838c407798473b7441f1c7f14593ccd536ca406f34a25d8e"
+  },
+  "direct.js": {
+    "host": "c5f0202215d5f53458d66bbfbde0ad7471f720041a9dff7d6b06086413c4a39a",
+    "studio36": "c5f0202215d5f53458d66bbfbde0ad7471f720041a9dff7d6b06086413c4a39a"
+  },
+  "slack.js": {
+    "host": "fdc910297a6cc744dd9dbe995789e211cbf6edb40e406d9e54c19f594a45d32f",
+    "studio36": "fdc910297a6cc744dd9dbe995789e211cbf6edb40e406d9e54c19f594a45d32f"
+  },
+  "circuit28.js": {
+    "host": "62ac685166ce7930f24065dc25b63387e2673edd7ac8d8a8550a360e38d6bf09",
+    "studio36": "62ac685166ce7930f24065dc25b63387e2673edd7ac8d8a8550a360e38d6bf09"
+  },
+  "edges-capture.js": {
+    "host": "ab9fcbc91318cffa59176e17a02020a52716691028bd74d98808edfac6a1fc3c",
+    "studio36": "ab9fcbc91318cffa59176e17a02020a52716691028bd74d98808edfac6a1fc3c"
+  },
+  "streams.js": {
+    "host": "deb33c35ff59698d3eb0400545a22cac6aef5bbe108b307e1ad42bc36d149241",
+    "studio36": "deb33c35ff59698d3eb0400545a22cac6aef5bbe108b307e1ad42bc36d149241"
+  },
+  "morph.js": {
+    "host": "c4153f0deb4bae5217901fc7b1db1e4b9f82e92d1669d38ccb33e95f5329a1cb",
+    "studio36": "c4153f0deb4bae5217901fc7b1db1e4b9f82e92d1669d38ccb33e95f5329a1cb"
+  },
+  "jack-view.js": {
+    "host": "60aae5fb8c8cf04d568b1a0abe29643734a65e8912846be359684f0cae209e48",
+    "studio36": "60aae5fb8c8cf04d568b1a0abe29643734a65e8912846be359684f0cae209e48"
+  },
+  "inflection.js": {
+    "host": "b56b4079ce940f3a6eb0c71e2715531d70d31f1cf720c08620d78abe2e3d83fd",
+    "studio36": "b56b4079ce940f3a6eb0c71e2715531d70d31f1cf720c08620d78abe2e3d83fd"
+  },
+  "inflection-worklet.js": {
+    "host": "204de87044e46c5cabd28e3040b53af0cc04990402c2293febb34e5744663d41",
+    "studio36": "204de87044e46c5cabd28e3040b53af0cc04990402c2293febb34e5744663d41"
+  },
+  "inflection-core.js": {
+    "host": "e41d62e51dbbf5f84a37448180adb520b5b4dacf68a66f6d300be2559325ec3f",
+    "studio36": "e41d62e51dbbf5f84a37448180adb520b5b4dacf68a66f6d300be2559325ec3f"
+  },
+  "yarns-learn.js": {
+    "host": "fda9dc2fc8a74642cfd74dab1039f3cd3670db0d7eda7588bb29e5179ecc914e",
+    "studio36": "fda9dc2fc8a74642cfd74dab1039f3cd3670db0d7eda7588bb29e5179ecc914e"
+  },
+  "utility-view.js": {
+    "host": "cbda852865f912f6d124079a8f2f8de1fc19597a0aef2fcd9f11b1e0e54b6fda",
+    "studio36": "cbda852865f912f6d124079a8f2f8de1fc19597a0aef2fcd9f11b1e0e54b6fda"
+  },
+  "edges-panel.js": {
+    "host": "5508cbb0830adfa1d8103db564c7c52e800a8abca0749319bd03aa5200b48a2b",
+    "studio36": "5508cbb0830adfa1d8103db564c7c52e800a8abca0749319bd03aa5200b48a2b"
+  },
+  "inflection-voice.js": {
+    "host": "d63bce5af916529bd8a91a6c3f84ca3f96794eda11893b874e746b6e8266e668",
+    "studio36": "d63bce5af916529bd8a91a6c3f84ca3f96794eda11893b874e746b6e8266e668"
+  },
+  "firmware.js": {
+    "host": "300fb16941bd219122969b3f26ba10745db45ddcd16c2c26ea0c0633bcd2c33a",
+    "studio36": "300fb16941bd219122969b3f26ba10745db45ddcd16c2c26ea0c0633bcd2c33a"
+  },
+  "imprint-view.js": {
+    "host": "0e4d25a258e2b8116405e9cec1bf9c9a7e261e8ae70318840b927b7cdb3fc83b",
+    "studio36": "0e4d25a258e2b8116405e9cec1bf9c9a7e261e8ae70318840b927b7cdb3fc83b"
+  },
+  "rack-render.js": {
+    "host": "db08522c5528759b6a0c66759bc6042c33264dd68062829f506d592e18a3dc12",
+    "studio36": "db08522c5528759b6a0c66759bc6042c33264dd68062829f506d592e18a3dc12"
+  },
+  "frames-panel.js": {
+    "host": "86dcfc9672b2eb34d8b80c7ce33ec4eaea7f3792c95d762eacaba797fab1ad6c",
+    "studio36": "86dcfc9672b2eb34d8b80c7ce33ec4eaea7f3792c95d762eacaba797fab1ad6c"
+  },
+  "streams-timing.js": {
+    "host": "1031f649c31220a91f7e8a7298b9224067e23586afb3e731cb32259546650a82",
+    "studio36": "1031f649c31220a91f7e8a7298b9224067e23586afb3e731cb32259546650a82"
+  },
+  "rack-strum.js": {
+    "host": "e96e37c9cc362a2385d0d05279e31cef27b41344c50b7a73fe89891911cff69c",
+    "studio36": "e96e37c9cc362a2385d0d05279e31cef27b41344c50b7a73fe89891911cff69c"
+  },
+  "rings-bench-view.js": {
+    "host": "e9661103ae43e9504d7d7703cca587003febcf9be412e8186c85a364ce3f6fd7",
+    "studio36": "e9661103ae43e9504d7d7703cca587003febcf9be412e8186c85a364ce3f6fd7"
+  },
+  "ring-scaler.js": {
+    "host": "ebeecd0d0ba2f0d72869e54ea0c34b81aa5be15e5341b3c512b2e0a37ada11c7",
+    "studio36": "ebeecd0d0ba2f0d72869e54ea0c34b81aa5be15e5341b3c512b2e0a37ada11c7"
+  },
+  "diagrams.js": {
+    "host": "d6cf068d18985b816930ffe4d260933e91b4f4e50b9d5de789921b37ed9d9aa8",
+    "studio36": "d6cf068d18985b816930ffe4d260933e91b4f4e50b9d5de789921b37ed9d9aa8"
+  },
+  "filter-models.js": {
+    "host": "95a59ec2e33b088a79c3ad474c8b96fdf9a45abb34b0f9e3b143dcdd0576c136",
+    "studio36": "95a59ec2e33b088a79c3ad474c8b96fdf9a45abb34b0f9e3b143dcdd0576c136"
+  },
+  "edge-hold.js": {
+    "host": "9d0f6ffc5746b91ff65ee1104de637f1204e4f522bfe45eb706a614daedbc852",
+    "studio36": "9d0f6ffc5746b91ff65ee1104de637f1204e4f522bfe45eb706a614daedbc852"
+  },
+  "stages.js": {
+    "host": "90b5c94c1d42de4834e45b907148f22c9d8e33bf59bb0362ad5a0481ebe70906",
+    "studio36": "90b5c94c1d42de4834e45b907148f22c9d8e33bf59bb0362ad5a0481ebe70906"
+  },
+  "tides2-panel.js": {
+    "host": "d04a448deff1a214c2c041624573c814317b42c2046dcd967600940cc81f7452",
+    "studio36": "d04a448deff1a214c2c041624573c814317b42c2046dcd967600940cc81f7452"
+  },
+  "yarns-lamps.js": {
+    "host": "5c34e49c961bdbbbb7e27d8b54ffdc561baeafe979c39dfa9f0b41845c318b42",
+    "studio36": "5c34e49c961bdbbbb7e27d8b54ffdc561baeafe979c39dfa9f0b41845c318b42"
+  },
+  "rack-lines.js": {
+    "host": "8dd1a3fd3dc380245a0697499ee0cc5a90aeec4feeeaff0d263893993305580c",
+    "studio36": "8dd1a3fd3dc380245a0697499ee0cc5a90aeec4feeeaff0d263893993305580c"
+  },
+  "avr-trace.js": {
+    "host": "ff338d49e4e5f3ea90848f0b60d4760f6c3f196d80c8f19cae15574b001349e5",
+    "studio36": "ff338d49e4e5f3ea90848f0b60d4760f6c3f196d80c8f19cae15574b001349e5"
+  },
+  "rack-score.js": {
+    "host": "594dfe71300709e9ca0f5fad0c2fa1977b2ce03da7d511467b2e313f55642cdc",
+    "studio36": "594dfe71300709e9ca0f5fad0c2fa1977b2ce03da7d511467b2e313f55642cdc"
+  },
+  "marbles-touch.js": {
+    "host": "bab29eee29e9fe54760abe10414ed9e46129b66b0304faffdf46010e5ff6f7c4",
+    "studio36": "bab29eee29e9fe54760abe10414ed9e46129b66b0304faffdf46010e5ff6f7c4"
+  },
+  "stage.js": {
+    "host": "b4f8ab9cbc590a24a3ce667092a6b5f57f4e1a49ab3acfe0a71144b964ef9585",
+    "studio36": "b4f8ab9cbc590a24a3ce667092a6b5f57f4e1a49ab3acfe0a71144b964ef9585"
+  },
+  "rack-bank.js": {
+    "host": "a9a4c6bcff11bcbd6317133077ae95c22b80a257b972cc62cb519c95d4edd4dd",
+    "studio36": "a9a4c6bcff11bcbd6317133077ae95c22b80a257b972cc62cb519c95d4edd4dd"
+  },
+  "probe-meter.js": {
+    "host": "b30b880314982e49140cfefa12550eb6c982b042c1e4027f12f8c7e1c295f364",
+    "studio36": "b30b880314982e49140cfefa12550eb6c982b042c1e4027f12f8c7e1c295f364"
+  },
+  "frames-gestures.js": {
+    "host": "2d140d57ad0105c39faaced383ab12cfb63d9c247be7b39dd9499d69c4fd00fb",
+    "studio36": "2d140d57ad0105c39faaced383ab12cfb63d9c247be7b39dd9499d69c4fd00fb"
+  },
+  "marbles-clock.js": {
+    "host": "3c8b04c6666982b031784db0aeabbf1af33969b2d993f5f3659c877d751e4293",
+    "studio36": "3c8b04c6666982b031784db0aeabbf1af33969b2d993f5f3659c877d751e4293"
+  },
+  "beads-panel.js": {
+    "host": "ec96b956d4a0c254228f7a3702abcaffc4cf0b2f64cc0d2d162dc815e7e07b26",
+    "studio36": "ec96b956d4a0c254228f7a3702abcaffc4cf0b2f64cc0d2d162dc815e7e07b26"
+  },
+  "routes.js": {
+    "host": "6401c9d246d54d46b4668c898c5a0ae641021f5f216c4b25a72961291a717bae",
+    "studio36": "6401c9d246d54d46b4668c898c5a0ae641021f5f216c4b25a72961291a717bae"
+  },
+  "rack-buffer.js": {
+    "host": "35aa676ed0e066a0936d384a1387ae2d852b976c59369f32d14ca6d81b2748d6",
+    "studio36": "35aa676ed0e066a0936d384a1387ae2d852b976c59369f32d14ca6d81b2748d6"
+  },
+  "rhythm28.js": {
+    "host": "75a6408f99b7cb90a92c010c1da64f168b90f1c913a26570540fc280bab9db91",
+    "studio36": "75a6408f99b7cb90a92c010c1da64f168b90f1c913a26570540fc280bab9db91"
+  },
+  "ring-panel.js": {
+    "host": "ef19d9d69da71c86b9d21225cf704dacafe67e9308b32807aff2fe73fd03c28e",
+    "studio36": "ef19d9d69da71c86b9d21225cf704dacafe67e9308b32807aff2fe73fd03c28e"
+  },
+  "ring-acquisition.js": {
+    "host": "12992b2e6d0ccf8c1adf324a57e132bb87fb91c076928b2472827a426dfc1914",
+    "studio36": "12992b2e6d0ccf8c1adf324a57e132bb87fb91c076928b2472827a426dfc1914"
+  },
+  "stage-bank.js": {
+    "host": "7321975119aff6360a6da877a628d34e79b662cfa3ed79ddc803bc23562bfbc9",
+    "studio36": "7321975119aff6360a6da877a628d34e79b662cfa3ed79ddc803bc23562bfbc9"
+  },
+  "plaits-travel.js": {
+    "host": "3b36d532b0e7cc8b7d61a66791caa77c191a7688ed5f1efde429173f46bc7895",
+    "studio36": "3b36d532b0e7cc8b7d61a66791caa77c191a7688ed5f1efde429173f46bc7895"
+  },
+  "catalog.js": {
+    "host": "805f0fa1cfe04721002301a2fa9802a8e0c02e367fb287fe22db1768e88a79a5",
+    "studio36": "805f0fa1cfe04721002301a2fa9802a8e0c02e367fb287fe22db1768e88a79a5"
+  },
+  "package.json": {
+    "host": "1239d4d885dcad42201a27ed9324f8f0f760b78700d8db9ced39a511cffe7eae",
+    "studio36": "1239d4d885dcad42201a27ed9324f8f0f760b78700d8db9ced39a511cffe7eae"
+  },
+  "warps-trim.js": {
+    "host": "75bac41be59495c3d40ca3af67a2906fcd7666dc5cc8dd5c1aea049edf3856f2",
+    "studio36": "75bac41be59495c3d40ca3af67a2906fcd7666dc5cc8dd5c1aea049edf3856f2"
+  },
+  "flow-export.js": {
+    "host": "cdc4f2027403590bef71b49638495ce72ec6f87827635ec1d45ad1d4924644cb",
+    "studio36": "cdc4f2027403590bef71b49638495ce72ec6f87827635ec1d45ad1d4924644cb"
+  },
+  "rack-score-player.js": {
+    "host": "356e3ece5f68c60fe5f181e290a3e96eecd04694293a86c0b361a450f2f4f3ae",
+    "studio36": "356e3ece5f68c60fe5f181e290a3e96eecd04694293a86c0b361a450f2f4f3ae"
+  },
+  "plaits-front.js": {
+    "host": "7556f0712a9e72d4eac928df24ae1ed5c5267dc470e30e5667d325d3a485df50",
+    "studio36": "7556f0712a9e72d4eac928df24ae1ed5c5267dc470e30e5667d325d3a485df50"
+  },
+  "firmware-ui.js": {
+    "host": "5d65baf1d8f1d11427798a418746dfd31fba346b1fdfb1b2f0f79a2ae87691a4",
+    "studio36": "5d65baf1d8f1d11427798a418746dfd31fba346b1fdfb1b2f0f79a2ae87691a4"
+  },
+  "tides2-calibration.js": {
+    "host": "3e0a951bd2a30fc610d41c5bbf5cb50da2e87b62c94c66d64fab8032460663a4",
+    "studio36": "3e0a951bd2a30fc610d41c5bbf5cb50da2e87b62c94c66d64fab8032460663a4"
+  },
+  "rack-rear.js": {
+    "host": "94a4d3d9b809c8a82ba5e5041f052bd0ca62adff0dbf537b078ac0016f475393",
+    "studio36": "94a4d3d9b809c8a82ba5e5041f052bd0ca62adff0dbf537b078ac0016f475393"
+  },
+  "inflection-engine.js": {
+    "host": "93bba1b9c46e632865c2bdbfe717e333bfbf2bd65d48dd1adb28a66f1a3cfdc1",
+    "studio36": "93bba1b9c46e632865c2bdbfe717e333bfbf2bd65d48dd1adb28a66f1a3cfdc1"
+  },
+  "plaits-cal.js": {
+    "host": "5f951ff1fa8fe862b254ea3b2f4a74106992e1f482059895073f7d2c6c4c51a0",
+    "studio36": "5f951ff1fa8fe862b254ea3b2f4a74106992e1f482059895073f7d2c6c4c51a0"
+  },
+  "edges-trim.js": {
+    "host": "be82329c169daf82ecb86e0ad6c9381625f7bbc70c55a73b6f741a796cf8bda6",
+    "studio36": "be82329c169daf82ecb86e0ad6c9381625f7bbc70c55a73b6f741a796cf8bda6"
+  },
+  "variations.js": {
+    "host": "d50bb9b916b6ccc5f8cc2565ec8c33a738b3d14ed79c092cf57cf6e0d85baa2e",
+    "studio36": "d50bb9b916b6ccc5f8cc2565ec8c33a738b3d14ed79c092cf57cf6e0d85baa2e"
+  },
+  "path-data.js": {
+    "host": "c1c27b67ff48a09941e922e7037403aa88340f023ff8e267d5e5c659732156be",
+    "studio36": "c1c27b67ff48a09941e922e7037403aa88340f023ff8e267d5e5c659732156be"
+  },
+  "rack-strum-view.js": {
+    "host": "faca178efcea57897b8040866b9f6864463d2b823a6cc68798ba10c3a66ee51d",
+    "studio36": "faca178efcea57897b8040866b9f6864463d2b823a6cc68798ba10c3a66ee51d"
+  },
+  "rack-voices.js": {
+    "host": "be3a4b3a4e32ad6e289b839f88d99b55ea1543b5066fa6dcef504b0538c32b7c",
+    "studio36": "be3a4b3a4e32ad6e289b839f88d99b55ea1543b5066fa6dcef504b0538c32b7c"
+  },
+  "beads-diff.js": {
+    "host": "4dff3260f37bb8a9cc5c29580e5d72997bb868942698e1368489bb424f82784a",
+    "studio36": "4dff3260f37bb8a9cc5c29580e5d72997bb868942698e1368489bb424f82784a"
+  },
+  "beads-view.js": {
+    "host": "5bf42f14c33952dcd38f9c1c926dae93a9d4164a7c9d8ce5aedb6af4896ac66c",
+    "studio36": "5bf42f14c33952dcd38f9c1c926dae93a9d4164a7c9d8ce5aedb6af4896ac66c"
+  },
+  "warps-panel.js": {
+    "host": "90ce25a6cfd26ac733411487238279b2987817739579205b008ed713b10b70cb",
+    "studio36": "90ce25a6cfd26ac733411487238279b2987817739579205b008ed713b10b70cb"
+  },
+  "clouds-rate-desk.js": {
+    "host": "77aabdad8124d6f7b0353fb07ace18274a193ca8e2fd2c35b45e80b01dcaf0ad",
+    "studio36": "77aabdad8124d6f7b0353fb07ace18274a193ca8e2fd2c35b45e80b01dcaf0ad"
+  },
+  "rack-matrix.js": {
+    "host": "f1af669ed4c853dc3dfa8dbe3e876c9a869a8eca4bbb454fab6c496e96dc1773",
+    "studio36": "f1af669ed4c853dc3dfa8dbe3e876c9a869a8eca4bbb454fab6c496e96dc1773"
+  },
+  "filter-response-view.js": {
+    "host": "15bea3b2b6167abe49bb5602c3fdeceae54cb4af17045c735adefe234bcbc3c6",
+    "studio36": "15bea3b2b6167abe49bb5602c3fdeceae54cb4af17045c735adefe234bcbc3c6"
+  },
+  "ring-voices.js": {
+    "host": "075c8d57ca71a9bc5b62eb689951729bdbf6437f548a217cebfe874f1dd55391",
+    "studio36": "075c8d57ca71a9bc5b62eb689951729bdbf6437f548a217cebfe874f1dd55391"
+  },
+  "marbles-jacks.js": {
+    "host": "92f10cf3f625aa9ddcb2d6c405a95b792464f7e688c527b1b90d05f1df447b16",
+    "studio36": "92f10cf3f625aa9ddcb2d6c405a95b792464f7e688c527b1b90d05f1df447b16"
+  },
+  "peaks-gestures.js": {
+    "host": "9ef1daa6ff825f66e2aee22d9c521443e0631249309d0b6ca323ddfc18216731",
+    "studio36": "9ef1daa6ff825f66e2aee22d9c521443e0631249309d0b6ca323ddfc18216731"
+  },
+  "tides2-run.js": {
+    "host": "1a55e84f52328345dced2a767f5cf589cd8cc85204ceb2d98f3969ddafd17905",
+    "studio36": "1a55e84f52328345dced2a767f5cf589cd8cc85204ceb2d98f3969ddafd17905"
+  },
+  "mix-models.js": {
+    "host": "9b43e825fc99badb2672e3eb61a74f4bf836248324e27bbefb803e8c53227502",
+    "studio36": "9b43e825fc99badb2672e3eb61a74f4bf836248324e27bbefb803e8c53227502"
+  },
+  "rack-state.js": {
+    "host": "ce902e78ff0f40b3cdaa796c8e6c925b0672bd2419a0692b7001a9010a90e630",
+    "studio36": "ce902e78ff0f40b3cdaa796c8e6c925b0672bd2419a0692b7001a9010a90e630"
+  },
+  "grid-button.js": {
+    "host": "67d2206fb19d0e8ca98130b4ccd94d502cf87f76c2f20fcc6dacbee5b6ccc0f4",
+    "studio36": "67d2206fb19d0e8ca98130b4ccd94d502cf87f76c2f20fcc6dacbee5b6ccc0f4"
+  },
+  "braids-scan.js": {
+    "host": "42c196c673e886ead7e098bf88f1b4f168e327df82c5e35eabb9d4edad2b8144",
+    "studio36": "42c196c673e886ead7e098bf88f1b4f168e327df82c5e35eabb9d4edad2b8144"
+  },
+  "marbles.js": {
+    "host": "ace9cd7b43b68b85920e85ade2fc5d1a97d5c5010891bf490aefd7b63f8b42f9",
+    "studio36": "ace9cd7b43b68b85920e85ade2fc5d1a97d5c5010891bf490aefd7b63f8b42f9"
+  },
+  "plaits-touch.js": {
+    "host": "afb8b59ccdb60500d51549047586df8abb966d8ee30abb8e98265c32a318ce63",
+    "studio36": "afb8b59ccdb60500d51549047586df8abb966d8ee30abb8e98265c32a318ce63"
+  },
+  "rack-compare.js": {
+    "host": "faf15a81b2cfa95e98cd8a62b6dd23d921397e6d180c812a01f6b473538acb4e",
+    "studio36": "faf15a81b2cfa95e98cd8a62b6dd23d921397e6d180c812a01f6b473538acb4e"
+  },
+  "braids-run.js": {
+    "host": "44a8693d6c9e29b00bc4f2cb0123f40e1c9ea44c7cd163bc3f7ae67f0518273a",
+    "studio36": "44a8693d6c9e29b00bc4f2cb0123f40e1c9ea44c7cd163bc3f7ae67f0518273a"
+  },
+  "rack-trigger.js": {
+    "host": "3d5e34adc14cb397cb0c7cec767ff051f74e24231e759b9469bb1844222d7374",
+    "studio36": "3d5e34adc14cb397cb0c7cec767ff051f74e24231e759b9469bb1844222d7374"
+  },
+  "rack-machine.js": {
+    "host": "e5d406ce297331e08e9dd851b12d09fbaeb0e7bda5e975a835bfcb37b23192d7",
+    "studio36": "e5d406ce297331e08e9dd851b12d09fbaeb0e7bda5e975a835bfcb37b23192d7"
+  },
+  "peaks.js": {
+    "host": "e5b874183827b5b9740367322255346da23f7a3afe6278bd6d6d2b3748adc7dd",
+    "studio36": "e5b874183827b5b9740367322255346da23f7a3afe6278bd6d6d2b3748adc7dd"
+  },
+  "rack-compare-worker.js": {
+    "host": "c8ba84b6d56a2eb9613c1d9a317db3599b83766501d23a4f0424bedaf66c603f",
+    "studio36": "c8ba84b6d56a2eb9613c1d9a317db3599b83766501d23a4f0424bedaf66c603f"
+  },
+  "engine.js": {
+    "host": "da175394a82a35a3112a6a8e36b0a8d6525eb1b71f0c7660f479e1e0c7a43d1f",
+    "studio36": "da175394a82a35a3112a6a8e36b0a8d6525eb1b71f0c7660f479e1e0c7a43d1f"
+  },
+  "shelves-model.js": {
+    "host": "bc8829720a891b9acf8d8b3e7f28f1658c82afcc1270146addc5d91a99b44319",
+    "studio36": "bc8829720a891b9acf8d8b3e7f28f1658c82afcc1270146addc5d91a99b44319"
+  },
+  "map-history.js": {
+    "host": "43a468571fa141c6431d571eae67d06846d4ce3596af4c0417933b384f9e5337",
+    "studio36": "43a468571fa141c6431d571eae67d06846d4ce3596af4c0417933b384f9e5337"
+  },
+  "ears.js": {
+    "host": "b05ecebd7da7aa8750185bdb21142f3b0ca27c66f8eab05a4e185d7760dab495",
+    "studio36": "b05ecebd7da7aa8750185bdb21142f3b0ca27c66f8eab05a4e185d7760dab495"
+  },
+  "branches-buttons.js": {
+    "host": "83f1f58378db9ad18667c624706793c4a55477f8af34934ac27574f63948b72f",
+    "studio36": "83f1f58378db9ad18667c624706793c4a55477f8af34934ac27574f63948b72f"
+  },
+  "rack-score-view.js": {
+    "host": "3bf917873beba76497f70fc43dd257890f1283d798b128a3241a9cdec20fdb02",
+    "studio36": "3bf917873beba76497f70fc43dd257890f1283d798b128a3241a9cdec20fdb02"
+  },
+  "tides-plot.js": {
+    "host": "4d49208af39d6426a289d19cb5f4d8df7a257ed47507f1ee4c92ea4147ee800d",
+    "studio36": "4d49208af39d6426a289d19cb5f4d8df7a257ed47507f1ee4c92ea4147ee800d"
+  },
+  "frames-view.js": {
+    "host": "c5c9800a7a7953a9dee11fe71c08431b069316d9afd627fbd6e154b723de83be",
+    "studio36": "c5c9800a7a7953a9dee11fe71c08431b069316d9afd627fbd6e154b723de83be"
+  },
+  "rack-timing.js": {
+    "host": "1016fb009572db35663d650ed4b8864bac1a0b330467abae41208bea535e13e6",
+    "studio36": "1016fb009572db35663d650ed4b8864bac1a0b330467abae41208bea535e13e6"
+  }
+}

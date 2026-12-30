@@ -1,0 +1,3 @@
+PASS sibling active lock and identical kit receipt block duplicate runs. Different build in the same release series remains distinct.
+PASS automatic submission with no version entry. Stored credentials require no stdin. Previous 73.1 kit receipts prevent duplicate uploads.
+PASS simulated prerequisites, build/sign stops, first-use profile, interrupted upload, 29 submissions, pending retries, changed package refused, 58 files, report privacy, overwrite protection. No Apple service used.

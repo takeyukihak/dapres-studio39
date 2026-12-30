@@ -1,0 +1,4 @@
+44100 base / bent / recalled Hz 220 440 439 CC74 L/R RMS ratio 3.0 pressure gain 1.563
+48000 base / bent / recalled Hz 220 440 439 CC74 L/R RMS ratio 3.0 pressure gain 1.563
+96000 base / bent / recalled Hz 220 440 439 CC74 L/R RMS ratio 3.0 pressure gain 1.563
+PASS Accord 1M, 6 shapes, 3 sample rates, bend, return, slide, pressure and state restore

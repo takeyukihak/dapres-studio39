@@ -1,0 +1,1 @@
+PASS simulated prerequisites, build/sign stops, first-use profile, interrupted upload, 29 submissions, pending retries, changed package refused, 58 files, report privacy, overwrite protection. No Apple service used.

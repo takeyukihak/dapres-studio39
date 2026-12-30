@@ -1,0 +1,4 @@
+1 0.22506283
+2 0.204355
+3 0.19754848
+PASS 3 bank recalls, 3 distinct outputs after reset, bad checksum rejected, old preset clears user data

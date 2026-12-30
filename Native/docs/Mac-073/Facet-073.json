@@ -1,0 +1,1428 @@
+{
+  "version": "0.7.3",
+  "host": "Pedalboard 0.9.26",
+  "sample_rate": 48000,
+  "block": 127,
+  "padbangers": [
+    {
+      "program": 137,
+      "name": "Original · Virtual Analog",
+      "peak": 0.09534666687250137,
+      "audio_sha256": "670b593530c5622cfbef92ea9020efa483e2336366de37b1a4b48b4c0defb769",
+      "recall": true
+    },
+    {
+      "program": 138,
+      "name": "Original · Waveshaping",
+      "peak": 0.1015077605843544,
+      "audio_sha256": "00c483b6072d18dbb648e2ce2c27ef4586a826a5a1b86481ba7bd4133b3ea70e",
+      "recall": true
+    },
+    {
+      "program": 139,
+      "name": "Original · Two-op FM",
+      "peak": 0.1763811707496643,
+      "audio_sha256": "9cd98140a0d2c4e14ab072705bbb15821682647ce4701a677d0a35c527d3ee84",
+      "recall": true
+    },
+    {
+      "program": 140,
+      "name": "Original · Granular Formant",
+      "peak": 0.07045863568782806,
+      "audio_sha256": "e571f917b406d78bdcf9e004f48ae6a015e4dac3b0920c8124ff17255b729573",
+      "recall": true
+    },
+    {
+      "program": 141,
+      "name": "Original · Harmonic Oscillator",
+      "peak": 0.13672849535942078,
+      "audio_sha256": "edcf05416a018e37b848478f844bc07b10d99fd50617a96f226043424961dbce",
+      "recall": true
+    },
+    {
+      "program": 142,
+      "name": "Original · Wavetable",
+      "peak": 0.16673141717910767,
+      "audio_sha256": "9456c6afc36e7236718bc789fb7bb73aa7843a80d2e22ccf6bef301f88d6eca9",
+      "recall": true
+    },
+    {
+      "program": 143,
+      "name": "Original · Chords",
+      "peak": 0.10701820999383926,
+      "audio_sha256": "6bf0e6a510b3594a419b50af18f6c8b5aee4fc7c4ae524dacf90349ae86394c0",
+      "recall": true
+    },
+    {
+      "program": 144,
+      "name": "Original · Toy",
+      "peak": 0.1440005749464035,
+      "audio_sha256": "31f4c1c05329a2755e3d31e3e6a8fd0804e831acd9e220981e6e96cd024d7c4b",
+      "recall": true
+    },
+    {
+      "program": 145,
+      "name": "Original · Swarm",
+      "peak": 0.1640540510416031,
+      "audio_sha256": "e5cb8383d92f8c31deb2124113ef5ebc2f9480534a53d7feb5a810b644485c38",
+      "recall": true
+    },
+    {
+      "program": 146,
+      "name": "Original · Filtered Noise",
+      "peak": 0.17710816860198975,
+      "audio_sha256": "5b771914057c9f97528778ff107ced0a7c5aa43a2ff80cb5a2ba6a51aef3fd36",
+      "recall": true
+    },
+    {
+      "program": 147,
+      "name": "Original · Particle Noise",
+      "peak": 0.2205284684896469,
+      "audio_sha256": "0180b963f0c5a3cb640c62d466b15af2e6145ffe0d20668f27b551b2535670ca",
+      "recall": true
+    },
+    {
+      "program": 148,
+      "name": "Original · Inharmonic String",
+      "peak": 0.03892728313803673,
+      "audio_sha256": "b42b43313a0d5fafde459d8800a572e540ae6488bd5eee21072c91c67f9f319e",
+      "recall": true
+    },
+    {
+      "program": 149,
+      "name": "Original · Modal Resonator",
+      "peak": 0.1904817819595337,
+      "audio_sha256": "fc7778853637c2ab450119072d854d225f11c8ae4be6e6456325518059ca3388",
+      "recall": true
+    },
+    {
+      "program": 150,
+      "name": "Original · Analog Bass Drum",
+      "peak": 0.2007611244916916,
+      "audio_sha256": "13ef577f77a1c834f1e163fe7b16d868d90a57ec2c1b94f2fbb6ba9a65fc4be1",
+      "recall": true
+    },
+    {
+      "program": 151,
+      "name": "Original · Analog Snare",
+      "peak": 0.1759612113237381,
+      "audio_sha256": "6a16bb0f6db60153dab547c81f002c73f9a7b60ae076718c9208c355c4fc83f3",
+      "recall": true
+    },
+    {
+      "program": 152,
+      "name": "Original · Analog Hi-hat",
+      "peak": 0.15831224620342255,
+      "audio_sha256": "559e73c1a32e57a4c245fee39305437704e6fa576c51afbd2587d8184532b7dd",
+      "recall": true
+    },
+    {
+      "program": 153,
+      "name": "Original · VA + VCF",
+      "peak": 0.13432970643043518,
+      "audio_sha256": "83ff11665216b55637e6a8bfc8d664612f901846e9daa6427844f9e01d2b3d6b",
+      "recall": true
+    },
+    {
+      "program": 154,
+      "name": "Original · Phase Distortion",
+      "peak": 0.20043569803237915,
+      "audio_sha256": "6c6a8b5eac5f6406d729114ad7c2a036f970e517db12ebb88f1708446f148fb0",
+      "recall": true
+    },
+    {
+      "program": 155,
+      "name": "Original · 6-Op FM Bank A",
+      "peak": 0.1731821447610855,
+      "audio_sha256": "a42ff124673d89ec7d0e9a647cde135889f306932f9e1dc6ec01c2217112ff23",
+      "recall": true
+    },
+    {
+      "program": 156,
+      "name": "Original · 6-Op FM Bank B",
+      "peak": 0.15264828503131866,
+      "audio_sha256": "efd34e8b915679ed912938166c43d8d4db88441e775b39df2a6faf4ba15048bb",
+      "recall": true
+    },
+    {
+      "program": 157,
+      "name": "Original · 6-Op FM Bank C",
+      "peak": 0.16434445977210999,
+      "audio_sha256": "1763e5e7d49fd3de2759755ddc092596991cc9dd6d13a2816df0de2904449375",
+      "recall": true
+    },
+    {
+      "program": 158,
+      "name": "Original · Wave Terrain",
+      "peak": 0.14922775328159332,
+      "audio_sha256": "22162845e87f3e296bcb5f66d504849cf128a5afd6dd026f137a1dba31559386",
+      "recall": true
+    },
+    {
+      "program": 159,
+      "name": "Original · String Machine",
+      "peak": 0.08278892189264297,
+      "audio_sha256": "c1c417f1de3e804f9843b6809d98af9e982748a755c0edec5bac123c83727242",
+      "recall": true
+    },
+    {
+      "program": 160,
+      "name": "Original · Chiptune",
+      "peak": 0.18895962834358215,
+      "audio_sha256": "5afb911727ff7ccd2d747e973d9b4dceec2b9d522138540309e9cd59dffb1c28",
+      "recall": true
+    },
+    {
+      "program": 161,
+      "name": "Original · Morph",
+      "peak": 0.09590551257133484,
+      "audio_sha256": "1d27cd670a94c10810e777c8e1b242d51c4ce57d2e9885610b3f21cf660eb673",
+      "recall": true
+    },
+    {
+      "program": 162,
+      "name": "Original · Saw Square",
+      "peak": 0.1288224160671234,
+      "audio_sha256": "524cdad8ac613e4660b4be2f7f0eadd2f0075aaa9f604d220dfe5515a6d9b713",
+      "recall": true
+    },
+    {
+      "program": 163,
+      "name": "Original · CSaw",
+      "peak": 0.1257437765598297,
+      "audio_sha256": "cd72cec653b29f6a2910261491b2af2c0dc8729fb38a13d806b719e4f2df1e9c",
+      "recall": true
+    },
+    {
+      "program": 164,
+      "name": "Original · Sub Osc",
+      "peak": 0.09117930382490158,
+      "audio_sha256": "5190419ebc1e7755895e2c482561002900398d48d6d78dd09fde01f46db3712b",
+      "recall": true
+    },
+    {
+      "program": 165,
+      "name": "Original · Wave Paraphonic",
+      "peak": 0.08894571661949158,
+      "audio_sha256": "3aaad34511584c5351994376a8ad7e3950beb2300fc22296118c8ec7ce308b95",
+      "recall": true
+    },
+    {
+      "program": 166,
+      "name": "Original · Wavetable Scale Stack",
+      "peak": 0.12019756436347961,
+      "audio_sha256": "ff8cee0e8138f20af2f35367ae67dc8503eb07d51df41c548c4e2748c671d4bf",
+      "recall": true
+    },
+    {
+      "program": 167,
+      "name": "Original · Wavetable Diatonic Chord",
+      "peak": 0.14889687299728394,
+      "audio_sha256": "e1aac84fa413e68f34339149b9d20019f1a9a26f69f360aaf089e49c0e1e690f",
+      "recall": true
+    },
+    {
+      "program": 168,
+      "name": "Original · Rulefield",
+      "peak": 0.07612104713916779,
+      "audio_sha256": "ed422ccba09f6641c52b1a6f1343a4adbcb0a22b7f02976ad5e40d5f9064270a",
+      "recall": true
+    },
+    {
+      "program": 169,
+      "name": "Alt · Wavetable Diatonic Chord",
+      "peak": 0.14889687299728394,
+      "audio_sha256": "e1aac84fa413e68f34339149b9d20019f1a9a26f69f360aaf089e49c0e1e690f",
+      "recall": true
+    },
+    {
+      "program": 170,
+      "name": "Alt · Diatonic Chord",
+      "peak": 0.06581254303455353,
+      "audio_sha256": "5c7e5bc6c5bb453b7d69473c94f9dbe70dd5942b49912ee1057ae5c9612a5140",
+      "recall": true
+    },
+    {
+      "program": 171,
+      "name": "Alt · String Machine",
+      "peak": 0.08278892189264297,
+      "audio_sha256": "c1c417f1de3e804f9843b6809d98af9e982748a755c0edec5bac123c83727242",
+      "recall": true
+    },
+    {
+      "program": 172,
+      "name": "Alt · Helix",
+      "peak": 0.05803804099559784,
+      "audio_sha256": "01b80c4817a682cc6126a510c0b594115d4e844d38f7a1501195dde5b29e7269",
+      "recall": true
+    },
+    {
+      "program": 173,
+      "name": "Alt · Phase Distortion",
+      "peak": 0.20043569803237915,
+      "audio_sha256": "6c6a8b5eac5f6406d729114ad7c2a036f970e517db12ebb88f1708446f148fb0",
+      "recall": true
+    },
+    {
+      "program": 174,
+      "name": "Alt · Wave Terrain",
+      "peak": 0.14922775328159332,
+      "audio_sha256": "22162845e87f3e296bcb5f66d504849cf128a5afd6dd026f137a1dba31559386",
+      "recall": true
+    },
+    {
+      "program": 175,
+      "name": "Alt · Bowed",
+      "peak": 0.05631966143846512,
+      "audio_sha256": "30db8d1fa1501e3b5807452428a9c1dcebf5030f07b76c5c5ff1cb8b522c4045",
+      "recall": true
+    },
+    {
+      "program": 176,
+      "name": "Alt · Reed Pipe",
+      "peak": 0.04777614027261734,
+      "audio_sha256": "eafeac92897137d8a6073e2d31584ef8142ee772ff484049ecb7a5faa49fb65a",
+      "recall": true
+    },
+    {
+      "program": 177,
+      "name": "Alt · GENDY",
+      "peak": 0.11083472520112991,
+      "audio_sha256": "73709c2ca294db75430818287a1f977c230750835dec482fbe3d36fa447c978b",
+      "recall": true
+    },
+    {
+      "program": 178,
+      "name": "Alt · Pulsar",
+      "peak": 0.12294197827577591,
+      "audio_sha256": "90d588c814dc98c5431acc13e4b41f6041954371e5ca27aa4cd0220aa4469c0c",
+      "recall": true
+    },
+    {
+      "program": 179,
+      "name": "Alt · Scanned",
+      "peak": 0.13168910145759583,
+      "audio_sha256": "0ce74ce7774d151cb6635340dd0ffb16c09d3dd86ac4e8a41ce94f79c8db0dbb",
+      "recall": true
+    },
+    {
+      "program": 180,
+      "name": "Alt · Glisson",
+      "peak": 0.07928454875946045,
+      "audio_sha256": "49ac9e1bd7915fe5f4151d454fad8c6065bca7577f88d06642ef59884d85925a",
+      "recall": true
+    },
+    {
+      "program": 181,
+      "name": "Alt · Loopback",
+      "peak": 0.14045874774456024,
+      "audio_sha256": "25becc91da010d106f0a88a4f573b0cdf32e58f4493103fe1f54435e28b5b285",
+      "recall": true
+    },
+    {
+      "program": 182,
+      "name": "Alt · Undertow",
+      "peak": 0.09808038175106049,
+      "audio_sha256": "827e519e1f2b36637577ab87a2a83bcd329a39c93ee95714e0c832d208347dd8",
+      "recall": true
+    },
+    {
+      "program": 183,
+      "name": "Alt · Spectral Spiral",
+      "peak": 0.11204033344984055,
+      "audio_sha256": "9f51f88ad3b157c9237d7308b65502e4c57331bb67902cd99d712dab0a6f191e",
+      "recall": true
+    },
+    {
+      "program": 184,
+      "name": "Alt · Rulefield",
+      "peak": 0.07612104713916779,
+      "audio_sha256": "ed422ccba09f6641c52b1a6f1343a4adbcb0a22b7f02976ad5e40d5f9064270a",
+      "recall": true
+    },
+    {
+      "program": 185,
+      "name": "Alt · Acid",
+      "peak": 0.10614454746246338,
+      "audio_sha256": "e317c2d6b9ed85b2410297e8f5d173e6d1ea150a18a077e356913a261abe7945",
+      "recall": true
+    },
+    {
+      "program": 186,
+      "name": "Alt · VA + VCF",
+      "peak": 0.13432970643043518,
+      "audio_sha256": "83ff11665216b55637e6a8bfc8d664612f901846e9daa6427844f9e01d2b3d6b",
+      "recall": true
+    },
+    {
+      "program": 187,
+      "name": "Alt · CSaw",
+      "peak": 0.1257437765598297,
+      "audio_sha256": "cd72cec653b29f6a2910261491b2af2c0dc8729fb38a13d806b719e4f2df1e9c",
+      "recall": true
+    },
+    {
+      "program": 188,
+      "name": "Alt · Saw Swarm",
+      "peak": 0.09695278108119965,
+      "audio_sha256": "a86d69b73eeabc63a021c58ce56fb873b0f74db9d5d2606e31f7c5a6257c8c24",
+      "recall": true
+    },
+    {
+      "program": 189,
+      "name": "Alt · Sub Osc",
+      "peak": 0.09117930382490158,
+      "audio_sha256": "5190419ebc1e7755895e2c482561002900398d48d6d78dd09fde01f46db3712b",
+      "recall": true
+    },
+    {
+      "program": 190,
+      "name": "Alt · Raw FM",
+      "peak": 0.08502411842346191,
+      "audio_sha256": "6eb1e1000e548f3435d32ad2e0bbb9b83d34fb01bb43f74c31330404c4d816f9",
+      "recall": true
+    },
+    {
+      "program": 191,
+      "name": "Alt · Fold",
+      "peak": 0.09610343724489212,
+      "audio_sha256": "2c0a00ef6885d8d1832c874493dae982061efa863dc2a84821371ab84ae630ab",
+      "recall": true
+    },
+    {
+      "program": 192,
+      "name": "Alt · Chords Supersaw",
+      "peak": 0.11973918974399567,
+      "audio_sha256": "bb9977987a869ea1e135c622ea7764bc6d1705dbe5792157370a03c6e7269f66",
+      "recall": true
+    },
+    {
+      "program": 193,
+      "name": "Alt · Kick",
+      "peak": 0.1271694153547287,
+      "audio_sha256": "d52cf12d09a6857f8c1203a9466c3b0853d82c22edfa0f300ab512a8905a6605",
+      "recall": true
+    },
+    {
+      "program": 194,
+      "name": "Alt · Snare",
+      "peak": 0.22138841450214386,
+      "audio_sha256": "f1654f84302e3659a7e674c7cc9b29c4e7253e9eb6d8905aa804cc57bb8be9eb",
+      "recall": true
+    },
+    {
+      "program": 195,
+      "name": "Alt · Analog Clap",
+      "peak": 0.14986860752105713,
+      "audio_sha256": "0c2be46c5e626f2be68b4b5f1aa663168987b5c668493c33b5cf3c6b0a17ee6c",
+      "recall": true
+    },
+    {
+      "program": 196,
+      "name": "Alt · Cymbal",
+      "peak": 0.0869838297367096,
+      "audio_sha256": "38712e2614a1dd62fc67a46d8ba4751b4ffdc6022968990a3d781c2e83c739ed",
+      "recall": true
+    },
+    {
+      "program": 197,
+      "name": "Alt · Analog Percussion",
+      "peak": 0.11540917307138443,
+      "audio_sha256": "c10b2e6206f5d75470972d6e93e59f4c4866c465da833cae7573b8cffa10b7f3",
+      "recall": true
+    },
+    {
+      "program": 198,
+      "name": "Alt · Skins",
+      "peak": 0.08595974743366241,
+      "audio_sha256": "74effce3a64e44439e0c74dffca72b15204690a4188edfdce339eff4ba6d5263",
+      "recall": true
+    },
+    {
+      "program": 199,
+      "name": "Alt · Metalwork",
+      "peak": 0.0630291998386383,
+      "audio_sha256": "aa7950e701287c485c36ac9ededd27a2c04aff3935251ef64aa61b95123b6467",
+      "recall": true
+    },
+    {
+      "program": 200,
+      "name": "Alt · Shakers",
+      "peak": 0.026639841496944427,
+      "audio_sha256": "db13ef4725584c3a8321c9d0ad1a5fead647be76a72050f9142bc98b8fd36db2",
+      "recall": true
+    },
+    {
+      "program": 201,
+      "name": "Techno · Saw Square",
+      "peak": 0.1288224160671234,
+      "audio_sha256": "524cdad8ac613e4660b4be2f7f0eadd2f0075aaa9f604d220dfe5515a6d9b713",
+      "recall": true
+    },
+    {
+      "program": 202,
+      "name": "Techno · Virtual Analog",
+      "peak": 0.09534666687250137,
+      "audio_sha256": "670b593530c5622cfbef92ea9020efa483e2336366de37b1a4b48b4c0defb769",
+      "recall": true
+    },
+    {
+      "program": 203,
+      "name": "Techno · Two-op FM",
+      "peak": 0.1763811707496643,
+      "audio_sha256": "9cd98140a0d2c4e14ab072705bbb15821682647ce4701a677d0a35c527d3ee84",
+      "recall": true
+    },
+    {
+      "program": 204,
+      "name": "Techno · Sub Osc",
+      "peak": 0.09117930382490158,
+      "audio_sha256": "5190419ebc1e7755895e2c482561002900398d48d6d78dd09fde01f46db3712b",
+      "recall": true
+    },
+    {
+      "program": 205,
+      "name": "Techno · CSaw",
+      "peak": 0.1257437765598297,
+      "audio_sha256": "cd72cec653b29f6a2910261491b2af2c0dc8729fb38a13d806b719e4f2df1e9c",
+      "recall": true
+    },
+    {
+      "program": 206,
+      "name": "Techno · Morph",
+      "peak": 0.09590551257133484,
+      "audio_sha256": "1d27cd670a94c10810e777c8e1b242d51c4ce57d2e9885610b3f21cf660eb673",
+      "recall": true
+    },
+    {
+      "program": 207,
+      "name": "Techno · Triple",
+      "peak": 0.06101549044251442,
+      "audio_sha256": "3288a58949dae6a5b58d175d8f16117f42d4e3846c0f956bd0c27537b4e7fe75",
+      "recall": true
+    },
+    {
+      "program": 208,
+      "name": "Techno · Waveshaping",
+      "peak": 0.1015077605843544,
+      "audio_sha256": "00c483b6072d18dbb648e2ce2c27ef4586a826a5a1b86481ba7bd4133b3ea70e",
+      "recall": true
+    },
+    {
+      "program": 209,
+      "name": "Techno · Acid",
+      "peak": 0.10614454746246338,
+      "audio_sha256": "e317c2d6b9ed85b2410297e8f5d173e6d1ea150a18a077e356913a261abe7945",
+      "recall": true
+    },
+    {
+      "program": 210,
+      "name": "Techno · VA + VCF",
+      "peak": 0.13432970643043518,
+      "audio_sha256": "83ff11665216b55637e6a8bfc8d664612f901846e9daa6427844f9e01d2b3d6b",
+      "recall": true
+    },
+    {
+      "program": 211,
+      "name": "Techno · Undertow",
+      "peak": 0.09808038175106049,
+      "audio_sha256": "827e519e1f2b36637577ab87a2a83bcd329a39c93ee95714e0c832d208347dd8",
+      "recall": true
+    },
+    {
+      "program": 212,
+      "name": "Techno · Phase Distortion",
+      "peak": 0.20043569803237915,
+      "audio_sha256": "6c6a8b5eac5f6406d729114ad7c2a036f970e517db12ebb88f1708446f148fb0",
+      "recall": true
+    },
+    {
+      "program": 213,
+      "name": "Techno · Fold",
+      "peak": 0.09610343724489212,
+      "audio_sha256": "2c0a00ef6885d8d1832c874493dae982061efa863dc2a84821371ab84ae630ab",
+      "recall": true
+    },
+    {
+      "program": 214,
+      "name": "Techno · Dual Sync",
+      "peak": 0.1118762195110321,
+      "audio_sha256": "559c789f0070f8243504e3995c51bc76b1632fdb73da452eeb077781d188d61c",
+      "recall": true
+    },
+    {
+      "program": 215,
+      "name": "Techno · Saw Swarm",
+      "peak": 0.09695278108119965,
+      "audio_sha256": "a86d69b73eeabc63a021c58ce56fb873b0f74db9d5d2606e31f7c5a6257c8c24",
+      "recall": true
+    },
+    {
+      "program": 216,
+      "name": "Techno · Raw FM",
+      "peak": 0.08502411842346191,
+      "audio_sha256": "6eb1e1000e548f3435d32ad2e0bbb9b83d34fb01bb43f74c31330404c4d816f9",
+      "recall": true
+    },
+    {
+      "program": 217,
+      "name": "Techno · Chords",
+      "peak": 0.10701820999383926,
+      "audio_sha256": "6bf0e6a510b3594a419b50af18f6c8b5aee4fc7c4ae524dacf90349ae86394c0",
+      "recall": true
+    },
+    {
+      "program": 218,
+      "name": "Techno · Chords Supersaw",
+      "peak": 0.11973918974399567,
+      "audio_sha256": "bb9977987a869ea1e135c622ea7764bc6d1705dbe5792157370a03c6e7269f66",
+      "recall": true
+    },
+    {
+      "program": 219,
+      "name": "Techno · Wave Paraphonic",
+      "peak": 0.08894571661949158,
+      "audio_sha256": "3aaad34511584c5351994376a8ad7e3950beb2300fc22296118c8ec7ce308b95",
+      "recall": true
+    },
+    {
+      "program": 220,
+      "name": "Techno · Wavetable Diatonic Chord",
+      "peak": 0.14889687299728394,
+      "audio_sha256": "e1aac84fa413e68f34339149b9d20019f1a9a26f69f360aaf089e49c0e1e690f",
+      "recall": true
+    },
+    {
+      "program": 221,
+      "name": "Techno · String Machine",
+      "peak": 0.08278892189264297,
+      "audio_sha256": "c1c417f1de3e804f9843b6809d98af9e982748a755c0edec5bac123c83727242",
+      "recall": true
+    },
+    {
+      "program": 222,
+      "name": "Techno · Swarm",
+      "peak": 0.1640540510416031,
+      "audio_sha256": "e5cb8383d92f8c31deb2124113ef5ebc2f9480534a53d7feb5a810b644485c38",
+      "recall": true
+    },
+    {
+      "program": 223,
+      "name": "Techno · Wavetable",
+      "peak": 0.16673141717910767,
+      "audio_sha256": "9456c6afc36e7236718bc789fb7bb73aa7843a80d2e22ccf6bef301f88d6eca9",
+      "recall": true
+    },
+    {
+      "program": 224,
+      "name": "Techno · Struck Bell",
+      "peak": 0.12855514883995056,
+      "audio_sha256": "cc9ce3ad7a65b79cf2b97ff77dcd1491ca39a929b886e16f96ddeedae893b6b1",
+      "recall": true
+    },
+    {
+      "program": 225,
+      "name": "Techno · Loopback",
+      "peak": 0.14045874774456024,
+      "audio_sha256": "25becc91da010d106f0a88a4f573b0cdf32e58f4493103fe1f54435e28b5b285",
+      "recall": true
+    },
+    {
+      "program": 226,
+      "name": "Techno · Saw Comb",
+      "peak": 0.14979040622711182,
+      "audio_sha256": "d58fe8b01c2c09932f9dc8e2b56b4b6672b6595e42fb90c28547ead70ac2c2e2",
+      "recall": true
+    },
+    {
+      "program": 227,
+      "name": "Techno · Ring Mod",
+      "peak": 0.12180832773447037,
+      "audio_sha256": "56474d0d81e0276f8bf51a3c6513341e398eb8cb9bf2183a58b8b691beabf582",
+      "recall": true
+    },
+    {
+      "program": 228,
+      "name": "Techno · Modal Resonator",
+      "peak": 0.1904817819595337,
+      "audio_sha256": "fc7778853637c2ab450119072d854d225f11c8ae4be6e6456325518059ca3388",
+      "recall": true
+    },
+    {
+      "program": 229,
+      "name": "Techno · Filtered Noise",
+      "peak": 0.17710816860198975,
+      "audio_sha256": "5b771914057c9f97528778ff107ced0a7c5aa43a2ff80cb5a2ba6a51aef3fd36",
+      "recall": true
+    },
+    {
+      "program": 230,
+      "name": "Techno · Particle Noise",
+      "peak": 0.2205284684896469,
+      "audio_sha256": "0180b963f0c5a3cb640c62d466b15af2e6145ffe0d20668f27b551b2535670ca",
+      "recall": true
+    },
+    {
+      "program": 231,
+      "name": "Techno · Pulsar",
+      "peak": 0.12294197827577591,
+      "audio_sha256": "90d588c814dc98c5431acc13e4b41f6041954371e5ca27aa4cd0220aa4469c0c",
+      "recall": true
+    },
+    {
+      "program": 232,
+      "name": "Techno · Helix",
+      "peak": 0.05803804099559784,
+      "audio_sha256": "01b80c4817a682cc6126a510c0b594115d4e844d38f7a1501195dde5b29e7269",
+      "recall": true
+    }
+  ],
+  "filters": [
+    {
+      "sequence": 1,
+      "filter": 0,
+      "audio_sha256": "f598de5c491039560e39713294d1b9b0ae34604bc7a3277565b04f3908802388",
+      "recall": true
+    },
+    {
+      "sequence": 1,
+      "filter": 1,
+      "audio_sha256": "6989604a920ba007c34f96f6509505124c030e160f00bea6fcbd8c0b21c03345",
+      "recall": true
+    },
+    {
+      "sequence": 1,
+      "filter": 2,
+      "audio_sha256": "53b78c66b6128c6f490690355ec3ef04e4c830d5194a2651a8569a600f7a7ab2",
+      "recall": true
+    },
+    {
+      "sequence": 1,
+      "filter": 3,
+      "audio_sha256": "9c85ada8364cc2d639e4e07b5ce6a240f634569023728f4406e2dd60a65c891a",
+      "recall": true
+    },
+    {
+      "sequence": 1,
+      "filter": 4,
+      "audio_sha256": "85b8dc228566ebb6219cb673477f5e1ea80ecb37f929789488450619c8e7b67b",
+      "recall": true
+    },
+    {
+      "sequence": 1,
+      "filter": 5,
+      "audio_sha256": "9be4741f61b6bee871bf84197d989ed4adfa4b23d6d01dfebaffb4971d576fe2",
+      "recall": true
+    },
+    {
+      "sequence": 2,
+      "filter": 0,
+      "audio_sha256": "34ff69daa113cf8b141defb32b0ae335c7536047ecc1cf294a6c372332b06d0b",
+      "recall": true
+    },
+    {
+      "sequence": 2,
+      "filter": 1,
+      "audio_sha256": "7fe601875f4d7ed26e8aced5db02c9b29fac7cd1b5d169ff6576a747a9a5b740",
+      "recall": true
+    },
+    {
+      "sequence": 2,
+      "filter": 2,
+      "audio_sha256": "b5fb041388da2aa72ad2e366b477bb7d6ca8243f7d46e90ab05e5863572751c1",
+      "recall": true
+    },
+    {
+      "sequence": 2,
+      "filter": 3,
+      "audio_sha256": "59bfce166f84d8d7ee9343b7f6ae15edd0224c556cc1269776c8ba408cbee29a",
+      "recall": true
+    },
+    {
+      "sequence": 2,
+      "filter": 4,
+      "audio_sha256": "6961abe48204e0ef19a1fd8285e4b47af649ee755cd356dda7ce3a19a58b7a50",
+      "recall": true
+    },
+    {
+      "sequence": 2,
+      "filter": 5,
+      "audio_sha256": "f827e3a5d7c28fa2cd03d59af35a9520116900643d785a5bdd001fc063d878af",
+      "recall": true
+    }
+  ],
+  "dub": [
+    {
+      "program": 233,
+      "name": "Dub Saw",
+      "peak": 0.11490368098020554,
+      "audio_sha256": "50df0ed61d487a4f5b3c2d783e06c2810d51301db81ad63287967e3b4cf1edf0",
+      "recall": true,
+      "precedence": true
+    },
+    {
+      "program": 234,
+      "name": "Virtual analog",
+      "peak": 0.13115249574184418,
+      "audio_sha256": "1daf7711284771822ba8b3175df0024d8c21fc2b8e67c045186af044bdb341a5",
+      "recall": true,
+      "precedence": true
+    },
+    {
+      "program": 235,
+      "name": "Waveshape",
+      "peak": 0.15622468292713165,
+      "audio_sha256": "20a8c93965e1a5592dfc9028711cdff511fadc1a3c3e6993523a13dc9e8a73f5",
+      "recall": true,
+      "precedence": true
+    },
+    {
+      "program": 236,
+      "name": "FM",
+      "peak": 0.1267833560705185,
+      "audio_sha256": "8b3419644832018e19c7a5f56170057b2bec1e8d8d5750182ce5ee3f638dcb42",
+      "recall": true,
+      "precedence": true
+    },
+    {
+      "program": 237,
+      "name": "Phase distortion",
+      "peak": 0.10195428133010864,
+      "audio_sha256": "11b329692ecff80228044e5b25b8d2b5b855a26e50af9c923a8713168b15cd80",
+      "recall": true,
+      "precedence": true
+    },
+    {
+      "program": 238,
+      "name": "Chiptune",
+      "peak": 0.06006050854921341,
+      "audio_sha256": "3cbcbad96e91edf34fee48de79ebccf3168537f138405518ee042f8d03387c9f",
+      "recall": true,
+      "precedence": true
+    },
+    {
+      "program": 239,
+      "name": "Chords",
+      "peak": 0.09409558027982712,
+      "audio_sha256": "c2f77902ba6696743cc87118a1d4287cac5b0c605b492a59f99fdf8616f84766",
+      "recall": true,
+      "precedence": true
+    },
+    {
+      "program": 240,
+      "name": "String machine",
+      "peak": 0.0370316281914711,
+      "audio_sha256": "c2181ae6a4b97ddeb2d6b8a8a20ef9351b8298dfeeb5caf4e5e227d695f6d6c4",
+      "recall": true,
+      "precedence": true
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": 0,
+      "peak": 0.06802673637866974,
+      "audio_sha256": "ca48041282f1abffbe34036c097eb07acb8e57137a5507aba1ddaa6ba5791132",
+      "recall": true
+    },
+    {
+      "pattern": 1,
+      "peak": 0.0904427021741867,
+      "audio_sha256": "ec06d849a10ab4d87ae91e78131eea606cdd5d93ffc00f9aa604e238109ecddc",
+      "recall": true
+    },
+    {
+      "pattern": 2,
+      "peak": 0.13205070793628693,
+      "audio_sha256": "04a212574a06000d17bbe47217a88967c05cf69c22d1b4b2f6c50e32b999c219",
+      "recall": true
+    },
+    {
+      "pattern": 3,
+      "peak": 0.1219375878572464,
+      "audio_sha256": "39e9b92bc01bb7a00a731a498f4f5a2305dbfa6ca93a890905f4cd37733577f4",
+      "recall": true
+    },
+    {
+      "pattern": 4,
+      "peak": 0.13830310106277466,
+      "audio_sha256": "909dbb4158d8ca827905a933f9360d83faf61cd238e630e539f7c890e42d6b61",
+      "recall": true
+    },
+    {
+      "pattern": 5,
+      "peak": 0.06630399823188782,
+      "audio_sha256": "02e1cea10697d83052efc3901cb3c8b21feb2b42c659e6516823376f38035406",
+      "recall": true
+    },
+    {
+      "pattern": 6,
+      "peak": 0.06866881251335144,
+      "audio_sha256": "69ce3c8e313ebfb07cb0f9ec2f15198620f15ec59e2d247f68763770189f32fd",
+      "recall": true
+    },
+    {
+      "pattern": 7,
+      "peak": 0.06941185891628265,
+      "audio_sha256": "166620ee4fac8eb0448ce236f16c1fc1bf1decce117061341713b6c6df77a223",
+      "recall": true
+    },
+    {
+      "pattern": 8,
+      "peak": 0.14183585345745087,
+      "audio_sha256": "23e96c41e30e1b04274f34a59e0d5fde6db091e48ae0d0ec1dd2fa2edc4220c5",
+      "recall": true
+    },
+    {
+      "pattern": 9,
+      "peak": 0.11490368098020554,
+      "audio_sha256": "50df0ed61d487a4f5b3c2d783e06c2810d51301db81ad63287967e3b4cf1edf0",
+      "recall": true
+    },
+    {
+      "pattern": 10,
+      "peak": 0.08217775076627731,
+      "audio_sha256": "4f00330f2489a036ee9e1992df3d69bd16244a675b33506de6c6b1df96814e11",
+      "recall": true
+    },
+    {
+      "pattern": 11,
+      "peak": 0.12237390875816345,
+      "audio_sha256": "dbaf12e7f79034097148362da6faa7a1152e534edac43bd737a2064ee7393769",
+      "recall": true
+    },
+    {
+      "pattern": 12,
+      "peak": 0.12376271933317184,
+      "audio_sha256": "e0d87fb0c81071a43de8cccae5f763b3aa13582bbd041872bc3ce3896b18dc31",
+      "recall": true
+    },
+    {
+      "pattern": 13,
+      "peak": 0.08372753113508224,
+      "audio_sha256": "deb5f1002d86a7599d133937d414da67bae2e2026a81c71801798289a47016d6",
+      "recall": true
+    },
+    {
+      "pattern": 14,
+      "peak": 0.11039240658283234,
+      "audio_sha256": "98749d2413b97d07e37edcef63e123d35623ced0a7bd6c5d223405462e5ed3e5",
+      "recall": true
+    },
+    {
+      "pattern": 15,
+      "peak": 0.15431420505046844,
+      "audio_sha256": "cc6377a4f19d7d877bd48c1fd0aa53801009e37d6139067b01e22d527219ac90",
+      "recall": true
+    },
+    {
+      "pattern": 16,
+      "peak": 0.11469532549381256,
+      "audio_sha256": "988438e2256a17c956fcc8c3fefe48920011c635eed7be166c965006b5b53604",
+      "recall": true
+    },
+    {
+      "pattern": 17,
+      "peak": 0.11735492199659348,
+      "audio_sha256": "192421832ad036cfb3cd60eac7a32797e7799f2bf692a88691ae76fe7144b2dc",
+      "recall": true
+    },
+    {
+      "pattern": 18,
+      "peak": 0.11663921177387238,
+      "audio_sha256": "18225e9c05a16ae21e6f674b9ef108b98cc0c5cb1a55c2b39a8c838974f3f9a6",
+      "recall": true
+    },
+    {
+      "pattern": 19,
+      "peak": 0.0893317461013794,
+      "audio_sha256": "3e4d9cca2cb3b580a745485e22f5b6717ba77ee311a040d9426c0a1b36c7f1d3",
+      "recall": true
+    },
+    {
+      "pattern": 20,
+      "peak": 0.12555281817913055,
+      "audio_sha256": "916eab6d25527dc48f3cf8f6721929416e7ae49cc1cdaba2f94ca3c511a0a89c",
+      "recall": true
+    },
+    {
+      "pattern": 21,
+      "peak": 0.062287721782922745,
+      "audio_sha256": "0c8539765ebbb4bbb2411b08e4c983f249967669ee1e31d28b860da37ddb4337",
+      "recall": true
+    },
+    {
+      "pattern": 22,
+      "peak": 0.13504886627197266,
+      "audio_sha256": "42a0ff4437a1cfee02979b807fef2ab65bad76ff6dbdb8cd4e5e55965f9b869b",
+      "recall": true
+    },
+    {
+      "pattern": 23,
+      "peak": 0.07096376270055771,
+      "audio_sha256": "61a03f1613cc1ccd468bcc931ea4e6d2d8b9cba00a7344f3b907c2cd0a4eec09",
+      "recall": true
+    },
+    {
+      "pattern": 24,
+      "peak": 0.10507043451070786,
+      "audio_sha256": "3e1758867ef7164f90e2c4534a6f029a9e506ed31f504657040e3447cafa6659",
+      "recall": true
+    },
+    {
+      "pattern": 25,
+      "peak": 0.129225492477417,
+      "audio_sha256": "df3d177863acd20f4aba2e7e82206dfd54ee7c415ec2d25f9b26ad49fdbf1159",
+      "recall": true
+    },
+    {
+      "pattern": 26,
+      "peak": 0.06310874968767166,
+      "audio_sha256": "05e57be0a284a585f2d9a4a8fbadcea4815f97574f5ca08d2350a99a4826ab73",
+      "recall": true
+    },
+    {
+      "pattern": 27,
+      "peak": 0.1427779197692871,
+      "audio_sha256": "f480e3a545b61396778ab2e5a44f71ebea418b38dd531f576379d8ef291bf0e3",
+      "recall": true
+    },
+    {
+      "pattern": 28,
+      "peak": 0.1114170178771019,
+      "audio_sha256": "c716b6d10663735a9bf5adbac9c85ed44bcfdbe503383929105e853f4602369c",
+      "recall": true
+    },
+    {
+      "pattern": 29,
+      "peak": 0.12814073264598846,
+      "audio_sha256": "332d3a065a73b11eefe0fc237fdd5ac732d08eca2194ecd2917b3c02735c92ca",
+      "recall": true
+    },
+    {
+      "pattern": 30,
+      "peak": 0.07063629478216171,
+      "audio_sha256": "4d0334a2adc8cead116b78d42e306b573f5aac6696161828b28af6f532e44bc3",
+      "recall": true
+    },
+    {
+      "pattern": 31,
+      "peak": 0.11158517748117447,
+      "audio_sha256": "ebbf89b1a68268ba6abbde17953fc69bd1f4b0c9056d0c634d4d3e3db828c614",
+      "recall": true
+    },
+    {
+      "pattern": 32,
+      "peak": 0.08298551291227341,
+      "audio_sha256": "618f780bfc51c42ce9ad06f7a2ccc79420758f407cb4b5ba68ccf379becca238",
+      "recall": true
+    },
+    {
+      "pattern": 33,
+      "peak": 0.1379012018442154,
+      "audio_sha256": "d965b154ca0b849ff4556fe75b7401e520cfbb3317bd55f1dd5f69e4b11b7173",
+      "recall": true
+    },
+    {
+      "pattern": 34,
+      "peak": 0.11994355171918869,
+      "audio_sha256": "80f611d80533a5bdbdf2f035cabbc53e376c3e7a8bf0e384009f2b2294a21793",
+      "recall": true
+    },
+    {
+      "pattern": 35,
+      "peak": 0.10734023153781891,
+      "audio_sha256": "ca347cb8a91836be6f383581811be6461e8cb6264745f8295adf2855dc56d4f0",
+      "recall": true
+    },
+    {
+      "pattern": 36,
+      "peak": 0.12028034031391144,
+      "audio_sha256": "84f614293c3d762ec649a81736cd2dbdff4ea946de71a7da91ead31671b00cf2",
+      "recall": true
+    },
+    {
+      "pattern": 37,
+      "peak": 0.08952891081571579,
+      "audio_sha256": "cd8477c4c61327608160020127f84c7b622fc19bbb216891f2c01a599918a5cd",
+      "recall": true
+    },
+    {
+      "pattern": 38,
+      "peak": 0.12342175096273422,
+      "audio_sha256": "ea6a0b7bfe8bc6ef107e6f799eaa83976d2399f8627b0c6bf8965de49950fc63",
+      "recall": true
+    },
+    {
+      "pattern": 39,
+      "peak": 0.09691524505615234,
+      "audio_sha256": "63af9eebe1d7986b053076ec7b641a8e5fd60e41ef4ae89a49aebfb95bc57f2b",
+      "recall": true
+    },
+    {
+      "pattern": 40,
+      "peak": 0.09708365052938461,
+      "audio_sha256": "09c81c791448032703ac309a47c931d6a5535b50fbab1e17d78dcf0c62ed54e3",
+      "recall": true
+    },
+    {
+      "pattern": 41,
+      "peak": 0.10512115806341171,
+      "audio_sha256": "0273531110e0840fa1ff7ae0436e7a90ce91db9b11e8e22fb04cba68c9a0f9c5",
+      "recall": true
+    },
+    {
+      "pattern": 42,
+      "peak": 0.11975881457328796,
+      "audio_sha256": "ba187d403de8984814e5f9aaa921b77038885d6ae0d31d85058c0610e2c5d21b",
+      "recall": true
+    },
+    {
+      "pattern": 43,
+      "peak": 0.1194460466504097,
+      "audio_sha256": "c551df0f78880a181d191b52426abd0ae445513ce10b5ad8c2a9b4908e366d61",
+      "recall": true
+    },
+    {
+      "pattern": 44,
+      "peak": 0.10046250373125076,
+      "audio_sha256": "f00636012fbe3ee0878e33614b8a49b246100178328dac9e490b1b6237da1b42",
+      "recall": true
+    },
+    {
+      "pattern": 45,
+      "peak": 0.1027505025267601,
+      "audio_sha256": "b42d99b5fa1151c4cc112aa8d5eca7d8cb8ae5f1470c03175eac12111f5ecd8e",
+      "recall": true
+    },
+    {
+      "pattern": 46,
+      "peak": 0.12964828312397003,
+      "audio_sha256": "89063163040479e4f40d3cc65bd403532318d546c6a2cf6cd7684bcee9cd21f8",
+      "recall": true
+    },
+    {
+      "pattern": 47,
+      "peak": 0.13458259403705597,
+      "audio_sha256": "ba434fb4292773dee46dee19d2af1816887a5b552d1f58cd678cca3a91824ee4",
+      "recall": true
+    },
+    {
+      "pattern": 48,
+      "peak": 0.07387368381023407,
+      "audio_sha256": "d0a8b85f118730ed497a9bb5b4f82c2a7c8b56e9fb196aee32ae6e6fe958d08e",
+      "recall": true
+    },
+    {
+      "pattern": 49,
+      "peak": 0.0994749665260315,
+      "audio_sha256": "ea93d58b9da329131a08da3058e927971c20b6dd79793b79808eefebc7b228e2",
+      "recall": true
+    },
+    {
+      "pattern": 50,
+      "peak": 0.13355030119419098,
+      "audio_sha256": "7fa2606da9f7756c441c93c797baa0543238c0dcc0d9ef47cf0aa64201b7065b",
+      "recall": true
+    },
+    {
+      "pattern": 51,
+      "peak": 0.1317175030708313,
+      "audio_sha256": "9a5eeaa479fc642b59423f06faeaef2717a1fd7080e345a14f05ce507203d8f4",
+      "recall": true
+    },
+    {
+      "pattern": 52,
+      "peak": 0.08975186198949814,
+      "audio_sha256": "6707a7afbdd05def8d17f80890028ff423e534dd7cf4d7321d7036e2afb93292",
+      "recall": true
+    },
+    {
+      "pattern": 53,
+      "peak": 0.12800028920173645,
+      "audio_sha256": "43646858390ef54ff94fcc61ecc633ab620eb0bd468f6c0f54905cd2511221fe",
+      "recall": true
+    },
+    {
+      "pattern": 54,
+      "peak": 0.12875841557979584,
+      "audio_sha256": "0390ed921afe7b7b58e13d45f2c5e3ac52792929772dfe15f09a487effb4685b",
+      "recall": true
+    },
+    {
+      "pattern": 55,
+      "peak": 0.117335744202137,
+      "audio_sha256": "e2effdf31afe3ad745ff6534ac8c3c8da1ce3deaf830e42197d4b1cc44f17f22",
+      "recall": true
+    },
+    {
+      "pattern": 56,
+      "peak": 0.07548225671052933,
+      "audio_sha256": "8200647754030b9bd532c5206086766bf6f6bd8f7d5236371f2f5e36c4cc17ab",
+      "recall": true
+    },
+    {
+      "pattern": 57,
+      "peak": 0.14674165844917297,
+      "audio_sha256": "482622144bce81a86a26ee28ea0bfded565728d56d9a2bf5c28c4f3431678272",
+      "recall": true
+    },
+    {
+      "pattern": 58,
+      "peak": 0.12893536686897278,
+      "audio_sha256": "62c35e820b9e8b236964960b947bb69115161307a890f99f1aa8e7efb1db4e37",
+      "recall": true
+    },
+    {
+      "pattern": 59,
+      "peak": 0.12304721772670746,
+      "audio_sha256": "7446f8f1ec0520ed7e1c571adca830e7608a6182c707b8a8569923ee90106273",
+      "recall": true
+    },
+    {
+      "pattern": 60,
+      "peak": 0.08291186392307281,
+      "audio_sha256": "ec397d8d070ae72aca0be946df152ce9eba007337ff37384cba055ba232eb97c",
+      "recall": true
+    },
+    {
+      "pattern": 61,
+      "peak": 0.08760818839073181,
+      "audio_sha256": "a7939530ce81637c27a2a321b65fa6b62a5f45d0950071cb3a7d419716230e5a",
+      "recall": true
+    },
+    {
+      "pattern": 62,
+      "peak": 0.13662667572498322,
+      "audio_sha256": "01764f502bb4a783640154a50430e947970b7c04ff800d8624a8b2c1709e96ca",
+      "recall": true
+    },
+    {
+      "pattern": 63,
+      "peak": 0.1277865618467331,
+      "audio_sha256": "df24b0138943e534ec0ebf5664ddfc9db866a8a29ca5df8b8b784019d65fbdaa",
+      "recall": true
+    },
+    {
+      "pattern": 64,
+      "peak": 0.09313618391752243,
+      "audio_sha256": "9e66d9767ba73ef6e377f3da83529622b7fe793dec9591723d118678569b648b",
+      "recall": true
+    },
+    {
+      "pattern": 65,
+      "peak": 0.10891158133745193,
+      "audio_sha256": "f1ccc5ab13d38f580919b82917b89e2ea354d6d849265c53e4ea97ef8ee419d8",
+      "recall": true
+    },
+    {
+      "pattern": 66,
+      "peak": 0.07813256978988647,
+      "audio_sha256": "8d955e6fc01f26d86e29b50caac9cae3b70a26aa75f0e6e099854e9ccf56ea38",
+      "recall": true
+    },
+    {
+      "pattern": 67,
+      "peak": 0.08709025382995605,
+      "audio_sha256": "c41db9a89447ab6d3c827360d54b35cdfbe0515b8a0f676b16fdd7d11fb0126f",
+      "recall": true
+    },
+    {
+      "pattern": 68,
+      "peak": 0.13041256368160248,
+      "audio_sha256": "fe384f8b926db7a8a34e92be10f21fa69a4c182aca75556cfa03569993820b37",
+      "recall": true
+    },
+    {
+      "pattern": 69,
+      "peak": 0.12409080564975739,
+      "audio_sha256": "b2e151cea63a1c4b907c1c46293b2a15c8155e70ac9b5351ff6f35713f018407",
+      "recall": true
+    },
+    {
+      "pattern": 70,
+      "peak": 0.0639125183224678,
+      "audio_sha256": "db661f58baf4e0fa6dce4c74f6280ba92fe89fcea96af2f50280ee12e6953906",
+      "recall": true
+    },
+    {
+      "pattern": 71,
+      "peak": 0.12471668422222137,
+      "audio_sha256": "5e7b98abd8aa39289eeb2b734828578d27d4cc622ec8c884192bc307447b25e8",
+      "recall": true
+    },
+    {
+      "pattern": 72,
+      "peak": 0.135908842086792,
+      "audio_sha256": "b424555a2900bd2da066887630efb526d95504119a717838ad35b7e00bf2eb4a",
+      "recall": true
+    },
+    {
+      "pattern": 73,
+      "peak": 0.09320884943008423,
+      "audio_sha256": "372b033977a8e8649bd0f5c3831952d07390a83dfb5138fbc5aebfe51c125aa6",
+      "recall": true
+    },
+    {
+      "pattern": 74,
+      "peak": 0.10620313882827759,
+      "audio_sha256": "5ca6e67b6d7929b70a311f1cf0ef1cbda78e4f6e9b76de548b80a6b2b703828d",
+      "recall": true
+    },
+    {
+      "pattern": 75,
+      "peak": 0.1349174529314041,
+      "audio_sha256": "316cbac9dadfe13937bf1bd1c425e8917b42756dd73c0d44332462269b99ca7f",
+      "recall": true
+    },
+    {
+      "pattern": 76,
+      "peak": 0.10758203268051147,
+      "audio_sha256": "dae741a131fcc289393e9b960e778464c709fd38846c0816a726d8517e747674",
+      "recall": true
+    },
+    {
+      "pattern": 77,
+      "peak": 0.1290576308965683,
+      "audio_sha256": "0ebad77dc028b13eb66a93aebc8dfda6a4376fbfc52923b2fdf8e83caa680f4c",
+      "recall": true
+    },
+    {
+      "pattern": 78,
+      "peak": 0.06894862651824951,
+      "audio_sha256": "2cee9d7b6088b59fe8fc25474271d9f31c5ee77899dccc59fedc33e6f15661f3",
+      "recall": true
+    },
+    {
+      "pattern": 79,
+      "peak": 0.13012613356113434,
+      "audio_sha256": "b8be50e297e33acd307b8ed9ea4cfb0cb659843ddeb8f5390436f351d40ee682",
+      "recall": true
+    },
+    {
+      "pattern": 80,
+      "peak": 0.11869551241397858,
+      "audio_sha256": "6f594de2a406019ca68b4c84d6a982d6c70e1764f61c21a51def6ec5cb1b731b",
+      "recall": true
+    },
+    {
+      "pattern": 81,
+      "peak": 0.06474619358778,
+      "audio_sha256": "fbf300a89e376745d7f218b4275af7f4265db2608778fec18dca176f1f0b1922",
+      "recall": true
+    },
+    {
+      "pattern": 82,
+      "peak": 0.0821077972650528,
+      "audio_sha256": "0c59c3973db7b16a69cd87719929f70710968b7efa9d522f4b6f7c06a0edc115",
+      "recall": true
+    },
+    {
+      "pattern": 83,
+      "peak": 0.06583792716264725,
+      "audio_sha256": "e9b77440f060076f562b7e1f9deea43553471b81121c1753614520efd74a28f1",
+      "recall": true
+    },
+    {
+      "pattern": 84,
+      "peak": 0.08112531155347824,
+      "audio_sha256": "7d5dd86d4fb92c926bf73cec3277d01e82bf0f4f0bd181bb14d8cdceec6d05ab",
+      "recall": true
+    },
+    {
+      "pattern": 85,
+      "peak": 0.08628124743700027,
+      "audio_sha256": "97f9bf27b9acbb2249ee03c3d6392d13063d30bb67725398af9fe958b687d86e",
+      "recall": true
+    },
+    {
+      "pattern": 86,
+      "peak": 0.12590336799621582,
+      "audio_sha256": "364c2fee140883c85965d81ba6c567e4c132509bb636a4aa4f7b00c5a67d1c4f",
+      "recall": true
+    },
+    {
+      "pattern": 87,
+      "peak": 0.07424428313970566,
+      "audio_sha256": "619c2aea5276776413cb930c4edc5df458617808cb19a6ba0339896c81064b4b",
+      "recall": true
+    },
+    {
+      "pattern": 88,
+      "peak": 0.08523683249950409,
+      "audio_sha256": "c8546022b6d68dfe9c6ade746a3002380e2ffe87faad0293ff69785ccb2c1f71",
+      "recall": true
+    },
+    {
+      "pattern": 89,
+      "peak": 0.10234610736370087,
+      "audio_sha256": "ca1bb67909d58e2f2621fe79f063be54e020eeca3bd4a5e58356b2ea9d2197e1",
+      "recall": true
+    },
+    {
+      "pattern": 90,
+      "peak": 0.1274082362651825,
+      "audio_sha256": "48b614be0030a01948956172eb7744ebf22f8e8e99db6d82d959ae168ad5542c",
+      "recall": true
+    },
+    {
+      "pattern": 91,
+      "peak": 0.1228242963552475,
+      "audio_sha256": "d264bb75c1c65c67f245f1f5f8d130df9a2f63eaea5b47454a6006481ab59cb0",
+      "recall": true
+    },
+    {
+      "pattern": 92,
+      "peak": 0.09393613785505295,
+      "audio_sha256": "80f74bbc82c35b3312652950d4a0862fec157ca543d1c93e2e414aa65f8a7511",
+      "recall": true
+    },
+    {
+      "pattern": 93,
+      "peak": 0.0677131861448288,
+      "audio_sha256": "77204bb9201a230868b0b8f0f3c053df22bc6875bfd3d5bbf7c51f08533c103b",
+      "recall": true
+    },
+    {
+      "pattern": 94,
+      "peak": 0.13391773402690887,
+      "audio_sha256": "e49d075cebc41ab8aa17f0d5563386dec6d36e906b268c2abbec30a9dd7aaab1",
+      "recall": true
+    },
+    {
+      "pattern": 95,
+      "peak": 0.0774802640080452,
+      "audio_sha256": "5c2dd3cd96a8c7dd4115e2b26a34f8a63ed926776ae0f80c273bc054258bb6dc",
+      "recall": true
+    },
+    {
+      "pattern": 96,
+      "peak": 0.1020849347114563,
+      "audio_sha256": "2a5e42e05e749e903ee567b4f5735891ce5136fa3fd8ed7637ed1bf46c00c086",
+      "recall": true
+    },
+    {
+      "pattern": 97,
+      "peak": 0.0777180939912796,
+      "audio_sha256": "c006059b0ba7d6d1e85602420ed99800048144d4b7304f1be4e124eba2c25a83",
+      "recall": true
+    },
+    {
+      "pattern": 98,
+      "peak": 0.07577385753393173,
+      "audio_sha256": "fbaf3cbceff717eafdb62aa2fafae0589869a3a9a05385dd285f9c5ec46b7aaf",
+      "recall": true
+    },
+    {
+      "pattern": 99,
+      "peak": 0.12761346995830536,
+      "audio_sha256": "bc0cf31f2a342b2fd13be59d63dd21ee5df672c41a20edbdf1197bd6a93e4f68",
+      "recall": true
+    },
+    {
+      "pattern": 100,
+      "peak": 0.12663015723228455,
+      "audio_sha256": "611a94c0932dfea3e40d0d7be4d1499731c0eeb8301c052746feb8e1d278f13a",
+      "recall": true
+    }
+  ]
+}

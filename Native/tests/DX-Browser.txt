@@ -1,0 +1,2 @@
+32 Bounce 4
+PASS Live, 3 banks, voice 32, recall, invalid file preserved previous bank, exact export

@@ -1,0 +1,2 @@
+PASS Inflection 8 height rotations, 4 presets, 8 dragged points, XY to host, 96 balanced parameter gestures
+PASS Inflection editor, menu (4), 5 dials, output two-way, toggle, bypass, save-load, 75%, 100% and 200% paint

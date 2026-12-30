@@ -1,0 +1,6 @@
+Linux x86_64, JUCE off-screen editor rendering, direct processor test. No DAW or Apple runtime.
+PASS  Facet 241 labels/IDs, 104 unique additions. Menu IDs 137, 138, 233 mapped to DSP indices 136, 137, 232.
+PASS  Padbangers Pattern display, input, parameter values 0..255 and Auto.
+PASS  All 8 DUB menu IDs 234..241, DSP indices 233..240. 11 controls, full integer ranges (Pattern 0..100 and Auto).
+PASS  DUB automation priority, return to legacy, independent Padbangers and DUB state recall, missing DUB fields defaulted on simulated legacy load.
+PASS  Accord MPE 6 controls visible on modes 0..5, hidden on mode 6. Parameter changes, save/restore and defaults on simulated legacy load.
