@@ -404,6 +404,11 @@ class Stream {
                     }else{
                         pack(q,vm.io);vm.render();publish(vm.io);
                     }
+                    // Finish a recovery as soon as the last expired interval has
+                    // rendered. Another interruption may arrive before the next
+                    // request and must not inherit a cleared backlog. If the host
+                    // advanced the deadline meanwhile, keep tracking this one.
+                    if(q.tick+count-1==frontier&&expired.load()==frontier)recovery={};
                 }catch(const std::exception& e){
                     std::lock_guard<std::mutex> lock(mutex);error=e.what();
                 }

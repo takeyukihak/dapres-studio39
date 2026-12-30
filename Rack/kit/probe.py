@@ -289,6 +289,9 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
         instance.releaseResources();
     }
     int first = -1, differences = 0, silent = 0, gap = 0, longestGap = 0;
+    // Attribute failures after capture, without changing either host pass.
+    int underOne = 0, atLeastOne = 0, uncertain = 0, deferred = 0;
+    int longestStart = -1;
     double energy[4] {};
     for (int i = 0; i < frames; ++i)
     {
@@ -306,11 +309,43 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
             if (first < 0) first = i;
             ++differences;
             ++timing[i / hostBlock].different;
+            // Bound the time from submission of the last required source
+            // interval to the host reading this sample. Both operations occur
+            // inside their calls, so the exact time is not known. One ms is
+            // the source interval length, not a CPU budget or a pass criterion.
+            if (i < latency[1])
+                ++uncertain;
+            else
+            {
+                const auto pos = double (i - latency[1]) * 48000.0 / rate;
+                const auto whole = static_cast<long long> (pos);
+                const auto tick = (whole + (pos == whole ? 0 : 2)) / 48;
+                const auto sent = ((tick + 1) * rate - 1) / 1000 / hostBlock;
+                if (sent < 0 || sent > i / hostBlock)
+                    ++uncertain;
+                else
+                {
+                    const auto& source = timing[size_t (sent)];
+                    const auto& target = timing[size_t (i / hostBlock)];
+                    if (target.end - source.entry < std::chrono::milliseconds (1))
+                        ++underOne;
+                    else if (target.entry - source.end >= std::chrono::milliseconds (1))
+                        ++atLeastOne;
+                    else
+                        ++uncertain;
+                    if (target.entry - source.end >= std::chrono::milliseconds (10))
+                        ++deferred;
+                }
+            }
         }
         if (! equal && takes.getSample (2, i) == 0.f && takes.getSample (3, i) == 0.f)
         {
             ++silent;
-            longestGap = std::max (longestGap, ++gap);
+            if (++gap > longestGap)
+            {
+                longestGap = gap;
+                longestStart = i + 1 - gap;
+            }
         }
         else gap = 0;
     }
@@ -342,6 +377,11 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
             ++compressed;
     }
     require (lateEntryFrames + lateExitFrames + timelyFrames == differences, "comparison timing count mismatch");
+    require (underOne + atLeastOne + uncertain == differences, "source window count mismatch");
+    std::cout << "Source time bounds frames=" << differences
+              << " under_1ms=" << underOne << " at_least_1ms=" << atLeastOne
+              << " uncertain=" << uncertain << " at_least_10ms=" << deferred
+              << " gap_start=" << longestStart << " gap_frames=" << longestGap << std::endl;
     std::cout << "Host timing blocks=" << blocks << " arrived_late=" << arrivedLate
               << " finished_late=" << finishedLate << " over_budget=" << longCalls
               << " affected=" << affected << " affected_lead_below_1ms=" << compressed

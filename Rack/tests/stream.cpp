@@ -28,7 +28,7 @@ void workerGate(const std::atomic<bool>& exiting){
 #include <vector>
 // Pause the worker, never the host. This reproduces a specific queue
 // depth independently of timer jitter or the number of available cores.
-static int interruption(const char* path,bool overflow,bool twice=false,int pause=85,int burst=65){
+static int interruption(const char* path,bool overflow,int bursts=0,int pause=85,int burst=65){
     auto live=std::make_unique<rack::Stream>(path);
     // 192 gives an integral number of internal 48-frame intervals.
     int delay=live->prepare(48000,192);
@@ -42,8 +42,8 @@ static int interruption(const char* path,bool overflow,bool twice=false,int paus
         if(k==240)live->event(144,52,115);
         float l,r;live->sample(l,r,110,true,false);
     }
-    if(twice){
-        // Let the graph run through 64 missed steps before a second burst.
+    for(int b=0;b<bursts;++b){
+        // Let the graph process exactly 64 steps between interruptions.
         untilPause=64;hold=false;
         for(int k=0;(untilPause||!waiting)&&k<4000;++k)
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -59,7 +59,7 @@ static int interruption(const char* path,bool overflow,bool twice=false,int paus
     auto ref=std::make_unique<rack::Stream>(path,rack::Ensemble::Scheduling::serial);
     if(delay!=ref->prepare(48000,192))return 20;
     double energy=0;
-    int tail=twice?9600:4800;
+    int tail=bursts?9600:4800;
     for(int k=0;k<end+tail;k++){
         if(k==240)ref->event(144,52,115);
         float l,r,a,b;
@@ -72,7 +72,8 @@ static int interruption(const char* path,bool overflow,bool twice=false,int paus
     }
     live->finishOfflineBlock();
     if(!overflow&&(live->misses()!=unsigned(missed)||energy<.0001))return 26;
-    if(twice)std::cout<<"Two interruptions ("<<pause<<" + "<<burst<<" ms): 9600 recovered stereo frames matched"<<std::endl;
+    if(bursts==2)std::cout<<"Three interruptions ("<<pause<<" + "<<burst<<" + "<<burst<<" ms): 9600 recovered stereo frames matched"<<std::endl;
+    else if(bursts)std::cout<<"Two interruptions ("<<pause<<" + "<<burst<<" ms): 9600 recovered stereo frames matched"<<std::endl;
     else if(overflow)std::cout<<"Input overflow: bounce completed"<<std::endl;
     else std::cout<<pause<<" ms interruption: 4800 recovered stereo frames matched"<<std::endl;
     return 0;
@@ -520,18 +521,23 @@ int main(int argc,char** argv){
  if(int e=loadProject(argv[1]))return e;
  if(int e=partialInterval(argv[1]))return e;
  if(int e=strikeDuringEdits(argv[1]))return e;
- if(int e=interruption(argv[1],false,true))return e;
+ if(int e=interruption(argv[1],false,1))return e;
  // A deep queue with one level or slightly growing window still has
  // enough space to recover without dropping the history of a held note.
  for(int burst:{64,65})
-    if(int e=interruption(argv[1],false,true,386,burst))return e;
+    if(int e=interruption(argv[1],false,1,386,burst))return e;
+ // At 48 kHz the first 65 missed steps expire ticks 0 through 63.
+ // Drain them, then expire 64 through 127 and 128 through 191.
+ // The recovery windows must end even when a new delay arrives before
+ // the worker can request its first on-time step.
+ if(int e=interruption(argv[1],false,2,65,64))return e;
  if(int e=noteAfterOverflow(argv[1]))return e;
  if(int e=strikeAfterPrepare(argv[1]))return e;
  if(int e=interruption(argv[1],false))return e;
  // The queued history includes the processing lead. Preserve every
  // subsequent sample even when that history exceeds 256 intervals.
  for(int pause:{224,300})
-    if(int e=interruption(argv[1],false,false,pause))return e;
+    if(int e=interruption(argv[1],false,0,pause))return e;
  if(int e=interruption(argv[1],true))return e;
  // Replay a transient miss followed by a sustained stall. A drop
  // decision may never consume a future or offline request.
