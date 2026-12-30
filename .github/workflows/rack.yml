@@ -7,7 +7,7 @@ permissions:
 jobs:
   mac:
     if: "!startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Individual packages')"
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -61,8 +61,8 @@ jobs:
         group: [0, 1, 2]
     env:
       PANEL_GROUP: ${{ matrix.group }}
-    runs-on: macos-26
-    timeout-minutes: 40
+    runs-on: macos-26-intel
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -89,7 +89,7 @@ jobs:
   installer:
     needs: panels
     if: ${{ !cancelled() && needs.panels.result != 'skipped' }}
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -122,10 +122,14 @@ jobs:
           retention-days: 14
           compression-level: 0
           if-no-files-found: error
+      - name: Install the complete package and validate all 29 Audio Units
+        env:
+          HOSTED_TEST_MACHINE: ${{ runner.environment }}
+        run: python3 Rack/kit/au.py installed
 
   playback:
     if: "startsWith(github.event.head_commit.message, 'Timing check')"
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

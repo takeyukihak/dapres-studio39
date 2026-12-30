@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Register and validate the staged AUs on the disposable GitHub macOS runner."""
-import os, subprocess, sys, time, plistlib, re
+import os, subprocess, sys, time, plistlib, tempfile
 from pathlib import Path
 if os.getenv("GITHUB_ACTIONS")!="true" or os.getenv("HOSTED_TEST_MACHINE")!="github-hosted" or sys.platform!="darwin":
     raise SystemExit("Requires the temporary hosted macOS runner")
@@ -10,15 +10,35 @@ assert plugins
 targets=[]
 base=Path('/Library/Audio/Plug-Ins/Components')
 subprocess.run(["sudo","mkdir","-p",base],check=True)
+# Stage each bundle completely before it becomes discoverable. A scan in
+# the middle of a copy can miss the next bundles in the same directory.
+for f in plugins:
+    if (base/f.name).exists():raise RuntimeError("Unexpected pre-existing component")
+if sys.argv[1]=="installed":
+    files=list(Path("singles").glob("Studio-Hardware-*.pkg"))
+    assert len(files)==1 and len(plugins)==29
+    subprocess.run(["sudo","installer","-pkg",files[0],"-target","/"],check=True)
+else:
+    with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as tmp:
+        for f in plugins:
+            subprocess.run(["ditto",f,Path(tmp)/f.name],check=True)
+        subprocess.run(["sudo","mv",*sorted(Path(tmp).glob("*.component")),base],check=True)
 for f in plugins:
     dest=base/f.name
-    if dest.exists():raise RuntimeError("Unexpected pre-existing component")
-    subprocess.run(["sudo","ditto",f,dest],check=True)
     subprocess.run(["codesign","--verify","--strict",dest],check=True)
     c=plistlib.loads((dest/"Contents/Info.plist").read_bytes())["AudioComponents"][0]
     targets.append(tuple(c[k] for k in ("type","subtype","manufacturer")))
-subprocess.run(["killall","-TERM","AudioComponentRegistrar"],check=False)
-for n in range(15):
+assert len(targets)==len(set(targets))
+missing=targets
+for n in range(36):
+    if n in (0,6,18):
+        # Only touch the current run's newly installed AUs. Recheck every
+        # component with auval, independently of the in-process host probe.
+        for f,key in zip(plugins,targets):
+            if key in missing:
+                subprocess.run(["sudo","touch",base/f.name],check=True)
+        subprocess.run(["sudo","touch",base],check=True)
+        subprocess.run(["killall","-TERM","AudioComponentRegistrar"],check=False)
     time.sleep(2)
     result=subprocess.run(["auval","-a"],capture_output=True,text=True,timeout=60)
     lines=[s for s in result.stdout.splitlines() if "Dapr" in s]
