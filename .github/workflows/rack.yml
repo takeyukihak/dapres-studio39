@@ -172,17 +172,50 @@ jobs:
 
   playback:
     if: "startsWith(github.event.head_commit.message, 'Timing check')"
+    permissions:
+      contents: read
+      actions: read
     runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Build the native timing test
         run: |
           bash Rack/kit/setup.sh
           cmake --build build --target Rack_live --parallel 3
+      - name: Compare first playback with the parent package
+        if: startsWith(github.event.head_commit.message, 'Timing check · restore')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RACK_COMPARE_PLAYBACK: '1'
+        run: |
+          set -euo pipefail
+          test -z "$(git diff --name-only HEAD^ HEAD -- . ':!.github/workflows/rack.yml' ':!Rack/kit/probe.py' ':!Rack/kit/Rack.cmake' ':!Rack/tests/recall.cpp')"
+          parent=$(git rev-parse HEAD^)
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$parent&branch=studio-rack&event=push" --jq '.workflow_runs[] | select(.path == ".github/workflows/rack.yml") | .id')
+          [[ "$run" =~ ^[0-9]+$ ]]
+          gh run download "$run" --name Studio-Rack-macos-15 --dir out
+          (cd out && shasum -a 256 -c ./*.sha256)
+          mkdir -p Packages
+          ditto -x -k out/*-macOS.zip Packages
+          cmake --build build --target DapresProbe Rack_recall --parallel 3
+          node Derived/Rack/tests/live.mjs
+          status=0
+          for unit in "$PWD"/Packages/Studio-Rack/*; do
+            for rate in 48000 96000; do
+              RACK_RECALL_PATCH="$PWD/test-29-active.json" RACK_RECALL_EXPORT="$PWD/control.json" build/DapresProbe "$unit" "$rate" || status=1
+            done
+            build/Rack_recall "$unit/Contents/Resources" control.json || status=1
+            for rate in 44100 48000 96000; do
+              RACK_HOST_CLOCK=1 build/DapresProbe "$unit" "$rate" || status=1
+            done
+          done
+          exit "$status"
       - name: Compare real-time playback with offline audio
+        if: ${{ !cancelled() && hashFiles('build/Rack_live') != '' }}
         run: bash Rack/kit/live.sh
 
 

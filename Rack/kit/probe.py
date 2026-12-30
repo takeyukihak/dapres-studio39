@@ -28,6 +28,13 @@ MemoryBlock rackState (const MemoryBlock& saved, bool vst, bool change, bool edi
         {
             if (! change)
             {
+                std::cout << "Restore " << (vst ? "VST3" : "AU")
+                          << (edited ? " live" : " offline") << " nodes=" << patch["nodes"].size()
+                          << " edges=" << patch["edges"].size()
+                          << " listen=" << patch["listen"].toString()
+                          << " view=" << patch["view"].toString()
+                          << " running=" << patch["running"].toString()
+                          << " midi=" << patch["midi"].toString() << std::endl;
                 require (patch["nodes"].size() == 29 && patch["edges"].size() == 28
                          && patch["listen"].toString() == "n29"
                          && patch["view"].toString() == (edited ? "imprint" : "hardware")
@@ -72,6 +79,9 @@ MemoryBlock rackState (const MemoryBlock& saved, bool vst, bool change, bool edi
             root->setProperty ("running", true);
         }
         const auto text = JSON::toString (patch, true, 17);
+        if (scene.isNotEmpty() && edited)
+            if (auto* path = std::getenv ("RACK_RECALL_EXPORT"))
+                require (File (String::fromUTF8 (path)).replaceWithText (text), "fixture export failed");
         MemoryBlock result (text.toRawUTF8(), text.getNumBytesAsUTF8());
         if (end != start + count)
             result.append (end, size_t (start + count - end));
@@ -180,12 +190,22 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
         if (wide)
         {
             const auto saved = rackState (state(), vst, true, ! offline, scene);
+            std::cout << "Before load ";
+            rackState (saved, vst, false, ! offline, scene);
             const auto when = Clock::now();
             instance.setStateInformation (saved.getData(), int (saved.getSize()));
             if (! offline)
                 loadMs = std::chrono::duration_cast<std::chrono::milliseconds> (Clock::now() - when).count();
         }
         latency[pass] = instance.getLatencySamples();
+       #if JUCE_MAC
+        const bool precise = ! offline && std::getenv ("RACK_HOST_CLOCK") != nullptr;
+        if (precise) pthread_set_qos_class_self_np (QOS_CLASS_USER_INTERACTIVE, 0);
+        mach_timebase_info_data_t info {};
+        mach_timebase_info (&info);
+        const auto ticks = [&] (uint64_t ns) { return ns * info.denom / info.numer; };
+        const auto origin = mach_absolute_time();
+       #endif
         const auto start = Clock::now();
         for (int b = 0; b < blocks; ++b)
         {
@@ -201,6 +221,24 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
                                           : MidiMessage::noteOff (1, note), at);
             }
             const auto due = start + std::chrono::nanoseconds (1000000000LL * offset / rate);
+           #if JUCE_MAC
+            if (precise)
+            {
+                // Same absolute deadlines as the ordinary driver. Avoid
+                // timer coalescing in this separate test host only.
+                const auto goal = origin + ticks (1000000000ULL * offset / rate);
+                const auto guard = ticks (400000), chunk = ticks (200000);
+                for (;;)
+                {
+                    const auto now = mach_absolute_time();
+                    if (now >= goal) break;
+                    if (goal - now > guard)
+                        mach_wait_until (std::min<uint64_t> (goal - guard, now + chunk));
+                    else std::atomic_signal_fence (std::memory_order_acq_rel);
+                }
+            }
+            else
+           #endif
             if (! offline) std::this_thread::sleep_until (due);
             const auto entry = Clock::now();
             instance.processBlock (audio, midi);
@@ -218,7 +256,11 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
             for (int c = 0; c < 2; ++c)
                 takes.copyFrom (2 * pass + c, offset, audio, c, 0, hostBlock);
         }
-        if (wide) rackState (state(), vst, false, ! offline, scene);
+        if (wide)
+        {
+            std::cout << "After rendering, live load " << loadMs << " ms ";
+            rackState (state(), vst, false, ! offline, scene);
+        }
         instance.releaseResources();
     }
     int first = -1, differences = 0, silent = 0, gap = 0, longestGap = 0;
@@ -354,4 +396,4 @@ source = source.replace(anchor, extra + anchor)
 source = source.replace(layout, layout + '''
     if (basename == "Studio Rack")
         return probeRack (instance, bundle, checkRender);''')
-path.write_text("#include <array>\n#include <algorithm>\n#include <chrono>\n#include <cstdlib>\n#include <thread>\n" + source)
+path.write_text("#include <array>\n#include <algorithm>\n#include <chrono>\n#include <cstdlib>\n#include <thread>\n#include <atomic>\n#if defined(__APPLE__)\n#include <mach/mach_time.h>\n#include <pthread/qos.h>\n#endif\n" + source)
