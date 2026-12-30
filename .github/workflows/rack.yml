@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   mac:
-    if: "!startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Individual packages')"
+    if: "!startsWith(github.event.head_commit.message, 'Registration check') && !startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Individual packages')"
     strategy:
       fail-fast: false
       matrix:
@@ -78,7 +78,7 @@ jobs:
             test-*.json
           retention-days: 7
   panels:
-    if: "!startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Rack package')"
+    if: "!startsWith(github.event.head_commit.message, 'Registration check') && !startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Rack package')"
     strategy:
       fail-fast: false
       matrix:
@@ -261,3 +261,41 @@ jobs:
           build/Rack_live "$resources" 512 test-midi.json 48000 gestures || status=1
           build/Rack_live "$resources" 1024 test-29-active.json || status=1
           exit "$status"
+
+  registration:
+    if: "startsWith(github.event.head_commit.message, 'Registration check')"
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Restore the exact universal installer from the previous revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -z "$(git diff --name-only HEAD^ HEAD -- . ':!.github/workflows/rack.yml')"
+          parent=$(git rev-parse HEAD^)
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$parent&branch=studio-rack&event=push" --jq '.workflow_runs[] | select(.path == ".github/workflows/rack.yml") | .id')
+          [[ "$run" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs[] | select(.name == "mac (macos-26)") | .steps[] | select(.name == "Build universal AU and VST3, validate and package") | .conclusion' | grep -x success
+          gh run download "$run" --name Studio-Rack-macos-26 --dir out
+          (cd out && shasum -a 256 -c ./*.sha256)
+          mkdir -p Packages
+          ditto -x -k out/*-macOS.zip Packages
+      - name: Validate installed Audio Unit discovery and initialization
+        env:
+          HOSTED_TEST_MACHINE: ${{ runner.environment }}
+        run: |
+          sw_vers
+          uname -m
+          python3 Rack/kit/au.py rack
