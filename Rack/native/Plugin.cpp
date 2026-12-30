@@ -44,6 +44,7 @@ public:
             }
             engine.sample(l[i],r[i],bpm,play,bounce);
         }
+        if(bounce)engine.finishOfflineBlock();
         midi.clear();
     }
     void getStateInformation(MemoryBlock& b)override{

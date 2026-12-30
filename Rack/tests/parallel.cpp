@@ -68,6 +68,30 @@ int main(int argc,char** argv){
         if(reference.frame()!=live.frame())return 14;
         ++meters;
     }
+    // Re-preparing a loaded instrument need not restore its preset again.
+    // Check an offline-first start, a live start, both mode transitions
+    // and a new live start after the last batch, with no intervening edits.
+    for(int pass=0;pass<3;++pass){
+        reference.reset();live.reset();
+        for(int i=0;i<144;++i){
+            reference.io.fill(0);reference.io[96]=120;reference.io[97]=1;
+            reference.io[291]=pass==0?(i<48?0:2):(pass==1&&i>=48&&i<96?0:2);
+            if(i==8||i==111){
+                reference.io[98]=1;reference.io[99]=i==8?144:128;
+                reference.io[100]=56;reference.io[101]=96;
+            }
+            live.io=reference.io;
+            reference.render();live.render();
+            if(!live.concurrent())return 15;
+            for(int j=0;j<96;++j)if(reference.io[j]!=live.io[j])return 16;
+            frames+=48;
+            if(i%12==11){
+                if(reference.frame()!=live.frame())return 17;
+                ++meters;
+            }
+        }
+    }
+    std::cout<<"Verified host reset and offline/live transitions"<<std::endl;
     std::cout<<"Matched serial rendering for "<<frames<<" stereo frames and "<<meters<<" displays"<<std::endl;
  }catch(const std::exception& e){std::cerr<<e.what()<<std::endl;return 7;}
 }

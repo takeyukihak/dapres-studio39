@@ -44,6 +44,7 @@ struct Event {
 struct Request {
     unsigned generation=0,count=0,margin=10;
     long long tick=0;
+    unsigned long long offlineTicket=0;
     bool running=false,offline=false;
     float tempo=0;
     std::array<Event,Machine::maxMessages> events{};
@@ -130,6 +131,8 @@ class Stream {
     unsigned margin=10;
     double rate=48000;
     unsigned epoch=1;
+    unsigned long long issued=0,pending=0;
+    std::atomic<unsigned long long> delivered{0};
     Result next{},window[3]{};
     bool panic=false;
     void startup(){
@@ -249,6 +252,7 @@ class Stream {
                     }
                     if((q.offline||b.tick>expired.load())&&!output.push(b))++overruns;
                 }
+                if(q.offline)delivered.store(q.offlineTicket,std::memory_order_release);
                 frameAge+=count-1;
             }
             // Defer graphics during a burst. Keep the pending request for the
@@ -290,7 +294,8 @@ class Stream {
         return b.tick==n/48?b.samples[2*(n%48)+c]:0.f;
     }
 public:
-    explicit Stream(std::string path):vm(std::move(path)) {
+    explicit Stream(std::string path,Ensemble::Scheduling policy=Ensemble::Scheduling::automatic)
+        :vm(std::move(path),policy) {
         worker=std::thread([this]{startup();});
         std::unique_lock<std::mutex> lock(mutex);
         ready.wait(lock,[this]{return started;});
@@ -332,7 +337,7 @@ public:
         reset();return delay;
     }
     void reset(){
-        ++epoch;expired.store(-1);desired.store(epoch);inputTick=hostPos=0;lastRead=-1;next=Result{};req=Request{};panic=false;
+        ++epoch;pending=0;expired.store(-1);desired.store(epoch);inputTick=hostPos=0;lastRead=-1;next=Result{};req=Request{};panic=false;
         Result discard;while(output.pop(discard)){}
         wake.signal();
     }
@@ -341,12 +346,21 @@ public:
         if(req.count<req.events.size())req.events[req.count++]={s,a,b};
         else panic=true;
     }
+    void finishOfflineBlock(){
+        // Bounce callbacks can run far ahead of wall time. Leave completed
+        // results in the latency queue so the very next callback may be
+        // live, even when the host neither pauses nor resets the processor.
+        while(pending&&delivered.load(std::memory_order_acquire)!=pending&&!fatal&&!exiting)
+            std::this_thread::sleep_for(std::chrono::microseconds(90));
+        pending=0;
+    }
     void sample(float& l,float& r,float bpm,bool transport,bool offline){
         ++hostPos;
         if(hostPos*1000.>=double(inputTick+1)*rate){
             if(panic){req.count=0;for(int c=0;c<16;c++)event((unsigned char)(176+c),120,0);panic=false;}
             req.generation=epoch;req.tick=inputTick++;
             req.tempo=bpm;req.running=transport;req.offline=offline;req.margin=margin;
+            if(offline)req.offlineTicket=pending=++issued;
             while(!input.push(req)){
                 if(!offline||fatal){++overruns;panic=true;break;}
                 std::this_thread::sleep_for(std::chrono::microseconds(90));

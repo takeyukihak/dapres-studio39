@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Register and validate the staged AUs on the disposable GitHub macOS runner."""
-import os, subprocess, sys, time, plistlib, tempfile
+import os, re, subprocess, sys, time, plistlib, tempfile
 from pathlib import Path
 if os.getenv("GITHUB_ACTIONS")!="true" or os.getenv("HOSTED_TEST_MACHINE")!="github-hosted" or sys.platform!="darwin":
     raise SystemExit("Requires the temporary hosted macOS runner")
@@ -8,8 +8,7 @@ root=Path("Packages")/("Studio-Rack" if sys.argv[1]=="rack" else "Studio-Hardwar
 plugins=sorted(root.glob("*.component"))
 assert plugins
 targets=[]
-# Establish the login session's component list before installing anything.
-# A fresh runner may not yet have opened an audio host.
+# The individual packages are discovered in batches.
 def scan():
     rows=[]
     for flag in ("-a","-al"):
@@ -19,7 +18,6 @@ def scan():
         if result.returncode:print(result.stderr[:380],flush=True)
         rows.extend(found)
     return list(dict.fromkeys(s for s in rows if "Dapr" in s))
-if sys.argv[1]=="rack":scan()
 base=Path('/Library/Audio/Plug-Ins/Components')
 subprocess.run(["sudo","mkdir","-p",base],check=True)
 # Stage each bundle completely before it becomes discoverable. A scan in
@@ -50,6 +48,40 @@ for f in plugins:
     c=plistlib.loads((dest/"Contents/Info.plist").read_bytes())["AudioComponents"][0]
     targets.append(tuple(c[k] for k in ("type","subtype","manufacturer")))
 assert len(targets)==len(set(targets))
+def validate_rack(fields):
+    # Let the login session discover the installed bundle normally. Once
+    # opening begins, a failure is a plug-in error and must not be retried.
+    command=["/usr/bin/auval","-v",*fields]
+    missing=re.compile(
+        r"(?:didn't|did not|cannot|can't|could not|couldn't|unable to) find (?:the |a )?(?:specified |matching )?(?:audio (?:unit|component)|component|au)\b"
+        r"|(?:audio (?:unit|component)|component|au) (?:was )?not found\b"
+        r"|no matching (?:audio (?:unit|component)|component)\b",re.I)
+    for attempt in range(1,37):
+        try:
+            result=subprocess.run(command,capture_output=True,text=True,timeout=120)
+        except subprocess.TimeoutExpired as error:
+            print("auval timeout",error.stdout,error.stderr,flush=True)
+            raise
+        text=result.stdout+"\n"+result.stderr
+        print("auval",*fields,"attempt",attempt,"status",result.returncode,flush=True)
+        if result.returncode==0 and "AU VALIDATION SUCCEEDED" in text:
+            print("AU VALIDATION SUCCEEDED"," ".join(fields),flush=True)
+            return
+        opening=re.search(r"opening (?:the |an )?(?:audio unit|component|au)\b|(?:cold|warm) open|initializ|AU VALIDATION FAILED",text,re.I)
+        pending=result.returncode>=0 and not opening and missing.search(text)
+        if attempt==1 or not pending or attempt==36:
+            print("auval stdout",result.stdout,flush=True)
+            print("auval stderr",result.stderr,flush=True)
+        if not pending:
+            raise SystemExit("Failed AU validation "+" ".join(fields))
+        if attempt==36:
+            raise SystemExit("AU not discovered "+" ".join(fields))
+        time.sleep(2)
+
+if sys.argv[1]=="rack":
+    validate_rack(targets[0])
+    raise SystemExit(0)
+
 missing=targets
 for n in range(36):
     if n in (0,6,18):
@@ -61,33 +93,6 @@ for n in range(36):
         subprocess.run(["sudo","touch",base],check=True)
         subprocess.run(["killall","-TERM","AudioComponentRegistrar"],check=False)
     time.sleep(2)
-    if n in (4,16) and sys.argv[1]=="rack":
-        # A bulk installer can finish before the per-user registry starts
-        # watching the directory. Re-announce only the newly installed
-        # bundle, without changing its contents, signature or final path.
-        for f,key in zip(plugins,targets):
-            if key not in missing:continue
-            bundle=base/f.name
-            with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as tmp:
-                parked=Path(tmp)/f.name
-                subprocess.run(["sudo","mv",bundle,parked],check=True)
-                try:
-                    time.sleep(2)
-                    scan()
-                finally:
-                    subprocess.run(["sudo","mv",parked,bundle],check=True)
-                subprocess.run(["diff","-qr",f,bundle],check=True)
-                subprocess.run(["codesign","--verify","--strict","--all-architectures",bundle],check=True)
-            time.sleep(3)
-    if n in (8,20) and sys.argv[1]=="rack":
-        # Refresh only the disposable runner's cache, leaving the installed
-        # binaries untouched. Keep the previous cache for diagnostics.
-        cache=Path.home()/"Library/Caches/AudioUnitCache"
-        if cache.is_dir():
-            target=Path(os.environ["RUNNER_TEMP"])/("AudioUnitCache-"+str(n))
-            cache.rename(target)
-        subprocess.run(["killall","-TERM","AudioComponentRegistrar"],check=False)
-        time.sleep(3)
     lines=scan()
     missing=[x for x in targets if not any(tuple(s.split()[:3])==x for s in lines)]
     print("Registered",len(targets)-len(missing),"of",len(targets),flush=True)

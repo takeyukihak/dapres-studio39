@@ -3,7 +3,7 @@
 // through rewires and moves. Only voltage lanes cross worker boundaries.
 // Linked boards and decoded MIDI endpoints always run in the same VM.
 const serial=new Set(['stages','edges','yarns','grids'])
-const weights={inflection:6,elements:4,rings:3,beads:3,clouds:3,warps:3,tides:2,marbles:2}
+const weights={inflection:6,elements:4,rings:3,beads:3,clouds:3,warps:3,tides:2,marbles:2,stages:3,frames:2,streams:2,tides2:2}
 export function wide(graph,listen){
  if(graph.nodes.size<12)return false
  const live=new Set([listen]),parents=new Map()
@@ -32,7 +32,9 @@ export function partition(graph,rank,memory,wait){
  const stages=new Map()
  const work=[[]],links=new Map(),local=new Map()
  let slot=0
- for(const row of graph.order){
+ // Place expensive unassigned voices first. Keep the dependency order
+ // for rendering and preserve the worker of every running voice.
+ for(const row of [...graph.order].sort((a,b)=>cost(b.s)-cost(a.s))){
   const {s}=row
   if(s.owner===undefined){
    s.owner=assigned.indexOf(Math.min(...assigned));assigned[s.owner]+=cost(s)

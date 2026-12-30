@@ -285,26 +285,44 @@ function meter(s,i){
  if(s.sleeping||s.railOnly||!playing&&d)m.held=true
  return m
 }
-function rackFrame(){
+const fields={lamps:16,voices:8,edgeCodes:24,contours:288,ribbonGates:28}
+function frameData(){
  const f={keys:patch.nodes.map(n=>n.key),meters:rack.sources.map(meter),serial,target,midiNote,
   transport,playing,bpm:bpm||patch.nodes[0].p.bpm,peak,delayed:Array.from(rack.graph.delayed)}
  for(const k of ['values','lamps','voices','edgeCodes','contours','ribbonGates']){
   const a=k==='values'&&rack.frames%48===0&&rack.snapshot?rack.snapshot:rack[k]
   if(a)f[k]=Array.from(a)
  }
- return JSON.stringify(f)
+ return f
+}
+function rackFrame(){
+ if(!group?.rank)return JSON.stringify(frameData())
+ // A secondary context owns only part of the panel. Avoid serializing
+ // thousands of empty contour cells for panels owned by other workers.
+ const values=rack.frames%48===0&&rack.snapshot?rack.snapshot:rack.values
+ const part={meters:rack.sources.map(meter),values:Array.from(values),peak}
+ for(const key in fields){
+  const a=rack[key]
+  if(!a)continue
+  const width=fields[key],pairs=part[key]=[]
+  for(let i=0;i<rack.sources.length;i++){
+   if(rack.sources[i].remote)continue
+   for(let k=i*width;k<(i+1)*width;k++)if(a[k]!==0)pairs.push(k,a[k])
+  }
+ }
+ return JSON.stringify(part)
 }
 function rackJoin(a,b){
- const f=JSON.parse(rackFrame()),others=[null,JSON.parse(a),JSON.parse(b)]
- const fields={lamps:16,voices:8,edgeCodes:24,contours:288,ribbonGates:28}
+ const f=frameData(),others=[null,JSON.parse(a),JSON.parse(b)]
  for(let i=0;i<rack.sources.length;i++){
   const o=others[rack.sources[i].owner]
   if(!o)continue
   f.meters[i]=o.meters[i]
-  for(const key in fields)if(f[key]){
-   const n=fields[key]
-   for(let k=i*n;k<(i+1)*n;k++)f[key][k]=o[key][k]
-  }
+  for(const key in fields)if(f[key])f[key].fill(0,i*fields[key],(i+1)*fields[key])
+ }
+ for(const o of [others[1],others[2]])for(const key in fields){
+  const pairs=o[key]
+  if(pairs)for(let k=0;k<pairs.length;k+=2)f[key][pairs[k]]=pairs[k+1]
  }
  for(let i=0;i<rack.graph.edges.length;i++){
   const o=others[rack.graph.nodes.get(rack.graph.edges[i].from).owner]

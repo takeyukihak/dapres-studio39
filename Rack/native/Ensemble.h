@@ -14,6 +14,7 @@ namespace rack {
 // is read only after every partition has finished the preceding phase.
 class Ensemble:public Machine {
 public:
+    enum class Scheduling { automatic, serial };
     static constexpr unsigned span=8;
     using Block=decltype(Machine::io);
     using Batch=std::array<Block,span>;
@@ -121,6 +122,7 @@ private:
         }
     };
     std::unique_ptr<Pool> pool;
+    const Scheduling scheduling;
     bool fresh=true,committed=false,batchable=false;
     int owner=0;
     void connect(){
@@ -143,28 +145,42 @@ private:
             owner=int(rank);
         }
     }
+    bool wide(){
+        return scheduling==Scheduling::automatic &&
+               JSValueToBoolean(ctx,call(Pool::method(*this,"rackWide")));
+    }
+    void allocate(const std::string& raw){
+        auto p=std::make_unique<Pool>();
+        for(int i=0;i<2;i++){
+            auto& m=p->lanes[i];
+            m=std::make_unique<Machine>(root);
+            m->open();m->patch(raw);
+            p->threads[i]=std::thread([ptr=p.get(),i]{ptr->run(i);});
+        }
+        pool=std::move(p);
+    }
 public:
-    using Machine::Machine;
+    explicit Ensemble(std::string dir,Scheduling policy=Scheduling::automatic)
+        :Machine(std::move(dir)),scheduling(policy){}
     void reset(){
-        Machine::reset();pool.reset();fresh=true;committed=false;
+        // The host may reset after state restoration without resending the
+        // patch. Keep the workers and clear their histories together.
+        auto state=call(resetFn);
+        fresh=true;committed=false;batchable=false;owner=0;
+        if(!wide()){pool.reset();return;}
+        if(pool&&pool->broken)pool.reset();
+        if(!pool){allocate(utf8(ctx,state));return;}
+        for(auto& m:pool->lanes){m->io=io;m->reset();}
     }
     std::string patch(const std::string& raw){
         auto value=Machine::patch(raw);
+        // A cold recall may replace a wide patch with a small one. Leave
+        // the worker assignment alone once rendering has started.
+        if(fresh&&!wide())pool.reset();
         if(pool){
             for(auto& m:pool->lanes)m->patch(raw);
             if(committed)updateOwner();
-        }else if(fresh&&JSValueToBoolean(ctx,call(Pool::method(*this,"rackWide")))){
-            // Only allocate workers for a wide, cold patch. Do not move
-            // oscillators with live history between contexts during editing.
-            auto p=std::make_unique<Pool>();
-            for(int i=0;i<2;i++){
-                auto& m=p->lanes[i];
-                m=std::make_unique<Machine>(root);
-                m->open();m->patch(raw);
-                p->threads[i]=std::thread([ptr=p.get(),i]{ptr->run(i);});
-            }
-            pool=std::move(p);
-        }
+        }else if(fresh&&wide())allocate(raw);
         return value;
     }
     // Hosts can incur compilation stalls after the first second of
@@ -180,9 +196,7 @@ public:
             if(k%48==47)frame();
         }
         io=saved;
-        for(auto& m:pool->lanes){m->io=io;m->reset();}
-        Machine::reset();
-        committed=false;fresh=true;owner=0;
+        reset();
     }
     bool concurrent()const{return committed&&batchable;}
     void renderBatch(Batch& data,unsigned n){
@@ -194,8 +208,9 @@ public:
     void render(){
         if(fresh){
             fresh=false;
-            // Offline comparisons always start on the serial full graph.
-            if(pool&&io[291]!=0)connect();
+            // A host can switch between bounce and live playback without
+            // resetting. Keep each voice on its own worker across both.
+            if(pool)connect();
         }
         if(committed){pool->requests[0]=io;pool->render(*this,owner,1);}
         else Machine::render();

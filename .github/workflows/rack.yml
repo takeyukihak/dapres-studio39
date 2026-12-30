@@ -7,10 +7,12 @@ permissions:
 jobs:
   mac:
     if: "!startsWith(github.event.head_commit.message, 'Registration check') && !startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Individual packages')"
+    outputs:
+      packaged: ${{ steps.installer.outcome == 'success' && steps.probes.outcome == 'success' }}
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26]
+        os: [macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
@@ -44,7 +46,8 @@ jobs:
         run: bash Rack/kit/setup.sh
       - name: Build universal AU and VST3, validate and package
         run: bash Rack/kit/test-mac.sh
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - id: installer
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ !cancelled() && hashFiles('out/Studio-Rack*.zip') != '' }}
         with:
           name: Studio-Rack-${{ matrix.os }}
@@ -59,6 +62,7 @@ jobs:
         if: ${{ !cancelled() && hashFiles('build/libRackNative.a') != '' }}
         run: bash Rack/kit/stress.sh
       - name: Preserve the native checks for this build
+        id: probes
         if: ${{ !cancelled() && hashFiles('build/Rack_live') != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -201,12 +205,12 @@ jobs:
   # Keep both install checks on clean systems. Use one archive, so
   # discovery and host differences cannot depend on a second compilation.
   installed:
-    if: ${{ !cancelled() && needs.mac.result != 'skipped' }}
+    if: ${{ !cancelled() && needs.mac.outputs.packaged == 'true' }}
     needs: mac
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-26-intel]
+        os: [macos-15, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -215,11 +219,11 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: Studio-Rack-macos-26
+          name: Studio-Rack-macos-15
           path: out
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: Rack-Checks-macos-26
+          name: Rack-Checks-macos-15
           path: checks
       - name: Check the identical universal installer and tests
         run: |
@@ -290,8 +294,8 @@ jobs:
           parent=$(git rev-parse HEAD^)
           run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$parent&branch=studio-rack&event=push" --jq '.workflow_runs[] | select(.path == ".github/workflows/rack.yml") | .id')
           [[ "$run" =~ ^[0-9]+$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs[] | select(.name == "mac (macos-26)") | .steps[] | select(.name == "Build universal AU and VST3, validate and package") | .conclusion' | grep -x success
-          gh run download "$run" --name Studio-Rack-macos-26 --dir out
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs[] | select(.name == "mac (macos-15)") | .steps[] | select(.name == "Build universal AU and VST3, validate and package") | .conclusion' | grep -x success
+          gh run download "$run" --name Studio-Rack-macos-15 --dir out
           (cd out && shasum -a 256 -c ./*.sha256)
           mkdir -p Packages
           ditto -x -k out/*-macOS.zip Packages

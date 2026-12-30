@@ -113,9 +113,38 @@ int main(int argc,char** argv){
     if(gestures&&swaps!=48)failed=true;
     const double seconds=duration<double>(steady_clock::now()-start).count();
     if(seconds<double(frames-block)/rate-0.001)failed=true;
+    // Switch directly out of a faster-than-real-time bounce. The first
+    // returned live block must already be in the latency queue.
+    if(argc>3&&std::string(argv[3]).find("test-29-active.json")!=std::string::npos){
+        for(int pass=0;pass<2;++pass){
+            const int size=256;
+            const int lead=u->prepare(rate,size);
+            if(lead<=size)return 7;
+            std::vector<float> take;
+            for(int k=0;k<121;++k){
+                for(int j=0;j<size;++j){
+                    float l,r;u->sample(l,r,110,true,k!=120);
+                    take.push_back(l);take.push_back(r);
+                }
+                if(k!=120)u->finishOfflineBlock();
+            }
+            if(u->misses()||!u->status().empty())return 8;
+            auto control=std::make_unique<rack::Stream>(argv[1],rack::Ensemble::Scheduling::serial);
+            if(control->prepare(rate,size)!=lead)return 9;
+            control->apply(patch,patch,true);
+            for(int k=0;k<20000&&!control->version();++k)std::this_thread::sleep_for(milliseconds(1));
+            if(!control->version())return 10;
+            for(int i=0;i<121*size;i++){
+                float l,r;control->sample(l,r,110,true,true);
+                if(take[2*i]!=l||take[2*i+1]!=r)return 11;
+            }
+            if(!control->status().empty())return 12;
+        }
+        std::cout<<"Bounce to live: two resets, 61952 stereo frames matched"<<std::endl;
+    }
     u.reset();
     // Run an independent, unpaced full graph only after the live pass.
-    auto ref=open();
+    auto ref=std::make_unique<rack::Stream>(argv[1],rack::Ensemble::Scheduling::serial);
     if(load(*ref)!=delay)return 5;
     int diff=0,first=-1;
     auto referenceStart=steady_clock::now();
