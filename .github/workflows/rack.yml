@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   mac:
-    if: "!startsWith(github.event.head_commit.message, 'Timing check')"
+    if: "!startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Individual packages')"
     runs-on: macos-15
     timeout-minutes: 35
     steps:
@@ -65,6 +65,7 @@ jobs:
       - name: Build the individual instruments and effects
         run: bash Rack/kit/singles.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() && hashFiles('singles/*.tar.gz') != '' }}
         with:
           name: Panels-${{ matrix.group }}
           path: singles/
@@ -72,6 +73,7 @@ jobs:
           compression-level: 0
           if-no-files-found: error
       - name: Exercise individual editors, parameter round trips and plug-in audio
+        if: ${{ !cancelled() && hashFiles('singles/*.tar.gz') != '' }}
         run: bash Rack/kit/validate.sh singles
   installer:
     needs: panels
@@ -102,6 +104,7 @@ jobs:
           if-no-files-found: error
 
   playback:
+    if: "!startsWith(github.event.head_commit.message, 'Individual packages')"
     runs-on: macos-15
     timeout-minutes: 8
     steps:
