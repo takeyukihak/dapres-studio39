@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   mac:
-    if: "!startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Individual packages')"
+    if: "!startsWith(github.event.head_commit.message, 'Registration check') && !startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Individual packages')"
     strategy:
       fail-fast: false
       matrix:
@@ -78,7 +78,7 @@ jobs:
             test-*.json
           retention-days: 7
   panels:
-    if: "!startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Rack package')"
+    if: "!startsWith(github.event.head_commit.message, 'Registration check') && !startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Rack package')"
     strategy:
       fail-fast: false
       matrix:
@@ -204,3 +204,50 @@ jobs:
           ESBUILD="$RUNNER_TEMP/tools/node_modules/.bin/esbuild" python3 Rack/kit/prepare.py
       - name: Compare live, serial and offline audio
         run: bash Rack/kit/check-portable.sh
+
+  registration:
+    if: "startsWith(github.event.head_commit.message, 'Registration check')"
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Restore the exact universal installer and its paired host
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -z "$(git diff --name-only HEAD^ HEAD -- . ':!.github/workflows/rack.yml' ':!Rack/kit/au.py')"
+          parent=$(git rev-parse HEAD^)
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$parent&branch=studio-rack&event=push" --jq '.workflow_runs[] | select(.path == ".github/workflows/rack.yml") | .id')
+          [[ "$run" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs[] | select(.name == "mac (macos-26)") | .steps[] | select(.name == "Check routings and independent engines") | .conclusion' | grep -x success
+          gh run download "$run" --name Studio-Rack-macos-26 --dir out
+          gh run download "$run" --name Rack-Checks-macos-26 --dir checks
+          (cd out && shasum -a 256 -c ./*.sha256)
+          mkdir -p Packages
+          ditto -x -k out/*-macOS.zip Packages
+          chmod +x checks/build/DapresProbe
+      - name: Validate installed Audio Unit discovery and initialization
+        env:
+          HOSTED_TEST_MACHINE: ${{ runner.environment }}
+        run: |
+          sw_vers
+          uname -m
+          python3 Rack/kit/au.py rack
+      - name: Probe both installed formats at three rates
+        if: ${{ !cancelled() && hashFiles('checks/build/DapresProbe') != '' }}
+        run: |
+          set -euo pipefail
+          for unit in "/Library/Audio/Plug-Ins/Components/Studio Rack.component" "/Library/Audio/Plug-Ins/VST3/Studio Rack.vst3"; do
+            for hz in 44100 48000 96000; do checks/build/DapresProbe "$unit" "$hz"; done
+          done

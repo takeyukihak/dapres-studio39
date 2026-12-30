@@ -8,6 +8,18 @@ root=Path("Packages")/("Studio-Rack" if sys.argv[1]=="rack" else "Studio-Hardwar
 plugins=sorted(root.glob("*.component"))
 assert plugins
 targets=[]
+# Establish the login session's component list before installing anything.
+# A fresh runner may not yet have opened an audio host.
+def scan():
+    rows=[]
+    for flag in ("-a","-al"):
+        result=subprocess.run(["/usr/bin/auval",flag],capture_output=True,text=True,timeout=60)
+        found=result.stdout.splitlines()
+        print(flag,"status",result.returncode,"listing rows",len(found),flush=True)
+        if result.returncode:print(result.stderr[:380],flush=True)
+        rows.extend(found)
+    return list(dict.fromkeys(s for s in rows if "Dapr" in s))
+if sys.argv[1]=="rack":scan()
 base=Path('/Library/Audio/Plug-Ins/Components')
 subprocess.run(["sudo","mkdir","-p",base],check=True)
 # Stage each bundle completely before it becomes discoverable. A scan in
@@ -49,8 +61,16 @@ for n in range(36):
         subprocess.run(["sudo","touch",base],check=True)
         subprocess.run(["killall","-TERM","AudioComponentRegistrar"],check=False)
     time.sleep(2)
-    result=subprocess.run(["auval","-a"],capture_output=True,text=True,timeout=60)
-    lines=[s for s in result.stdout.splitlines() if "Dapr" in s]
+    if n in (8,20) and sys.argv[1]=="rack":
+        # Refresh only the disposable runner's cache, leaving the installed
+        # binaries untouched. Keep the previous cache for diagnostics.
+        cache=Path.home()/"Library/Caches/AudioUnitCache"
+        if cache.is_dir():
+            target=Path(os.environ["RUNNER_TEMP"])/("AudioUnitCache-"+str(n))
+            cache.rename(target)
+        subprocess.run(["killall","-TERM","AudioComponentRegistrar"],check=False)
+        time.sleep(3)
+    lines=scan()
     missing=[x for x in targets if not any(tuple(s.split()[:3])==x for s in lines)]
     print("Registered",len(targets)-len(missing),"of",len(targets),flush=True)
     if not missing: break
