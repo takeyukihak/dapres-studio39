@@ -32,9 +32,9 @@ function score(c,w,h,p,phase,s,level){
  }
 }
 
-export function drawPrint(canvas,node,frame){
+export function drawPrint(canvas,node,frame,size){
  const model=node.p,id=model.id,n=numbers[id]
- const w=canvas.clientWidth,h=canvas.clientHeight
+ const w=size?.w??canvas.clientWidth,h=size?.h??canvas.clientHeight
  if(!n||!w||!h)return
  const ratio=Math.min(2,window.devicePixelRatio||1)
  const pw=Math.round(w*ratio),ph=Math.round(h*ratio)

@@ -82,12 +82,12 @@ export function makeTile(root,node,index,hardware,change){
   }
  }
  sync()
- return {box,sync,cancel(){},light(){},paint(frame){
+ return {box,sync,cancel(){},light(){},paint(frame,size){
   if(cursor){cursor(frame?.meters?.find(m=>m.key===key)?.phase);return}
   if(p.id==='inflection'){
    const curve={...p.curve,art:Math.round(p.v[0]*100),bpm:p.bpm,root:p.note,span:Math.round(p.v[1]*24)}
-   drawPrint(canvas,{key,p:{...p,curve}},frame)
-  }else drawPrint(canvas,node,frame)
+   drawPrint(canvas,{key,p:{...p,curve}},frame,size)
+  }else drawPrint(canvas,node,frame,size)
   const kind=canvas.dataset.status
   tag.hidden=kind==='Live'||!kind
   if(!tag.hidden)tag.textContent=kind

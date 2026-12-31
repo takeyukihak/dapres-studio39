@@ -22,19 +22,21 @@ struct Clock {
 };
 // Port zero follows the left monitor. The panel rounds to float before
 // the rack scales the value to volts in double precision.
-inline double tap(double signal,double& dc) noexcept {
+inline float monitor(double signal,double& dc) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #endif
     dc+=.0013*(signal-dc);
     const double x=signal-dc;
-    const float rounded=x==0?float(x):float(.58*std::tanh(.66*x));
-    return 5.*rounded;
+    return x==0?float(x):float(.58*std::tanh(.66*x));
+}
+inline double tap(double signal,double& dc) noexcept {
+    return 5.*monitor(signal,dc);
 }
 }
 struct LeadA final : Kernel<w2c_plaits,wasm2c_plaits_instantiate,wasm2c_plaits_free> {
     lead::Clock clock;
-    double dc=0;
+    double dc=0.,rightDC=0.;
     std::array<double,5> v{.34,.46,.38,.65,.45};
     std::array<double,48> volts{};
     LeadA(){
@@ -44,9 +46,9 @@ struct LeadA final : Kernel<w2c_plaits,wasm2c_plaits_instantiate,wasm2c_plaits_f
         prepared();
     }
     void reset() noexcept {
-        Kernel::reset();clock={};dc=0.;volts.fill(0.);
+        Kernel::reset();clock={};dc=rightDC=0.;volts.fill(0.);
     }
-    void render(double bpm) noexcept {
+    void render(double bpm,float note=52.f,float* stereo=nullptr) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #endif
@@ -54,15 +56,20 @@ struct LeadA final : Kernel<w2c_plaits,wasm2c_plaits_instantiate,wasm2c_plaits_f
             .6f,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,.5f,.5f,1,.5f};
         std::copy(panel.begin(),panel.end(),mem+controlPtr);
         const bool hit=clock.step(bpm),gate=clock.beat<.45;
-        const auto q=output(call([this,gate,hit](auto* p){
+        const auto q=output(call([this,gate,hit,note](auto* p){
             w2c_plaits_plaitsPatch(p,0);
-            return w2c_plaits_run(p,52.f,float(v[0]),float(v[1]),float(v[2]),float(v[3]),12,gate,hit);
+            return w2c_plaits_run(p,note,float(v[0]),float(v[1]),float(v[2]),float(v[3]),12,gate,hit);
         }),144);
         if(!good()){volts.fill(0.);return;}
         for(int i=0;i<48;++i){
             const double l=mem[q+i],r=mem[q+96+i];
             const double mid=(l+r)*.5,side=(l-r)*v[4];
-            volts[i]=lead::tap(mid+side,dc);
+            const auto left=lead::monitor(mid+side,dc);
+            volts[i]=5.*left;
+            if(stereo){
+                stereo[2*i]=left;
+                stereo[2*i+1]=lead::monitor(mid-side,rightDC);
+            }
         }
     }
 };
@@ -83,7 +90,7 @@ struct LeadB final : Kernel<w2c_braids,wasm2c_braids_instantiate,wasm2c_braids_f
     void reset() noexcept {
         Kernel::reset();clock={};phase=dc=0.;even=true;volts.fill(0.);
     }
-    void render(double bpm) noexcept {
+    void render(double bpm,float note=52.f,float* stereo=nullptr) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #endif
@@ -103,13 +110,15 @@ struct LeadB final : Kernel<w2c_braids,wasm2c_braids_instantiate,wasm2c_braids_f
             phase+=delta;if(phase>=1.)phase-=1.;
             pins[240+i]=offset;
         }
-        const auto q=output(call([this,gate,hit](auto* p){
-            return w2c_braids_run(p,52.f,float(v[0]),float(v[1]),float(v[2]),float(v[3]),14,gate,hit);
+        const auto q=output(call([this,gate,hit,note](auto* p){
+            return w2c_braids_run(p,note,float(v[0]),float(v[1]),float(v[2]),float(v[3]),14,gate,hit);
         }),96);
         if(!good()){volts.fill(0.);return;}
         for(int i=0;i<48;++i){
             const double a=mem[q+2*i],b=mem[q+2*i+1];
-            volts[i]=lead::tap((a+b)*.5,dc);
+            const auto sample=lead::monitor((a+b)*.5,dc);
+            volts[i]=5.*sample;
+            if(stereo)stereo[2*i]=stereo[2*i+1]=sample;
         }
     }
 };

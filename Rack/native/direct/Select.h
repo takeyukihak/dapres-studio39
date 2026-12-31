@@ -88,7 +88,7 @@ class Select {
         auto* root=p.getDynamicObject();
         const auto& nodes=p["nodes"];const auto& edges=p["edges"];
         if(!root||!same(p["version"],base["version"])||root->hasProperty("actions")||
-           !nodes.isArray()||nodes.size()<2||nodes.size()>29||
+           !nodes.isArray()||nodes.size()<1||nodes.size()>29||
            !edges.isArray()||edges.size()+1!=nodes.size()||
            !same(p["midi"],"off")||defaults.size()!=29)return false;
         out=Profile{};
@@ -102,6 +102,10 @@ class Select {
             if(!(out.volume>=0&&out.volume<=1))return false;
         }
         if(bool(p["muted"]))out.volume=0.;
+        const bool pair=nodes.size()==2&&
+            (same(nodes[0]["p"]["id"],defaults[0]["id"])||same(nodes[1]["p"]["id"],defaults[0]["id"]))&&
+            !same(nodes[0]["p"]["id"],defaults[5]["id"])&&!same(nodes[1]["p"]["id"],defaults[5]["id"]);
+        const bool panel=nodes.size()==1||pair;
         juce::String names[29];
         for(int i=0;i<nodes.size();++i){
             const auto& row=nodes[i];const auto& settings=row["p"];
@@ -116,22 +120,50 @@ class Select {
             if(slot==29||plan.keys[slot])return false;
             plan.keys[slot]=k;names[slot]=row["key"].toString();
             const auto& ref=defaults[slot];
-            if(slot>=5){
+            if(panel){
+                const auto& note=settings["note"];
+                if(!number(note)||!(double(note)>=12.&&double(note)<=105.)||
+                   double(note)!=std::floor(double(note)))return false;
+                if(slot==0&&pair)plan.driverNote=double(note);
+                else{
+                    if(nodeId(p["listen"])!=k)return false;
+                    if(slot==0)plan.panel=NetworkPlan::plaits;
+                    else if(slot==1)plan.panel=NetworkPlan::braids;
+                    else if(slot==28)plan.panel=NetworkPlan::reference;
+                    else if(slot>=19&&slot<=27)plan.panel=unsigned(slot-19);
+                    else return false;
+                    plan.panelNote=double(note);
+                }
+            }else if(slot>=5){
                 if(!same(settings,ref))return false;
                 continue;
             }
             auto* wanted=ref.getDynamicObject();
             if(!wanted||params->getProperties().size()!=wanted->getProperties().size())return false;
             for(const auto& entry:wanted->getProperties()){
-                if(entry.name==juce::Identifier("v"))continue;
+                if(entry.name==juce::Identifier("v")||(panel&&entry.name==juce::Identifier("note")))continue;
                 if(!params->hasProperty(entry.name)||!same(settings[entry.name],entry.value))return false;
             }
             const auto& v=settings["v"];
             if(!v.isArray()||v.size()!=5)return false;
             for(int j=0;j<5;++j){
                 if(!number(v[j])||!(double(v[j])>=0.&&double(v[j])<=1.))return false;
-                plan.dial[slot][j]=double(v[j]);
+                plan.dial[panel?(slot==0&&pair?1:0):slot][j]=double(v[j]);
             }
+        }
+        if(panel){
+            if(plan.panel>=NetworkPlan::noPanel)return false;
+            if(!pair)return true;
+            if(plan.panel==NetworkPlan::plaits)return false;
+            const auto to=plan.panel==NetworkPlan::braids?1u:
+                          plan.panel==NetworkPlan::reference?28u:19+plan.panel;
+            const auto& wire=edges[0];
+            if(!plan.keys[0]||!wire.isObject()||!cableId(wire["id"])||!same(wire["out"],"0")||
+               !same(wire["input"],"pitch")||!number(wire["amount"])||
+               nodeId(wire["from"])!=plan.keys[0]||nodeId(wire["to"])!=plan.keys[to]||
+               !(std::abs(double(wire["amount"]))<=1.))return false;
+            plan.amount[0]=double(wire["amount"]);
+            return true;
         }
         if(!plan.keys[5]||nodeId(p["listen"])!=plan.keys[5])return false;
         unsigned ids[28]{},used=0;

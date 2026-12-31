@@ -23,7 +23,7 @@ struct Playback {
         // A restore may immediately follow construction or prepare.
         // Preserve the newly configured profile, avoiding a second
         // copy of pristine sound state on the first host callback.
-        if(route.network.count){
+        if(route.network.enabled()){
             if(rackDirty||!rack->good()){rack->reset();rackDirty=false;}
         }else if(dirty||!source.good()){source.reset();dirty=false;}
     }
@@ -45,7 +45,7 @@ struct Playback {
     std::array<long long,slots> stamp{};
     unsigned long long loaded=0;
     void post(const Profile* plan,unsigned boundary,unsigned long long recall=0,unsigned order=0) noexcept {
-        if(!plan||(plan->network.count&&!rack)){invalidate();return;}
+        if(!plan||(plan->network.enabled()&&!rack)){invalidate();return;}
         auto w=published.load(std::memory_order_relaxed);
         if(w-consumed.load(std::memory_order_acquire)>=(recall?updates.size():editLimit)){invalidate();return;}
         updates[w%updates.size()]={*plan,boundary,recall,changed.load(std::memory_order_relaxed),order};
@@ -63,17 +63,17 @@ struct Playback {
             if(u.era==era){
                 if(u.recall){
                     loaded=u.recall;active=true;accepted=era;disconnected=false;
-                }else if(u.plan.network.keys!=route.network.keys){
+                }else if(u.plan.network.keys!=route.network.keys||u.plan.network.panel!=route.network.panel){
                     // A different set of oscillators has different histories.
                     // Do not synthesize an edit as a fresh start.
                     active=false;disconnected=true;
                 }
                 if(active){
-                    if(!u.plan.network.count&&route.receive!=u.plan.receive){
+                    if(!u.plan.network.enabled()&&route.receive!=u.plan.receive){
                         receiverOrder=u.order;retire=true;
                     }
                     route=u.plan;
-                    if(!route.network.count)source.configure(u.plan);
+                    if(!route.network.enabled())source.configure(u.plan);
                 }
             }
             ++r;
@@ -111,7 +111,7 @@ struct Playback {
                 retire=false;
             }
         }
-        if(route.network.count){
+        if(route.network.enabled()){
             // This graph is selected only with the MIDI receiver off.
             const auto tempo=route.sync&&bpm>0&&std::isfinite(bpm)?std::clamp(double(bpm),1.,999.):0.;
             rackDirty=true;

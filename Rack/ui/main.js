@@ -31,8 +31,56 @@ const describe=({key,dir,id})=>{
  return n?title(n)+' · '+(port(n,dir,id)?.label||id):''
 }
 const route=e=>describe({key:e.from,dir:'out',id:e.out})+'   →   '+describe({key:e.to,dir:'in',id:e.input})
-const wires=connections({rack:()=>rack,active:()=>picked,select:pick,link,status,describe})
-const surface=layout({rack:()=>rack,commit,draw:wires.draw,focus})
+const wires=connections({rack:()=>rack,values:()=>packet?.values,active:()=>picked,select:pick,link,status,describe})
+const surface=layout({rack:()=>rack,commit,draw:wires.draw,focus,invalidate})
+const viewport=$('viewport')
+let visible=new Set(),dirty=true,requested=0
+const sizes=new WeakMap()
+// Only a change in geometry needs layout reads. Keep the nodes and jacks
+// mounted so scrolling, keyboard focus and cross-screen patching still work.
+function invalidate(){
+ dirty=true
+ if(!requested&&!document.hidden)requested=requestAnimationFrame(()=>{
+  requested=0
+  if(!dirty||!rack||document.hidden)return
+  const previous=visible,entered=new Set()
+  for(const box of inView())if(!previous.has(box))entered.add(box)
+  if(entered.size)paintPanels(packet,entered)
+  wires.meter(packet?.values)
+ })
+}
+function inView(){
+ if(!dirty)return visible
+ const r=viewport.getBoundingClientRect()
+ const right=r.left+viewport.clientWidth,bottom=r.top+viewport.clientHeight
+ const intersects=element=>{
+  const b=element.getBoundingClientRect()
+  return b.width>0&&b.height>0&&b.left<right&&b.right>r.left&&b.top<bottom&&b.bottom>r.top
+ }
+ visible=new Set()
+ for(const box of surface.boxes().values()){
+  if(!intersects(box))continue
+  if(rack.view==='imprint'){
+   const canvas=box.querySelector('.ink canvas')
+   if(!intersects(canvas))continue
+   sizes.set(box,{w:canvas.clientWidth,h:canvas.clientHeight})
+  }
+  visible.add(box)
+ }
+ wires.clip()
+ dirty=false
+ return visible
+}
+function paintPanels(f,boxes){
+ if(f?.lamps)plates.light(f.lamps,boxes)
+ for(const t of tiles)if(boxes.has(t.box))t.paint(f,sizes.get(t.box))
+}
+viewport.addEventListener('scroll',invalidate,{passive:true})
+new ResizeObserver(invalidate).observe(viewport)
+document.addEventListener('visibilitychange',()=>{
+ dirty=true
+ if(!document.hidden)meters(packet)
+})
 const content=$('content')
 function send(action){
  window.studioPost(JSON.stringify(action?{...rack,actions:[action]}:rack))
@@ -155,7 +203,10 @@ function changed(key,p,action='panel'){
  rack.active=key;picked=null
  plates.sync(key)
  if(prior!==key||!$('mode')||+$('mode').value!==p.mode||action==='mode')edit()
- if(rack.view==='imprint')tiles.find(t=>t.box.dataset.rackNode===key)?.paint(packet)
+ if(rack.view==='imprint'&&!document.hidden){
+  const box=surface.boxes().get(key)
+  if(inView().has(box))tiles.find(t=>t.box===box)?.paint(packet,sizes.get(box))
+ }
  wires.draw()
  const coarse=action==='mode'||action==='setting'
  commit(coarse?null:key+'/'+action,event)
@@ -335,8 +386,11 @@ function idleIndicators(frame){
  if(count.textContent!==text){count.textContent=text;count.hidden=!text;count.title=idleHint}
 }
 function meters(f){
- if(!rack)return
- if(f?.keys&&f.keys.join()!==rack.nodes.map(n=>n.key).join())return
+ if(!rack||document.hidden)return
+ try{update(f)}catch(err){window.studioStatus('Display · '+err.message)}
+}
+function update(f){
+ const boxes=inView()
  idleIndicators(f)
  $('peak').value=f?.peak||0
  $('midiLED').classList.toggle('hot',f?.midiNote>=0)
@@ -346,9 +400,8 @@ function meters(f){
  if(auto.textContent!==label)auto.textContent=label
  $('midi').title=f?.target&&node(f.target)?title(node(f.target))+(f.midiNote>=0?' · Note '+f.midiNote:''):'MIDI destination'
  $('sync').title=f?.bpm?'Host · '+Math.round(f.bpm)+' BPM':'Follow host tempo'
- if(f?.lamps)plates.light(f.lamps)
+ paintPanels(f,boxes)
  wires.meter(f?.values)
- for(const t of tiles)t.paint(f)
  if(!$('overlay').hidden&&f?.values){
   for(const e of content.querySelectorAll('[data-wire]')){
    const i=rack.edges.findIndex(c=>c.id===e.dataset.wire)
@@ -358,8 +411,13 @@ function meters(f){
 }
 window.studioStatus=text=>{$('warning').textContent=text||'';$('warning').hidden=!text}
 window.studioFrame=raw=>{
- try{packet=typeof raw==='string'?JSON.parse(raw):raw;meters(packet)}
- catch(err){window.studioStatus('Display · '+err.message)}
+ try{
+  const next=typeof raw==='string'?JSON.parse(raw):raw
+  // Retain the latest matching frame even when painting is suspended.
+  if(next?.keys&&rack&&next.keys.join()!==rack.nodes.map(n=>n.key).join())return
+  packet=next
+  meters(packet)
+ }catch(err){window.studioStatus('Display · '+err.message)}
 }
 window.studioRestore=raw=>{
  try{

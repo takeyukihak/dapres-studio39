@@ -824,7 +824,7 @@ public:
         const auto ticket=recall?requestedRecall.load(std::memory_order_relaxed)+1:0;
         bool restoreNetwork=false;
 #if defined(RACK_INLINE_STARTER)
-        restoreNetwork=recall&&plan&&plan->network.count;
+        restoreNetwork=recall&&plan&&plan->network.enabled();
         if(onHost)onHost->post(plan,boundary,ticket,order);
 #endif
         if(ticket)requestedRecall.store(ticket,std::memory_order_release);

@@ -6,7 +6,7 @@ set_source_files_properties("${RACK}/Screen.mm" PROPERTIES COMPILE_OPTIONS "-fob
 set_target_properties(DapresFramework PROPERTIES OBJCXX_STANDARD 17)
 target_link_libraries(DapresFramework PUBLIC "-framework WebKit" "-framework JavaScriptCore" "-framework Cocoa")
 juce_add_plugin(StudioRack
-    VERSION "0.8.3" BUILD_VERSION "83.70" COMPANY_NAME "D’APRÈS" COMPANY_WEBSITE "https://dapres-audio.com/"
+    VERSION "0.8.3" BUILD_VERSION "83.71" COMPANY_NAME "D’APRÈS" COMPANY_WEBSITE "https://dapres-audio.com/"
     BUNDLE_ID "com.dapres-audio.studiorack" PLUGIN_MANUFACTURER_CODE Dapr PLUGIN_CODE Dr80
     PRODUCT_NAME "Studio Rack" IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE NEEDS_MIDI_OUTPUT FALSE
     AU_SANDBOX_SAFE TRUE COPY_PLUGIN_AFTER_BUILD FALSE VST3_CATEGORIES Instrument Synth
@@ -35,13 +35,15 @@ add_executable(Rack_profile EXCLUDE_FROM_ALL "${CMAKE_CURRENT_LIST_DIR}/../tests
 target_compile_definitions(Rack_profile PRIVATE RACK_TRACE_LANES=1)
 target_link_libraries(Rack_profile PRIVATE RackNative)
 add_custom_target(RackChecks)
-foreach(check live stream duplicates parallel meters starter127 direct_recall direct_pause direct_controls direct_reset direct_boundary direct_handoff direct_listen direct_resume direct_idle direct_wiring direct_play direct_receiver export_listen direct_network export_transition recovery_playback recovery_bounds)
+foreach(check live stream duplicates parallel meters starter127 direct_recall direct_pause direct_controls direct_reset direct_boundary direct_handoff direct_listen direct_resume direct_idle direct_wiring direct_play direct_receiver direct_panels export_listen direct_network export_transition recovery_playback recovery_bounds)
     add_executable(Rack_${check} EXCLUDE_FROM_ALL "${CMAKE_CURRENT_LIST_DIR}/../tests/${check}.cpp")
     target_link_libraries(Rack_${check} PRIVATE RackNative)
     add_dependencies(RackChecks Rack_${check})
 endforeach()
 target_compile_definitions(Rack_direct_receiver PRIVATE RACK_PLAY_SELECTOR=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
 target_link_libraries(Rack_direct_receiver PRIVATE juce::juce_core)
+target_compile_definitions(Rack_direct_panels PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+target_link_libraries(Rack_direct_panels PRIVATE juce::juce_core)
 target_compile_definitions(StudioRack PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_USE_FLAC=0 JUCE_USE_OGGVORBIS=0 JUCE_REPORT_APP_USAGE=0)
 target_link_libraries(StudioRack PRIVATE DapresFramework)
 add_custom_target(RackFormats DEPENDS StudioRack_AU StudioRack_VST3)

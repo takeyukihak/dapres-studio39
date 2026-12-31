@@ -528,7 +528,9 @@ export function renderPanels(parent,nodes,ports,onEdit,customPanel){
  parent.replaceChildren(root)
  return {
   cancel(){for(const item of panels)item.cancel()},
-  light(a){for(let i=0;i<panels.length;i++)panels[i].light(a)},
+  light(a,visible){
+   for(const panel of panels)if(!visible||visible.has(panel.box))panel.light(a)
+  },
   sync(key){if(key==null)for(const item of items.values())item.sync();else items.get(key)?.sync()},
   select(key){for(const [k,item] of items)item.box.classList.toggle('rp-active',key===k)}
  }

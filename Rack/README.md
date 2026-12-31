@@ -1,6 +1,6 @@
 # D’APRÈS / Studio Rack
 
-**Studio Rack 0.8.3 · 83.70 / Mac development source**
+**Studio Rack 0.8.3 · 83.71 / Mac development source**
 
 > **Preview · Known audio dropouts**
 >
@@ -8,7 +8,7 @@
 >
 > Test in a copy of your project. If you hear a dropout, try a simpler patch or increase the audio buffer. A larger buffer adds latency and may still leave gaps. Listen back to each export. Avoid using this build on stage or in a recording session where a missed note would matter.
 >
-> Mac host testing of 83.70, distribution signing and notarization are pending.
+> Mac host testing of 83.71, distribution signing and notarization are pending.
 
 ### Recovery after a missed deadline
 
@@ -36,6 +36,8 @@ The default Marbles, Rings and Clouds patch can render directly on the host audi
 
 The direct path also keeps the starter voices running with MIDI reception off. Switching the destination clears held notes, pedal and bend state. The direct path follows changes to the fifteen main dials, page, mute, level, Play and tempo sync. It supports listening to Rings or Clouds. Marbles can feed the pitch and strum inputs on Rings. The seven outputs from Marbles and the Odd and Even outputs from Rings can feed the audio inputs on Clouds. A single input can sum several cables in either polarity. The strum and left audio jacks must stay connected. With the right input free, the left signal reaches both channels.
 
+With MIDI off, the default programs for Plaits, Braids, Volts and the nine analogue circuits can also play directly. Listen to one panel on its own or patch Plaits output 0 to the pitch input of one of the other eleven panels. The five main dials, whole MIDI note numbers from 12 to 105 and the cable amount can change during playback.
+
 Other connections, panel actions and unsupported settings use the existing graph worker. After a change to another signal path, a full restore of a supported patch is required to restart direct processing. A page or dial edit alone never restarts it. The full rack still requires real-time testing.
 
 A host can start an offline bounce during playback without resetting the rack. At that boundary the worker finishes queued input that is still available, including intervals still in the latency buffer and those whose output deadlines have passed. This preserves the state of the voices for the export. It cannot replace audio already missed during playback or recover input discarded before the switch. The host may wait for that work during the export.
@@ -53,6 +55,8 @@ A full restore starts with the saved contour, including when the previous patch 
 Open **Studio Rack** as a stereo software instrument. The starter patch uses Map to articulate and pitch Resonance. The two outputs from Resonance go to Frost. **Listen** marks the module feeding the host with a red dot. **Play** runs the patch while the host transport is stopped. **Sync** follows the host tempo. **MIDI** selects a note destination.
 
 Use **+ Module** or **Duplicate**. Drag a title to place a module. Drag from one socket to another, or click both ends. **Cables** also gives access to the socket list and the amount and polarity of each connection. Hold Option to reach a control under a cable. Double-click a title to focus a module. Click the zoom percentage to fit the patch.
+
+The rack updates the lights on visible panels and redraws visible Imprint canvases. Scrolling a panel out of view leaves its sound and connections intact. A cable can cross the view even when both sockets are outside it.
 
 **Hardware** and **Imprint** share the same signal graph. The session stores positions, connections, parameters, the listening point and the view. Switching views preserves the running instruments. Reopening a session restarts transient audio buffers and oscillator histories.
 

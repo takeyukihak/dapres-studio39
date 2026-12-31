@@ -4,7 +4,7 @@ const panel=$('nodes'),art=$('wires'),terminal='button[data-node][data-in],butto
 const endpoint=e=>({key:e.dataset.node,dir:'out' in e.dataset?'out':'in',id:e.dataset.out??e.dataset.in})
 const label=e=>e.key+'|'+e.dir+'|'+e.id
 export const colour=i=>['#f5ed59','#fe021e','#e1e1e1','#fe021e','#f5ed59'][i%5]
-export function connections({rack,active,select,link,status,describe}){
+export function connections({rack,active,select,link,status,describe,values}){
  let held,drag,hover,request=0,lines=[],ignore=false
  const location=(clientX,clientY)=>{
   const r=art.getBoundingClientRect(),z=r.width/(art.clientWidth||1)||1
@@ -54,6 +54,7 @@ export function connections({rack,active,select,link,status,describe}){
     svg(g,'circle',{cx:x,cy:y,r:2.3,fill:'#102444'})
    }
   }
+  if(!document.hidden){clip();meter(values())}
   if(drag?.moved)preview()
  }
  function draw(){if(!request)request=requestAnimationFrame(paint)}
@@ -100,5 +101,25 @@ export function connections({rack,active,select,link,status,describe}){
   if(!ignore||!e.detail)choose(b);ignore=false
  })
  $('cancel').onclick=()=>{cancel();status('Connection cancelled.')}
- return {draw,cancel,get held(){return !!held},meter(data){if(data)for(const {cable,w,i} of lines)cable.setAttribute('stroke-width',w+Math.min(1.3,Math.abs(data[i*2+1]||0)*.24))}}
+ // Bound the actual curves, including those whose sockets are both
+ // outside the view. Leave room for the widest stroke at maximum zoom.
+ function clip(){
+  if(!lines.length)return
+  const r=$('viewport').getBoundingClientRect(),pad=12
+  for(const line of lines){
+   const b=line.cable.getBoundingClientRect()
+   line.visible=b.left<r.right+pad&&b.right>r.left-pad&&b.top<r.bottom+pad&&b.bottom>r.top-pad
+  }
+ }
+ function meter(data){
+  if(!data)return
+  for(const line of lines){
+   if(!line.visible)continue
+   const width=line.w+Math.min(1.3,Math.abs(data[line.i*2+1]||0)*.24)
+   if(width===line.width)continue
+   line.width=width
+   line.cable.setAttribute('stroke-width',width)
+  }
+ }
+ return {draw,cancel,clip,meter,get held(){return !!held}}
 }

@@ -8,11 +8,12 @@ jobs:
   mac:
     if: "!startsWith(github.event.head_commit.message, 'Registration check') && !startsWith(github.event.head_commit.message, 'Timing check') && !startsWith(github.event.head_commit.message, 'Individual packages')"
     outputs:
+      system: ${{ matrix.os }}
       packaged: ${{ steps.installer.outcome == 'success' && steps.probes.outcome == 'success' }}
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15]
+        os: ${{ fromJSON(startsWith(github.event.head_commit.message, 'Rack package · macOS 26') && '["macos-26"]' || '["macos-15"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
@@ -485,11 +486,11 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: Studio-Rack-macos-15
+          name: Studio-Rack-${{ needs.mac.outputs.system }}
           path: out
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: Rack-Checks-macos-15
+          name: Rack-Checks-${{ needs.mac.outputs.system }}
           path: checks
       - name: Check the identical universal installer and tests
         run: |

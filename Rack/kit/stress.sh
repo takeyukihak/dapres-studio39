@@ -17,6 +17,7 @@ build/Rack_direct_idle Derived/Resources
 build/Rack_direct_wiring Derived/Resources
 build/Rack_direct_play Derived/Resources
 build/Rack_direct_receiver Derived/Resources
+build/Rack_direct_panels Derived/Resources
 build/Rack_export_listen Derived/Resources
 build/Rack_direct_network Derived/Resources
 node Derived/Rack/tests/live.mjs

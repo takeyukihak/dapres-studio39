@@ -5,7 +5,7 @@ import {geometry} from '../web/studio/hw-geometry.js'
 import {face} from '../web/studio/hw-map.js'
 const viewport=$('viewport'),panel=$('nodes'),desk=$('desk'),extent=$('extent')
 const px=n=>Math.round(n)+'px',gap=21
-export function layout({rack,commit,draw,focus}){
+export function layout({rack,commit,draw,focus,invalidate}){
  let boxes=new Map(),drag,width,height,z=1,scrollFrame
  const fitZoom=()=>clamp(Math.min(viewport.clientWidth/width,viewport.clientHeight/height,1.3),.08,2.4)
  const fitted=()=>Math.abs(z-fitZoom())<.001
@@ -65,13 +65,14 @@ export function layout({rack,commit,draw,focus}){
   Object.assign(desk.style,{width:px(width),height:px(height),transform:'scale('+z+')',left:px(Math.max(0,(w-width*z)/2)),top:px(Math.max(0,(h-height*z)/2))})
   extent.style.width=px(width*z);extent.style.height=px(height*z)
   $('scale').textContent=Math.round(z*100)+'%'
-  draw()
+  invalidate();draw()
  }
  function reveal(key){
   const b=boxes.get(key);if(!b)return
   const x=b.offsetLeft*z,y=b.offsetTop*z
   if(x<viewport.scrollLeft||x+b.offsetWidth*z>viewport.scrollLeft+viewport.clientWidth)viewport.scrollLeft=x-gap*z
   if(y<viewport.scrollTop||y+b.offsetHeight*z>viewport.scrollTop+viewport.clientHeight)viewport.scrollTop=y-gap*z
+  invalidate()
  }
  function zoom(by){
   rack().zoom=z*by;place(!by)
@@ -117,7 +118,7 @@ export function layout({rack,commit,draw,focus}){
   }
   n.x=clamp(Math.round(x+(mx-s+viewport.scrollLeft-sx)/z),0,99000)
   n.y=clamp(Math.round(y+(my-t+viewport.scrollTop-sy)/z),0,99000)
-  position(n);draw()
+  position(n);invalidate();draw()
  }
  panel.addEventListener('pointermove',e=>{
   if(e.pointerId!==drag?.id)return

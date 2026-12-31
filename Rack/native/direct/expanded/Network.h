@@ -18,6 +18,32 @@ struct NetworkPlan {
     std::array<double,29> amount{};
     std::array<std::array<double,5>,5> dial{};
     unsigned count=0;
+    static constexpr unsigned plaits=9,braids=10,reference=11,noPanel=12;
+    unsigned panel=noPanel;
+    double panelNote=52.,driverNote=52.;
+    bool enabled() const noexcept {return count||panel<noPanel;}
+};
+// The monitor follows the panel oscillator. The physical voltage output
+// stays on the fixed rail handled by AnalogBank.
+struct ReferenceMonitor {
+    double phase=0.,dc=0.,ms=0.;
+    void play(const std::array<double,5>& v,double note,double bpm,float* output) noexcept {
+#if defined(__clang__)
+#pragma clang fp contract(off)
+#endif
+        const auto time=bpm/112.*ms;
+        const auto slow=sources::sine(time*.00029+.25);
+        const auto depth=.05*v[4]+v[1]*.45;
+        const auto offset=5.*v[0]+depth*sources::sine(time*(.0001+v[2]*.002))+v[4]*.015*slow;
+        const auto pitch=440.*octaveRatio((note-69.)/12.);
+        const auto step=pitch*octaveRatio(offset-2.5)/48000.;
+        for(int i=0;i<48;i++){
+            phase=sources::wrap(phase+step);
+            const auto sample=lead::monitor(sources::sine(phase)*v[3],dc);
+            output[2*i]=output[2*i+1]=sample;
+        }
+        ++ms;
+    }
 };
 struct Network {
     LeadA a;
@@ -39,6 +65,7 @@ struct Network {
     SlopeVoice slope;
     Twin pair;
     AnalogBank circuits;
+    ReferenceMonitor reference;
     unsigned dirty=0;
     double gain=0.;
     bool good() const noexcept {
@@ -62,6 +89,7 @@ struct Network {
         if(dirty&(1u<<16))slope.reset();
         if(dirty&(3u<<17))pair.reset();
         if(dirty>>19)circuits.reset();
+        reference={};
         dirty=0;
         gain=0.;
     }
@@ -79,6 +107,35 @@ struct Network {
 #endif
         if(!running){gain=0.;std::fill_n(out,96,0.f);return good();}
         const double rate=tempo>0?tempo:112.;
+        if(p.panel<NetworkPlan::noPanel){
+            if(p.count)return false;
+            double note=p.panelNote;
+            if(p.keys[0]&&p.panel!=NetworkPlan::plaits){
+                dirty|=1u;
+                a.v=p.dial[1];a.render(rate,float(p.driverNote));
+                if(!a.good())return false;
+                note=std::clamp(note+a.volts[47]*p.amount[0]*12.,12.,105.);
+            }
+            if(p.panel==NetworkPlan::plaits){
+                a.v=p.dial[0];a.render(rate,float(note),out);
+                if(!a.good())return false;
+            }else if(p.panel==NetworkPlan::braids){
+                b.v=p.dial[0];b.render(rate,float(note),out);
+                if(!b.good())return false;
+            }else if(p.panel==NetworkPlan::reference){
+                reference.play(p.dial[0],note,rate,out);
+            }else{
+                dirty|=1u<<(19+p.panel);
+                return circuits.listen(p.panel,p.dial[0],rate,level,gain,out,note);
+            }
+            for(int i=0;i<48;i++){
+                gain+=.003*(level-gain);
+                if(!std::isfinite(out[2*i])||!std::isfinite(out[2*i+1]))return false;
+                out[2*i]=float(std::clamp(gain*out[2*i],-1.,1.));
+                out[2*i+1]=float(std::clamp(gain*out[2*i+1],-1.,1.));
+            }
+            return true;
+        }
         if(p.count>p.order.size())return false;
         bool paired=false,analog=false;
         double bus=0.;

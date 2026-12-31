@@ -2,9 +2,16 @@
 // Audition oscillator derived from Sources.h, GPL-3.0-or-later.
 #pragma once
 #include "../../Circuit.h"
+#include "../../Meters.h"
 #include "../../Sources.h"
 #include <new>
 namespace rack::direct {
+// Preserve the reference engine's reciprocal square root for -1/2.
+// A one-bit difference in this interval accumulates in phase.
+inline double octaveRatio(double x) noexcept {
+    return x==-.5?1./std::sqrt(2.):x==.5?std::sqrt(2.):std::pow(2.,x);
+}
+
 // Default circuits, each with one outgoing cable on its first socket.
 // The audition source is identical across the nine unpatched inputs.
 struct AnalogBank final {
@@ -12,6 +19,7 @@ struct AnalogBank final {
 private:
     using Bank=circuits::Bank;
     Bank banks[9]={{6,true},{7,true},{8,true},{0,true},{1,true},{2,true},{4,true},{3,true},{5,true}};
+    meters::Bank panel;
     double phase=0.,second=0.,beat=1.;
     unsigned age=0;
     std::uint32_t seed=321;
@@ -67,7 +75,28 @@ public:
         ::new (static_cast<void*>(this)) AnalogBank{};
     }
     bool good() const noexcept {return valid;}
-    bool render(double bpm) noexcept {
+    // A single panel listens to its own monitor pair. The first socket
+    // has no receiver. Advance only that circuit and its audition source.
+    bool listen(unsigned index,const std::array<double,5>& knobs,double bpm,double level,
+                double& gain,float* out,double note) noexcept {
+        if(index>=9)return false;
+        auto& b=banks[index];
+        b.patched[0]=0;
+        if(b.type==3)b.receivers[0]=0;
+        b.v=knobs;b.control[2]=knobs[4];
+        const double frequency=440.*octaveRatio((note-69.)/12.);
+        b.control[3]=frequency/48000.;
+        if(!render(bpm,index,frequency))return false;
+        panel.mixL=b.left;panel.mixR=b.right;
+        if(!panel.monitor())return false;
+        for(int j=0;j<48;++j){
+            gain+=.003*(level-gain);
+            out[2*j]=float(std::clamp(double(panel.left[j])*gain,-1.,1.));
+            out[2*j+1]=float(std::clamp(double(panel.right[j])*gain,-1.,1.));
+        }
+        return true;
+    }
+    bool render(double bpm,unsigned selected=9,double frequency=0.) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #endif
@@ -79,9 +108,10 @@ public:
         const double env=.17+.83*std::exp(-double(age)/100.),decay=std::exp(-double(age)/15.);
         ++age;
         auto& source=banks[0];
+        if(selected>=9)frequency=hz;
         for(unsigned i=0;i<48;++i){
-            phase=sources::wrap(phase+hz/48000.);
-            second=sources::wrap(second+hz*1.501/48000.);
+            phase=sources::wrap(phase+frequency/48000.);
+            second=sources::wrap(second+frequency*1.501/48000.);
             seed=1664525u*seed+1013904223u;
             const double v=sources::sine(phase),u=sources::sine(second);
             const double noise=(seed/2147483648.-1.)*decay;
@@ -89,6 +119,7 @@ public:
             source.inR[i]=float(std::clamp((.48*u+.26*v)*env+noise*.29,-1.,1.));
         }
         for(unsigned n=0;n<9;++n){
+            if(selected<9&&selected!=n)continue;
             auto& b=banks[n];
             if(n){
                 std::copy_n(source.inL.begin(),48,b.inL.begin());
