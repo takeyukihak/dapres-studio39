@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #pragma once
-#include "../Kernels.h"
+#include "Pair.h"
 #include "gen/elements.h"
 #include <algorithm>
 #include <array>
@@ -17,7 +17,7 @@ private:
     };
     float *input=nullptr,*pins=nullptr;
     std::uint16_t* trim=nullptr;
-    double phase=0,beat=0,dc=0;
+    double phase=0,beat=0,dc=0,dcR=0;
     bool first=true,odd=false,finite=true;
 
     void scan(bool gate) noexcept {
@@ -53,12 +53,13 @@ public:
     }
     void reset() noexcept {
         Kernel::reset();
-        phase=beat=dc=0;
+        phase=beat=dc=dcR=0;
         first=finite=true;odd=false;
         volts.fill(0.);
     }
     bool good() const noexcept {return Kernel::good()&&finite;}
-    void render(double bpm) noexcept {
+    void listen(double bpm,double note,float* stereo) noexcept {render(bpm,note,stereo);}
+    void render(double bpm,double note=52.,float* stereo=nullptr) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #endif
@@ -74,8 +75,8 @@ public:
         const float geometry=float(std::clamp(v[0]+(odd?1.:-1.)*.4*v[4],0.,1.));
         std::copy(panel.begin(),panel.end(),mem+controlPtr);
         scan(gate);
-        const auto offset=output(call([this,geometry,gate,hit](auto* p){
-            return w2c_elements_run(p,52.f,geometry,float(v[1]),float(v[2]),float(v[3]),0,gate,hit);
+        const auto offset=output(call([this,geometry,gate,hit,note](auto* p){
+            return w2c_elements_run(p,float(note),geometry,float(v[1]),float(v[2]),float(v[3]),0,gate,hit);
         }),128);
         if(!good()){volts.fill(0.);return;}
         const auto* const signal=mem+offset;
@@ -89,6 +90,12 @@ public:
             if(!std::isfinite(y)){finite=false;volts.fill(0.);return;}
             const float monitor=y==0.?float(y):float(.58*std::tanh(.66*y));
             volts[i]=5.*monitor;
+            if(stereo){
+                double r=signal[96+j];
+                if(j<31)r+=(signal[97+j]-r)*(i*2./3.-j);
+                stereo[2*i]=monitor;
+                stereo[2*i+1]=lead::monitor(r,dcR);
+            }
         }
     }
 };

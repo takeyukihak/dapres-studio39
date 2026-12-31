@@ -23,6 +23,7 @@ if [ "$1" = rack ]; then
            RACK_COMPARE_PLAYBACK=1 RACK_RECALL_EXPORT="$fixture" RACK_RECALL_PATCH="$PWD/test-29-active.json" build/DapresProbe "$item" "$rate" || status=1
        done
        build/Rack_recall "$item/Contents/Resources" "$fixture" || status=1
+       RACK_BEADS_TAIL=1 RACK_COMPARE_PLAYBACK=1 RACK_RECALL_PATCH="$PWD/test-beads-tail.json" build/DapresProbe "$item" 48000 || status=1
    done
 else
    cmake --build build --target ShowPanels --parallel 3 || status=1

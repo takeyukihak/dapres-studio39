@@ -53,7 +53,7 @@ int runPanel(rack::Stream& s,const Select& routes,const var& presets,int slot,bo
         auto send=[&](bool recall){
             Profile plan;
             const auto text=JSON::toString(doc,true,17);
-            expectPanel(routes.compile(JSON::parse(text),plan)&&plan.network.panel==(slot<2?unsigned(slot+9):slot==28?NetworkPlan::reference:unsigned(slot-19))&&
+            expectPanel(routes.compile(JSON::parse(text),plan)&&plan.network.panel==unsigned(slot)&&
                   !!plan.network.keys[0]==(linked||slot==0),"incorrect panel selection");
             auto raw=text.toStdString();
             s.apply(raw,raw,recall,{},recall,live?&plan:nullptr);
@@ -61,6 +61,17 @@ int runPanel(rack::Stream& s,const Select& routes,const var& presets,int slot,bo
         const int latency=s.prepare(rate,1024,true);
         send(true);
         expectPanel(s.status().empty(),"panel restore");
+        // The probability gates and the random clock may start with
+        // a rest. Run their clocks before parking the worker so the
+        // comparison must contain audible strikes in every rate.
+        if(slot==9||slot==18){
+            for(int i=0;i<rate*36/100;++i){
+                float l,r;s.sample(l,r,110.f,true,true);
+                if(i%512==511)s.finishOfflineBlock();
+            }
+            s.finishOfflineBlock();
+            expectPanel(s.status().empty(),"clock start");
+        }
         if(live){
             hold=true;s.snapshot();
             for(int k=0;k<5000&&!parked;k++)std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -114,8 +125,8 @@ int main(int argc,char**argv){
     auto presets=JSON::parse(networkDefaults);
     int errors=0;
     Profile duplicate;
-    expectPanel(!selector.compile(scene(presets,0,true),duplicate),"unverified repeated lead accepted");
-    for(int k:{0,1,19,20,21,22,23,24,25,26,27,28}){
+    expectPanel(selector.compile(scene(presets,0,true),duplicate)&&duplicate.network.keys[NetworkPlan::secondLead],"missing second lead");
+    for(int k=0;k<29;k++){
         for(int j=0;j<15;++j){
             Profile plan;
             auto p=scene(presets,k,j<7||j>11);
@@ -141,7 +152,7 @@ int main(int argc,char**argv){
             expectPanel(!selector.compile(p,plan),"unsafe panel selection");
         }
         for(int rate:{48000,44100,96000})for(bool linked:{false,true})
-            if(k||!linked)errors+=runPanel(*player,selector,presets,k,linked,rate);
+            errors+=runPanel(*player,selector,presets,k,linked,rate);
     }
     return !!errors;
 }

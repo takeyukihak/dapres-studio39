@@ -12,13 +12,16 @@ namespace rack::direct {
 struct NetworkPlan {
     // Slots identify source types. The wire order is the graph's
     // source-key order, independent of the order of the panels.
-    // Slot 5 owns the destination. All other slots are pitch sources.
-    std::array<unsigned,29> keys{};
+    // A single monitor uses its node's source slot. A many-source
+    // pitch bus uses slot 5 for the destination.
+    // A second Plaits needs its own identity across rewiring and edits.
+    static constexpr unsigned secondLead=29;
+    std::array<unsigned,30> keys{};
     std::array<unsigned,28> order{};
     std::array<double,29> amount{};
     std::array<std::array<double,5>,5> dial{};
     unsigned count=0;
-    static constexpr unsigned plaits=9,braids=10,reference=11,noPanel=12;
+    static constexpr unsigned plaits=0,braids=1,inflection=5,rings=17,marbles=18,analogStart=19,reference=28,noPanel=29;
     unsigned panel=noPanel;
     double panelNote=52.,driverNote=52.;
     bool enabled() const noexcept {return count||panel<noPanel;}
@@ -46,7 +49,7 @@ struct ReferenceMonitor {
     }
 };
 struct Network {
-    LeadA a;
+    LeadA a,second;
     LeadB b;
     BodyVoice body;
     GrainVoice frost;
@@ -69,13 +72,21 @@ struct Network {
     unsigned dirty=0;
     double gain=0.;
     bool good() const noexcept {
-        return a.good()&&b.good()&&body.good()&&frost.good()&&scatter.good()&&curve.good()&&
+        return a.good()&&second.good()&&b.good()&&body.good()&&frost.good()&&scatter.good()&&curve.good()&&
             warp.good()&&peak.good()&&grid.good()&&branch.good()&&edge.good()&&
             stage.good()&&frame.good()&&stream.good()&&multi.good()&&tide.good()&&slope.good()&&
             pair.good()&&circuits.good();
     }
     void reset() noexcept {
-        a.reset();b.reset();body.reset();frost.reset();scatter.reset();curve.reset();
+        // A routine panel restore must not overwrite the memory of
+        // unrelated instruments. Each bit is set before the first use.
+        if(dirty&1u)a.reset();
+        if(dirty&(1u<<NetworkPlan::secondLead))second.reset();
+        if(dirty&(1u<<1))b.reset();
+        if(dirty&(1u<<2))body.reset();
+        if(dirty&(1u<<3))frost.reset();
+        if(dirty&(1u<<4))scatter.reset();
+        if(dirty&(1u<<5))curve.reset();
         if(dirty&(1u<<6))warp.reset();
         if(dirty&(1u<<7))peak.reset();
         if(dirty&(1u<<8))grid.reset();
@@ -109,25 +120,53 @@ struct Network {
         const double rate=tempo>0?tempo:112.;
         if(p.panel<NetworkPlan::noPanel){
             if(p.count)return false;
+            if(p.panel!=NetworkPlan::reference)dirty|=1u<<p.panel;
             double note=p.panelNote;
-            if(p.keys[0]&&p.panel!=NetworkPlan::plaits){
+            const bool dual=p.panel==NetworkPlan::plaits&&p.keys[NetworkPlan::secondLead];
+            if(p.keys[0]&&(p.panel!=NetworkPlan::plaits||dual)){
                 dirty|=1u;
                 a.v=p.dial[1];a.render(rate,float(p.driverNote));
                 if(!a.good())return false;
-                note=std::clamp(note+a.volts[47]*p.amount[0]*12.,12.,105.);
+                if(p.panel!=NetworkPlan::rings)
+                    note=std::clamp(note+a.volts[47]*p.amount[0]*12.,12.,105.);
             }
-            if(p.panel==NetworkPlan::plaits){
-                a.v=p.dial[0];a.render(rate,float(note),out);
-                if(!a.good())return false;
-            }else if(p.panel==NetworkPlan::braids){
-                b.v=p.dial[0];b.render(rate,float(note),out);
-                if(!b.good())return false;
-            }else if(p.panel==NetworkPlan::reference){
-                reference.play(p.dial[0],note,rate,out);
-            }else{
-                dirty|=1u<<(19+p.panel);
-                return circuits.listen(p.panel,p.dial[0],rate,level,gain,out,note);
+            auto listen=[&](auto& voice){
+                voice.v=p.dial[0];
+                voice.listen(rate,note,out);
+            };
+            switch(p.panel){
+                case NetworkPlan::plaits:{
+                    if(dual)dirty|=1u<<NetworkPlan::secondLead;
+                    auto& lead=dual?second:a;
+                    lead.v=p.dial[0];lead.render(rate,float(note),out);break;
+                }
+                case NetworkPlan::braids:b.v=p.dial[0];b.render(rate,float(note),out);break;
+                case 2:listen(body);break;
+                case 3:listen(frost);break;
+                case 4:listen(scatter);break;
+                case NetworkPlan::inflection:
+                    curve.v=p.dial[0];curve.listen(tempo,note,out);break;
+                case 6:listen(warp);break;
+                case 7:listen(peak);break;
+                case 8:listen(grid);break;
+                case 9:listen(branch);break;
+                case 10:listen(edge);break;
+                case 11:listen(stage);break;
+                case 12:listen(frame);break;
+                case 13:listen(stream);break;
+                case 14:listen(multi);break;
+                case 15:listen(tide);break;
+                case 16:listen(slope);break;
+                case NetworkPlan::rings:
+                    pair.v=p.dial[0];
+                    if(!pair.render(rate,out,note,p.keys[0]?a.volts.data():nullptr,p.amount[0]))return false;
+                    break;
+                case NetworkPlan::marbles:listen(pair);break;
+                case NetworkPlan::reference:reference.play(p.dial[0],note,rate,out);break;
+                default:
+                    return circuits.listen(p.panel-NetworkPlan::analogStart,p.dial[0],rate,level,gain,out,note);
             }
+            if(!good())return false;
             for(int i=0;i<48;i++){
                 gain+=.003*(level-gain);
                 if(!std::isfinite(out[2*i])||!std::isfinite(out[2*i+1]))return false;
@@ -141,7 +180,7 @@ struct Network {
         double bus=0.;
         for(unsigned j=0;j<p.count;j++){
             const auto k=p.order[j];
-            if(k>=p.keys.size())return false;
+            if(k>=p.amount.size())return false;
             dirty|=1u<<k;
             double volts=0.;
             switch(k){
@@ -172,6 +211,7 @@ struct Network {
             bus+=volts*p.amount[k];
         }
         if(!std::isfinite(bus)||!good())return false;
+        dirty|=1u<<NetworkPlan::inflection;
         curve.render(tempo,bus);
         if(!good())return false;
         for(int i=0;i<48;i++){

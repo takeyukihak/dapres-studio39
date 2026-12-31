@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "../Kernels.h"
+#include "Pair.h"
+#include "Analog.h"
 #include "gen/beads.h"
 #include <algorithm>
 #include <array>
@@ -8,7 +10,7 @@
 
 namespace rack::direct {
 struct LocalInput {
-    double phase[2]{},beat=0.,dc=0.;
+    double phase[2]{},beat=0.,dc=0.,rightDC=0.;
     uint32_t seed=321;
     uint64_t age=0,ms=0;
     bool hit=false;
@@ -25,7 +27,7 @@ struct LocalInput {
         beat+=1./(60000./bpm);
         const double cycle=bpm/112.*double(ms)*.00029;
         wave=std::sin(tau*cycle);sw=std::sin(tau*(cycle+.25));
-        const double speed=440.*std::pow(2.,(note-69.)/12.);
+        const double speed=440.*octaveRatio((note-69.)/12.);
         const double steps[]={speed/(n*1000.),speed*1.501/(n*1000.)};
         const double env=.17+.83*std::exp(-double(age)/100.),decay=std::exp(-double(age)/15.);
         for(unsigned i=0;i<n;i++){
@@ -40,6 +42,10 @@ struct LocalInput {
         }
         ++ms;++age;
     }
+    void stereo(float* output,int i,double left,double right) noexcept {
+        output[2*i]=lead::monitor(left,dc);
+        output[2*i+1]=lead::monitor(right,rightDC);
+    }
     void monitor(int i,double x) noexcept {
         dc+=.0013*(x-dc);
         const double y=x-dc;
@@ -51,12 +57,13 @@ struct GrainVoice final: LocalInput {
     std::array<double,5> v{.17,.45,.74,.68,.18};
     bool good() const noexcept {return kernel.good();}
     void reset() noexcept {static_cast<LocalInput&>(*this)={};kernel.reset();}
-    void render(double bpm) noexcept {
+    void render(double bpm) noexcept {listen(bpm,60.,nullptr);}
+    void listen(double bpm,double note,float* output) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #endif
         float* in=kernel.mem+kernel.inputPtr;
-        excite<32>(in,bpm,60.);
+        excite<32>(in,bpm,note);
         static constexpr float controls[28]={0,1,.8f,0,0,0,.5f};
         std::copy_n(controls,28,kernel.mem+kernel.controlPtr);
         kernel.trim[11]=0;std::fill_n(kernel.pins,11,0.f);
@@ -69,13 +76,17 @@ struct GrainVoice final: LocalInput {
             a=float(std::clamp(float(5.*a)*gain,-1.,1.));
         }
         const double pos=std::clamp(v[0]+v[4]*.4*wave,0.,1.);
-        const auto q=kernel.run(60,pos,v[1],v[2],v[3],0,0,hit);
+        const auto q=kernel.run(float(note),pos,v[1],v[2],v[3],0,0,hit);
         if(!kernel.good())return;
         const auto* src=kernel.mem+q;
         for(int i=0;i<48;i++){
             const int j=i*2/3;const double a=src[j];
             const double t=j==31?0.:i*2./3-j;
-            monitor(i,float(a+(src[j+1]-a)*t));
+            const auto left=float(a+(src[j+1]-a)*t);
+            if(output){
+                const double b=src[96+j];
+                stereo(output,i,left,float(b+(src[97+j]-b)*t));
+            }else monitor(i,left);
         }
     }
 };
@@ -84,15 +95,15 @@ struct BeadProcessor final:Kernel<w2c_beads,wasm2c_beads_instantiate,wasm2c_bead
     unsigned inputPtr=0,portPtr=0;
     BeadProcessor(){
         call([](auto* p){w2c_beads_0x5Finitialize(p);return 0u;});
-        controlPtr=index(call(w2c_beads_controls),23);
+        controlPtr=index(call(w2c_beads_controls),24);
         inputPtr=index(call(w2c_beads_init),192);
         portPtr=index(call(w2c_beads_beadsPorts),480);
         prepared();
     }
-    unsigned tick(float a,float b,float c,float d,bool hit) noexcept {
+    unsigned tick(float note,float a,float b,float c,float d,bool hit) noexcept {
         return output(call([=](auto* p){
             w2c_beads_beadsPatch(p,0);w2c_beads_beadsFocus(p,0);
-            return w2c_beads_run(p,60.f,a,b,c,d,0,0,hit?1:0);
+            return w2c_beads_run(p,note,a,b,c,d,0,0,hit?1:0);
         }),192);
     }
 };
@@ -101,19 +112,27 @@ struct ScatterVoice final:LocalInput {
     std::array<double,5> v{.025,.58,.51,.98,.32};
     bool good() const noexcept {return kernel.good();}
     void reset() noexcept {static_cast<LocalInput&>(*this)={};kernel.reset();}
-    void render(double bpm) noexcept {
+    void render(double bpm) noexcept {listen(bpm,60.,nullptr);}
+    void listen(double bpm,double note,float* output) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #endif
-        excite<48>(kernel.mem+kernel.inputPtr,bpm,60.);
-        constexpr float controls[23]={0,0,1,0,0,0,0,0,0,0,0,15,0,0,0,0,1,0,0,255,0,128,.5f};
-        std::copy_n(controls,23,kernel.mem+kernel.controlPtr);
+        excite<48>(kernel.mem+kernel.inputPtr,bpm,note);
+        constexpr float controls[24]={0,0,1,0,0,0,0,0,0,0,0,15,0,0,0,0,1,0,0,255,0,128,0,.5f};
+        // The existing voltage source has a 23-value control layout.
+        // The stereo panel also carries the input choice before the final control.
+        std::copy_n(controls,22,kernel.mem+kernel.controlPtr);
+        kernel.mem[kernel.controlPtr+22]=output?controls[22]:controls[23];
+        if(output)kernel.mem[kernel.controlPtr+23]=controls[23];
         std::fill_n(kernel.mem+kernel.portPtr,480,0.f);
         const double b=v[1]>=.99?v[1]:std::clamp(v[1]+.29*v[4]*wave,0.,1.);
         const double c=std::clamp(v[2]+.29*v[4]*sw,0.,1.);
-        const auto q=kernel.tick(v[0],b,c,v[3],hit);
+        const auto q=kernel.tick(float(note),v[0],b,c,v[3],hit);
         if(!kernel.good())return;
-        for(int i=0;i<48;i++)monitor(i,kernel.mem[q+i]);
+        for(int i=0;i<48;i++){
+            if(output)stereo(output,i,kernel.mem[q+i],kernel.mem[q+96+i]);
+            else monitor(i,kernel.mem[q+i]);
+        }
     }
 };
 }

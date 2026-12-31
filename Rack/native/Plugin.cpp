@@ -3,6 +3,9 @@
 #define RACK_INLINE_STARTER 1
 #include "Stream.h"
 #include "direct/Select.h"
+#if JUCE_USE_SSE_INTRINSICS
+#include <xmmintrin.h>
+#endif
 namespace dr {
 using namespace juce;
 class Instrument final:public AudioProcessor {
@@ -11,6 +14,13 @@ class Instrument final:public AudioProcessor {
     // rack is silent. Some hosts probe it before restoring a project.
     std::atomic<bool> touched{false};
 public:
+    // The graph thread inherits its floating-point mode at construction.
+    // Preserve that mode in the monitor too, including quiet decay tails.
+   #if JUCE_USE_SSE_INTRINSICS
+    const unsigned tinyMode=_mm_getcsr()&0x8040u;
+   #else
+    const bool flushTiny=FloatVectorOperations::areDenormalsDisabled();
+   #endif
     rack::Stream engine;
     rack::direct::Select routes;
     Instrument():AudioProcessor(BusesProperties().withOutput("Output",AudioChannelSet::stereo(),true)),
@@ -38,7 +48,13 @@ public:
     const String getProgramName(int)override{return "Studio";}
     void changeProgramName(int,const String&)override{}
     void processBlock(AudioBuffer<float>& channels,MidiBuffer& midi)override{
-        ScopedNoDenormals quiet;
+        // Restore the host's incoming mode on every return.
+        ScopedNoDenormals restore;
+       #if JUCE_USE_SSE_INTRINSICS
+        _mm_setcsr((_mm_getcsr()&~0x8040u)|tinyMode);
+       #else
+        if(!flushTiny)FloatVectorOperations::disableDenormalisedNumberSupport(false);
+       #endif
         const int frames=channels.getNumSamples();
         auto it=midi.begin();const auto end=midi.end();
         auto sendThrough=[&](int i){

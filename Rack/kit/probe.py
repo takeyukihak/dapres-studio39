@@ -41,6 +41,9 @@ MemoryBlock rackState (const MemoryBlock& saved, bool vst, bool change, bool edi
         }
         else if (scene.isNotEmpty())
         {
+            const bool tail = std::getenv ("RACK_BEADS_TAIL") != nullptr;
+            const int modules = tail ? 2 : 29;
+            const int cables = modules - 1;
             if (! change)
             {
                 std::cout << "Restore " << (vst ? "VST3" : "AU")
@@ -50,20 +53,20 @@ MemoryBlock rackState (const MemoryBlock& saved, bool vst, bool change, bool edi
                           << " view=" << patch["view"].toString()
                           << " running=" << patch["running"].toString()
                           << " midi=" << patch["midi"].toString() << std::endl;
-                require (patch["nodes"].size() == 29 && patch["edges"].size() == 28
-                         && patch["listen"].toString() == "n29"
+                require (patch["nodes"].size() == modules && patch["edges"].size() == cables
+                         && patch["listen"].toString() == (tail ? "n1" : "n29")
                          && patch["view"].toString() == (edited ? "imprint" : "hardware")
                          && bool (patch["running"]) && patch["midi"].toString() == "off",
                          "wide rack did not survive restore");
                 const auto expected = JSON::parse (scene);
-                for (int i = 0; i < 29; ++i)
+                for (int i = 0; i < modules; ++i)
                 {
                     auto node = patch["nodes"][i], source = expected["nodes"][i];
                     require (node["key"].toString() == source["key"].toString()
                              && node["p"]["id"].toString() == source["p"]["id"].toString(),
                              "restored module mismatch");
                 }
-                for (int i = 0; i < 28; ++i)
+                for (int i = 0; i < cables; ++i)
                 {
                     auto edge = patch["edges"][i], source = expected["edges"][i];
                     for (auto field : { "id", "from", "out", "to", "input", "amount" })
@@ -74,8 +77,15 @@ MemoryBlock rackState (const MemoryBlock& saved, bool vst, bool change, bool edi
             }
             patch = JSON::parse (scene);
             root = patch.getDynamicObject();
-            require (root && patch["nodes"].size() == 29 && patch["edges"].size() == 28,
+            require (root && patch["nodes"].size() == modules && patch["edges"].size() == cables,
                      "invalid wide playback fixture");
+            if (tail)
+                require (patch["nodes"][0]["p"]["id"].toString() == "beads"
+                         && patch["nodes"][1]["p"]["id"].toString() == "plaits"
+                         && patch["edges"][0]["input"].toString() == "pitch"
+                         && patch["edges"][0]["from"].toString() == "n2"
+                         && patch["edges"][0]["to"].toString() == "n1"
+                         && patch["listen"].toString() == "n1", "invalid decay fixture");
             root->setProperty ("view", edited ? "imprint" : "hardware");
             root->setProperty ("midi", "off");
             root->setProperty ("running", true);

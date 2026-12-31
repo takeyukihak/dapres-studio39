@@ -103,8 +103,7 @@ class Select {
         }
         if(bool(p["muted"]))out.volume=0.;
         const bool pair=nodes.size()==2&&
-            (same(nodes[0]["p"]["id"],defaults[0]["id"])||same(nodes[1]["p"]["id"],defaults[0]["id"]))&&
-            !same(nodes[0]["p"]["id"],defaults[5]["id"])&&!same(nodes[1]["p"]["id"],defaults[5]["id"]);
+            (same(nodes[0]["p"]["id"],defaults[0]["id"])||same(nodes[1]["p"]["id"],defaults[0]["id"]));
         const bool panel=nodes.size()==1||pair;
         juce::String names[29];
         for(int i=0;i<nodes.size();++i){
@@ -117,21 +116,20 @@ class Select {
                 (!number(row[field])||!(std::abs(double(row[field]))<=100000.)))return false;
             int slot=0;
             while(slot<29&&!same(settings["id"],defaults[slot]["id"]))++slot;
-            if(slot==29||plan.keys[slot])return false;
-            plan.keys[slot]=k;names[slot]=row["key"].toString();
+            if(slot==29)return false;
+            const bool target=pair&&slot==0&&nodeId(p["listen"])==k;
+            const unsigned lane=target?NetworkPlan::secondLead:unsigned(slot);
+            if(plan.keys[lane])return false;
+            plan.keys[lane]=k;names[slot]=row["key"].toString();
             const auto& ref=defaults[slot];
             if(panel){
                 const auto& note=settings["note"];
                 if(!number(note)||!(double(note)>=12.&&double(note)<=105.)||
                    double(note)!=std::floor(double(note)))return false;
-                if(slot==0&&pair)plan.driverNote=double(note);
+                if(slot==0&&pair&&!target)plan.driverNote=double(note);
                 else{
                     if(nodeId(p["listen"])!=k)return false;
-                    if(slot==0)plan.panel=NetworkPlan::plaits;
-                    else if(slot==1)plan.panel=NetworkPlan::braids;
-                    else if(slot==28)plan.panel=NetworkPlan::reference;
-                    else if(slot>=19&&slot<=27)plan.panel=unsigned(slot-19);
-                    else return false;
+                    plan.panel=unsigned(slot);
                     plan.panelNote=double(note);
                 }
             }else if(slot>=5){
@@ -148,15 +146,13 @@ class Select {
             if(!v.isArray()||v.size()!=5)return false;
             for(int j=0;j<5;++j){
                 if(!number(v[j])||!(double(v[j])>=0.&&double(v[j])<=1.))return false;
-                plan.dial[panel?(slot==0&&pair?1:0):slot][j]=double(v[j]);
+                plan.dial[panel?(slot==0&&pair&&!target?1:0):slot][j]=double(v[j]);
             }
         }
         if(panel){
             if(plan.panel>=NetworkPlan::noPanel)return false;
             if(!pair)return true;
-            if(plan.panel==NetworkPlan::plaits)return false;
-            const auto to=plan.panel==NetworkPlan::braids?1u:
-                          plan.panel==NetworkPlan::reference?28u:19+plan.panel;
+            const auto to=plan.panel==NetworkPlan::plaits?NetworkPlan::secondLead:plan.panel;
             const auto& wire=edges[0];
             if(!plan.keys[0]||!wire.isObject()||!cableId(wire["id"])||!same(wire["out"],"0")||
                !same(wire["input"],"pitch")||!number(wire["amount"])||

@@ -1,6 +1,6 @@
 # D’APRÈS / Studio Rack
 
-**Studio Rack 0.8.3 · 83.71 / Mac development source**
+**Studio Rack 0.8.3 · 83.72 / Mac development source**
 
 > **Preview · Known audio dropouts**
 >
@@ -8,7 +8,7 @@
 >
 > Test in a copy of your project. If you hear a dropout, try a simpler patch or increase the audio buffer. A larger buffer adds latency and may still leave gaps. Listen back to each export. Avoid using this build on stage or in a recording session where a missed note would matter.
 >
-> Mac host testing of 83.71, distribution signing and notarization are pending.
+> Mac host testing of 83.72, distribution signing and notarization are pending.
 
 ### Recovery after a missed deadline
 
@@ -30,13 +30,13 @@ The 127-frame block is a test condition. No buffer size or module count guarante
 
 The root README and checksums describe the 0.7.5 release. The Rack directory and its build workflow extend that snapshot. The original sources, plug-in IDs and parameter IDs stay in place.
 
-## Development checks for the three-instrument patch
+## Direct playback and recall
 
 The default Marbles, Rings and Clouds patch can render directly on the host audio thread. The same firmware runs in the graph worker for panel state, patch edits and offline comparison. This uses extra memory and processing time. Output agreement alone does not establish that a host met its audio deadlines.
 
 The direct path also keeps the starter voices running with MIDI reception off. Switching the destination clears held notes, pedal and bend state. The direct path follows changes to the fifteen main dials, page, mute, level, Play and tempo sync. It supports listening to Rings or Clouds. Marbles can feed the pitch and strum inputs on Rings. The seven outputs from Marbles and the Odd and Even outputs from Rings can feed the audio inputs on Clouds. A single input can sum several cables in either polarity. The strum and left audio jacks must stay connected. With the right input free, the left signal reaches both channels.
 
-With MIDI off, the default programs for Plaits, Braids, Volts and the nine analogue circuits can also play directly. Listen to one panel on its own or patch Plaits output 0 to the pitch input of one of the other eleven panels. The five main dials, whole MIDI note numbers from 12 to 105 and the cable amount can change during playback.
+With MIDI off, each of the 29 instruments can play its default program directly on the host audio thread. Listen to one panel on its own or patch Plaits output 0 to the pitch input of any one panel, including a second Plaits. The five main dials, whole MIDI note numbers from 12 to 105 and the cable amount can change during playback.
 
 Other connections, panel actions and unsupported settings use the existing graph worker. After a change to another signal path, a full restore of a supported patch is required to restart direct processing. A page or dial edit alone never restarts it. The full rack still requires real-time testing.
 

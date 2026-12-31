@@ -3,6 +3,7 @@
 
 #pragma once
 #include "Pair.h"
+#include "Analog.h"
 #include "gen/stages.h"
 #include "gen/frames.h"
 #include "gen/streams.h"
@@ -16,42 +17,70 @@ template<class T, auto Start, auto Free, auto Initialize, auto Controls, auto In
 struct Voice : Kernel<T,Start,Free> {
     using Base=Kernel<T,Start,Free>;
     lead::Clock clock;
+    double leftDC=0.,rightDC=0.;
+    static double hz(double note) noexcept {return 440.*octaveRatio((note-69.)/12.);}
+    void monitor(float* out,unsigned i,double left,double right) noexcept {
+        out[2*i]=lead::monitor(left,leftDC);
+        out[2*i+1]=lead::monitor(right,rightDC);
+    }
     unsigned in=0;
     std::array<double,48> volts{};
+    const std::array<double,5> stock;
     std::array<double,5> v{};
-    Voice(std::array<double,5> initial):v(initial){
+    Voice(std::array<double,5> initial):stock(initial),v(initial){
         this->call([](auto* p){Initialize(p);return 0u;});
         this->controlPtr=this->index(this->call(Controls),16);
         in=this->index(this->call(Init),1);
     }
-    void reset() noexcept {Base::reset();clock={};volts.fill(0.);}
+    void reset() noexcept {Base::reset();clock={};volts.fill(0.);leftDC=rightDC=0.;v=stock;}
     template<size_t N> void controls(const std::array<float,N>& a) noexcept {
         std::copy_n(a.data(),N,this->mem+this->controlPtr);
     }
-    unsigned block(double bpm,double a) noexcept {
+    unsigned block(double bpm,double a,double note=52.,unsigned size=48) noexcept {
         const bool hit=clock.step(bpm),gate=clock.beat<.45;
-        return this->output(this->call([this,a,gate,hit](auto* p){
-            return Run(p,52.f,float(a),float(v[1]),float(v[2]),float(v[3]),0,gate,hit);
-        }),48);
+        return this->output(this->call([this,a,gate,hit,note](auto* p){
+            return Run(p,float(note),float(a),float(v[1]),float(v[2]),float(v[3]),0,gate,hit);
+        }),size);
     }
 };
 }
 #define RACK_PANEL(id) unpatched::Voice<w2c_##id,wasm2c_##id##_instantiate,wasm2c_##id##_free,w2c_##id##_0x5Finitialize,w2c_##id##_controls,w2c_##id##_init,w2c_##id##_run>
 struct StageVoice final : RACK_PANEL(stages) {
+    double phase=0.;
     StageVoice():Voice({.26,.27,.62,.27,.45}){
         index(in*4,20);index(controlPtr*4,18);prepared();
     }
-    void render(double bpm) noexcept {
+    void reset() noexcept {Voice::reset();phase=0.;}
+    void render(double bpm) noexcept {process(bpm,52.,nullptr);}
+    void listen(double bpm,double note,float* out) noexcept {process(bpm,note,out);}
+    void process(double bpm,double note,float* out) noexcept {
+#if defined(__clang__)
+#pragma clang fp contract(off)
+#endif
         controls(std::array<float,18>{1,0,0,0,0,0,0,2,0,0,0,0,0,0,0,float(bpm),0,0});
         const float patch[]={6,0,8,float(v[0]),.1f,0,float(v[1]),.3f,0,.18f,.6f,6,float(v[2]),.1f,0,float(v[3]),.3f,8,.26f,.5f};
         std::copy_n(patch,20,mem+in);
-        const auto q=block(bpm,v[0]);
+        const auto q=block(bpm,v[0],note,out?336:48);
         if(!good()){volts.fill(0.);return;}
-        for(unsigned i=0;i<48;i++)volts[i]=8.*mem[q+i];
+        if(!out){
+            for(unsigned i=0;i<48;i++)volts[i]=8.*mem[q+i];
+            return;
+        }
+        const auto freq=hz(note);
+        for(unsigned i=0;i<48;i++){
+            const double level=mem[q+i];
+            double sample=level*.75;
+            if(!mem[q+288+i]){
+                phase=sources::wrap(phase+freq*std::pow(2.,v[4]*level)/48000.);
+                sample=sources::sine(phase)*level*.58;
+            }
+            monitor(out,i,sample,sample);
+        }
     }
 };
 struct FrameVoice final : RACK_PANEL(frames) {
     double ms=0.;
+    std::array<double,4> phase{};
     FrameVoice():Voice({.33,.7,.45,.43,.28}){
         constexpr float a=float(20000./65535.);
         constexpr float keys[]={0,1,a,0,0,1.f/3.f,0,1,a,0,2.f/3.f,0,0,1,a,1,a,0,0,1};
@@ -60,17 +89,35 @@ struct FrameVoice final : RACK_PANEL(frames) {
         call([](auto* p){w2c_frames_keys(p,4);return 0u;});
         prepared();
     }
-    void reset() noexcept {Voice::reset();ms=0.;}
-    void render(double bpm) noexcept {
+    void reset() noexcept {Voice::reset();ms=0.;phase.fill(0.);}
+    void render(double bpm) noexcept {process(bpm,52.,nullptr);}
+    void listen(double bpm,double note,float* out) noexcept {process(bpm,note,out);}
+    void process(double bpm,double note,float* out) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #endif
         controls(std::array<float,16>{1,1,1,1,0,0,0,0,.84f,.5f,0,.43f,0,1,0,1});
         const auto position=v[0]+v[1]*.5*std::sin(6.283185307179586*(bpm/112.*ms*(.00008+.001*v[2])));
         ++ms;
-        const auto q=block(bpm,std::clamp(position,0.,1.));
+        const auto q=block(bpm,std::clamp(position,0.,1.),note,out?336:48);
         if(!good()){volts.fill(0.);return;}
-        for(unsigned i=0;i<48;i++)volts[i]=5.*mem[q+i];
+        if(!out){
+            for(unsigned i=0;i<48;i++)volts[i]=5.*mem[q+i];
+            return;
+        }
+        double step[4];
+        const auto f=hz(note);
+        for(unsigned h=0;h<4;h++)step[h]=f*octaveRatio(h*v[3])/48000.;
+        for(unsigned i=0;i<48;i++){
+            double l=0.,r=0.;
+            for(unsigned h=0;h<4;h++){
+                const auto mix=mem[q+96*h+i]*(1.-v[4])+mem[q+96*((h+1)%4)+i]*v[4];
+                phase[h]=sources::wrap(phase[h]+step[h]);
+                const double sample=sources::sine(phase[h])*mix*.28,pan=(h/3.-.5)*.72;
+                l+=sample*(.5-pan);r+=sample*(.5+pan);
+            }
+            monitor(out,i,l,r);
+        }
     }
 };
 struct StreamVoice final : RACK_PANEL(streams) {
@@ -78,16 +125,18 @@ struct StreamVoice final : RACK_PANEL(streams) {
     std::uint32_t seed=321;
     StreamVoice():Voice({.3,.72,.12,.3,.18}){index(in*4,192);prepared();}
     void reset() noexcept {Voice::reset();a=b=age=dc=0.;seed=321;}
-    void render(double bpm) noexcept {
+    void render(double bpm) noexcept {process(bpm,52.,nullptr);}
+    void listen(double bpm,double note,float* out) noexcept {process(bpm,note,out);}
+    void process(double bpm,double note,float* out) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #endif
         controls(std::array<float,16>{0,0,1,0,0,0,0,3,0,0,1,0,0,0,0,1});
         if(clock.beat>=1.)age=0.;
         const double env=.17+.83*std::exp(-age/100.),decay=std::exp(-age/15.);
-        const double f=440.*std::pow(2.,-17./12.);
+        const double f=hz(note);
         auto sine=[](double p){return std::sin(6.283185307179586*p);};
-        float dry[48];
+        float dry[48],right[48];
         for(unsigned i=0;i<48;i++){
             a+=f/48000.;b+=f*1.501/48000.;
             if(a>=1.)a-=1.;
@@ -95,18 +144,28 @@ struct StreamVoice final : RACK_PANEL(streams) {
             seed=1664525u*seed+1013904223u;
             const double x=sine(a),y=sine(b),noise=(seed/2147483648.-1.)*decay;
             dry[i]=mem[in+i]=float(std::clamp((.44*x+.22*y+.14*sine(5*a))*env+noise*.24,-1.,1.));
-            mem[in+96+i]=float(std::clamp((.48*y+.26*x)*env+noise*.29,-1.,1.));
+            right[i]=mem[in+96+i]=float(std::clamp((.48*y+.26*x)*env+noise*.29,-1.,1.));
         }
         ++age;
-        const auto q=block(bpm,v[0]);
+        const auto q=block(bpm,v[0],note,out?144:48);
         if(!good()){volts.fill(0.);return;}
-        for(unsigned i=0;i<48;i++)volts[i]=lead::tap(mem[q+i]*(1.-v[4])+dry[i]*v[4],dc);
+        for(unsigned i=0;i<48;i++){
+            const double left=mem[q+i]*(1.-v[4])+dry[i]*v[4];
+            if(out)monitor(out,i,left,mem[q+96+i]*(1.-v[4])+right[i]*v[4]);
+            else volts[i]=lead::tap(left,dc);
+        }
     }
 };
 struct TideVoice final : RACK_PANEL(tides) {
     unsigned jacks=0;
+    std::uint64_t sample=0,period=0,rise=0;
+    bool high=false,triggered=false;
+    // Reset the sample counter, not half a megabyte of delay memory on
+    // the host thread. No older sample is read until it has been replaced.
+    std::array<float,131072> delay{};
+    void reset() noexcept {Voice::reset();sample=period=rise=0;high=triggered=false;}
     TideVoice():Voice({.42,.65,.49,.25,.29}){
-        index(controlPtr*4,21);jacks=index(call(w2c_tides_tidesJacks),48);prepared();
+        index(controlPtr*4,21);jacks=index(call(w2c_tides_tidesJacks),192);prepared();
     }
     void render(double bpm) noexcept {
         controls(std::array<float,21>{0,0,0,2,0,1,0,3,2,0,1,0,0,0,0,0,0,float(bpm),0,0,0});
@@ -114,8 +173,35 @@ struct TideVoice final : RACK_PANEL(tides) {
         if(!good()){volts.fill(0.);return;}
         std::copy_n(mem+jacks,48,volts.data());
     }
+    void listen(double bpm,double note,float* out) noexcept {
+#if defined(__clang__)
+#pragma clang fp contract(off)
+#endif
+        controls(std::array<float,21>{0,0,0,2,0,1,0,3,2,0,1,0,0,0,0,0,0,float(bpm),0,0,0});
+        block(bpm,v[0],note);
+        if(!good())return;
+        const double fallback=48000./(hz(note)*2.);
+        for(unsigned i=0;i<48;i++,sample++){
+            const bool pulse=mem[jacks+48+i]!=0.f;
+            if(pulse&&!high){
+                if(triggered)period=sample-rise;
+                rise=sample;triggered=true;
+            }
+            high=pulse;
+            const double l=mem[jacks+144+i]*.2;
+            delay[sample&131071]=float(mem[jacks+96+i]*.125);
+            const double len=v[4]*std::min(131070.,.5*(period?double(period):fallback));
+            const auto n=unsigned(len);
+            const double t=len-n;
+            auto read=[this](unsigned k){return sample>=k?delay[(sample-k)&131071]:0.f;};
+            const double y=read(n)*(1.-t)+read(n+1)*t;
+            monitor(out,i,float((1.-v[3])*l+v[3]*y),float((1.-v[3])*y+v[3]*l));
+        }
+    }
 };
 struct SlopeVoice final : RACK_PANEL(tides2) {
+    double ms=0.;
+    void reset() noexcept {Voice::reset();ms=0.;}
     SlopeVoice():Voice({.4,.68,.31,.5,.2}){index(controlPtr*4,17);prepared();}
     void render(double bpm) noexcept {
         controls(std::array<float,17>{0,.5f,0,.51f});
@@ -123,23 +209,45 @@ struct SlopeVoice final : RACK_PANEL(tides2) {
         if(!good()){volts.fill(0.);return;}
         std::copy_n(mem+q,48,volts.data());
     }
+    void listen(double bpm,double note,float* out) noexcept {
+#if defined(__clang__)
+#pragma clang fp contract(off)
+#endif
+        controls(std::array<float,17>{0,.5f,0,.51f});
+        const auto q=block(bpm,v[0],note,336);
+        if(!good())return;
+        const double turn=bpm/112.*ms*v[4]*.0008;
+        ++ms;
+        double pan[4];
+        for(unsigned h=0;h<4;h++)pan[h]=.5+.5*sources::sine(h/4.+turn);
+        for(unsigned i=0;i<48;i++){
+            double l=0.,r=0.;
+            for(unsigned h=0;h<4;h++){
+                const double signal=mem[q+96*h+i]*.15,gain=(h%2?v[2]:1.-v[2])*.8;
+                l+=signal*gain*(1.-v[3]*pan[h]);r+=signal*gain*(1.-v[3]+v[3]*pan[h]);
+            }
+            monitor(out,i,l,r);
+        }
+    }
 };
 struct MultiVoice final : RACK_PANEL(yarns) {
     double frame=0.,phase=1.,end=0.,tempo=0.;
     bool held=false;
-    unsigned cv=0;
+    unsigned cv=0,key=0;
     MultiVoice():Voice({.333,.583,.167,.6,.9}){
         index(controlPtr*4,28);
         cv=index(call(w2c_yarns_yarnsState),48*30)+22*48;
         prepared();
     }
-    void reset() noexcept {Voice::reset();frame=end=tempo=0.;phase=1.;held=false;}
-    void render(double bpm) noexcept {
+    void reset() noexcept {Voice::reset();frame=end=tempo=0.;phase=1.;held=false;key=0;}
+    void render(double bpm) noexcept {process(bpm,52.,nullptr);}
+    void listen(double bpm,double note,float* out) noexcept {process(bpm,note,out);}
+    void process(double bpm,double note,float* out) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #endif
         controls(std::array<float,28>{1,0,0,0,0,0,0,32,1,0,0,2,0,0,0,float(v[4])});
-        call([this,bpm](auto* p){
+        const auto buffer=call([this,bpm,note](auto* p){
             if(!tempo){
                 w2c_yarns_yarnsInit(p,4);
                 w2c_yarns_yarnsClockPolicy(p,0);
@@ -156,9 +264,10 @@ struct MultiVoice final : RACK_PANEL(yarns) {
             const double speed=bpm/2880000.;
             for(unsigned i=0;i<48;i++){
                 const bool clock=phase>=1.-1e-10;
-                if(held&&(clock||frame>=end)){w2c_yarns_yarnsRackEvent(p,i,128,52,0);held=false;}
+                if(held&&(clock||frame>=end)){w2c_yarns_yarnsRackEvent(p,i,128,key,0);held=false;}
                 if(clock){
-                    w2c_yarns_yarnsRackEvent(p,i,144,52,100);held=true;
+                    key=unsigned(std::round(note));
+                    w2c_yarns_yarnsRackEvent(p,i,144,key,100);held=true;
                     phase=std::max(0.,phase-1.);end=frame+std::round(.45/speed);
                 }
                 phase+=speed;++frame;
@@ -166,7 +275,17 @@ struct MultiVoice final : RACK_PANEL(yarns) {
             return w2c_yarns_yarnsRun(p,0);
         });
         if(!good()){volts.fill(0.);return;}
-        std::copy_n(mem+cv,48,volts.data());
+        if(!out){std::copy_n(mem+cv,48,volts.data());return;}
+        const auto q=output(buffer,336);
+        if(!good())return;
+        for(unsigned i=0;i<48;i++){
+            double l=0.,r=0.;
+            for(unsigned h=0;h<4;h++){
+                const double signal=mem[q+96*h+i]*.24,pan=.5+v[3]*(h/3.-.5);
+                l+=signal*(1.-pan);r+=signal*pan;
+            }
+            monitor(out,i,l,r);
+        }
     }
 };
 #undef RACK_PANEL

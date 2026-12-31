@@ -36,3 +36,13 @@ nodes.reverse()
 edit(8)
 scene.listen='n4'
 edit(9)
+
+// Include the quiet decay after modulation in the host comparison.
+const receiver=makeNode('n1','beads'),driver=makeNode('n2','plaits')
+receiver.p.note=62
+receiver.p.v[0]=.571
+driver.p.note=48
+writeFileSync('test-beads-tail.json',JSON.stringify({
+ version:1,nodes:[receiver,driver],edges:[wire('w1','n2',0,'n1','pitch',.035)],
+ listen:'n1',view:'hardware',active:'n1',volume:.47,zoom:1.25
+}))
