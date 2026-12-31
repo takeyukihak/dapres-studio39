@@ -131,7 +131,7 @@ static std::string pitchScene(rack::Machine& m,Profile& route,unsigned count,int
     route.running=false;route.sync=true;route.volume=.5;
     return text;
 }
-static int wide(const char* resources){
+static int checkWideRack(const char* resources){
     rack::Machine source(resources);source.open();
     auto voice=std::make_unique<Network>();
     Profile p{};
@@ -255,7 +255,7 @@ static int scoreRecall(const char* resources){
 }
 int main(int argc,char** argv){
     if(argc!=2)return 2;
-    int rc=wide(argv[1]);
+    int rc=checkWideRack(argv[1]);
     rc|=scoreRecall(argv[1]);
     rc|=stalled(argv[1],48000,1024,true,true);
     for(int rate:{44100,48000,96000})rc|=stalled(argv[1],rate,rate==96000?1024:127,true);

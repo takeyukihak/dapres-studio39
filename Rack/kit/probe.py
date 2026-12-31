@@ -511,7 +511,25 @@ void probeRack (AudioPluginInstance& instance, const File& bundle,
         const int other = 17 - channel;
         const auto take = [&] (Gesture gesture)
         {
-            instance.reset();
+            // The AU host does not forward AudioProcessor::reset(). Reset
+            // the unit itself so every take starts at the same sample phase.
+           #if JUCE_MAC
+            if (! vst)
+            {
+                struct ResetUnit final : ExtensionsVisitor
+                {
+                    bool done = false;
+                    void visitAudioUnitClient (const AudioUnitClient& client) override
+                    {
+                        done = AudioUnitReset (client.getAudioUnitHandle(), kAudioUnitScope_Global, 0) == noErr;
+                    }
+                } resetUnit;
+                instance.getExtensions (resetUnit);
+                require (resetUnit.done, "could not reset AU before controller test");
+            }
+            else
+           #endif
+                instance.reset();
             instance.setStateInformation (controlState.getData(), int (controlState.getSize()));
             render (rate / 8, 0);
             silent (render (rate / 32, 0));
@@ -549,7 +567,9 @@ void probeRack (AudioPluginInstance& instance, const File& bundle,
                      "invalid controller test audio");
             return pcm;
         };
-        const auto dry = take (Gesture::dry), bent = take (Gesture::bend), centre = take (Gesture::centre);
+        const auto dry = take (Gesture::dry);
+        require (dry == take (Gesture::dry), "controller baseline not repeatable after reset");
+        const auto bent = take (Gesture::bend), centre = take (Gesture::centre);
         require (dry != bent && bent != centre, "inaudible pitch bend or centring");
         require (dry == take (Gesture::foreignWheel), "wheel moved another channel");
         require (centre == take (Gesture::wheelReset), "reset did not centre wheel");
