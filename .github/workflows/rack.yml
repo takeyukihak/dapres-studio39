@@ -589,19 +589,27 @@ jobs:
       matrix:
         os: [macos-26, macos-26-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          fetch-depth: 2
-      - name: Restore the exact universal installer from the previous revision
+          fetch-depth: 8
+      - name: Verify the matching universal installer before testing
         env:
           GH_TOKEN: ${{ github.token }}
+          CHECK_ARCHIVE: ${{ startsWith(github.event.head_commit.message, 'Registration check · archived rack') }}
         run: |
           set -euo pipefail
           test -z "$(git diff --name-only HEAD^ HEAD -- . ':!.github/workflows/rack.yml')"
           parent=$(git rev-parse HEAD^)
+          if [[ "$CHECK_ARCHIVE" == true ]]; then
+            parent=$(git log -1 --format=%H -- Rack/kit/Rack.cmake)
+            [[ "$parent" =~ ^[0-9a-f]{40}$ ]]
+            git diff --exit-code "$parent" HEAD -- . ':!.github/workflows/rack.yml' \
+              ':!Rack/kit/check-portable.sh' ':!Rack/kit/stress.sh' \
+              ':!Rack/kit/probe.py' ':!Rack/tests/direct_network.cpp'
+          fi
           run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$parent&branch=studio-rack&event=push" --jq '.workflow_runs[] | select(.path == ".github/workflows/rack.yml") | .id')
           [[ "$run" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs[] | select(.name == "mac (macos-15)") | .steps[] | select(.name == "Build universal AU and VST3, validate and package") | .conclusion' | grep -x success
@@ -616,3 +624,14 @@ jobs:
           sw_vers
           uname -m
           python3 Rack/kit/au.py rack
+      - name: Build the updated tests against the matching source
+        if: startsWith(github.event.head_commit.message, 'Registration check · archived rack')
+        run: bash Rack/kit/setup.sh
+      - name: Verify the installed AU and VST3 with independent controller takes
+        if: startsWith(github.event.head_commit.message, 'Registration check · archived rack')
+        env:
+          HOSTED_TEST_MACHINE: ${{ runner.environment }}
+        run: bash Rack/kit/validate.sh rack
+      - name: Check graph recovery and real-time rendering
+        if: ${{ !cancelled() && startsWith(github.event.head_commit.message, 'Registration check · archived rack') && hashFiles('build/CMakeCache.txt') != '' }}
+        run: bash Rack/kit/stress.sh
