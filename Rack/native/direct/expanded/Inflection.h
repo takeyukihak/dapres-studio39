@@ -23,11 +23,11 @@ struct CurveVoice {
         std::array<double,8> peak{};
         static double ease(double x) noexcept {return x*x*(3.-2.*x);}
         void reshape(double depth,double range) noexcept {
-            if(depth==art&&range==span)return;
-            art=depth;span=range;
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #endif
+            if(depth==art&&range==span)return;
+            art=depth;span=range;
             split[0]=split[8]=true;
             for(int i=1;i<8;++i){
                 const double cut=std::clamp(.94-1.04*std::abs(h[i-1]-h[i]),.16,.94);
