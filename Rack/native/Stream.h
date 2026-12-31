@@ -221,7 +221,9 @@ public:
 // the correct envelope, pitch, feedback and transport history. Drop
 // expired work only under sustained pressure or near queue exhaustion.
 struct Recovery {
-    long long start=-1,behind=0,peak=0,lastPeak=0;
+    long long start=-1,behind=0,peak=0,lastPeak=0,replayStart=-1;
+    long long observedTick=-1;
+    unsigned quietTicks=0;
     bool draining=false,stalled=false,graceUsed=false;
     bool backlogFell=false,previousFall=false;
     long long middle=-1,third=-1,priorGrowth=0;
@@ -259,17 +261,26 @@ struct Recovery {
         if(tick-start>=64-Ensemble::span&&tick-start<64&&expired==start+behind-1)
             backlogFell=true;
     }
-    bool skip(long long tick,long long expired,unsigned queued,bool offline){
+    bool skip(long long tick,long long expired,unsigned queued,bool offline,bool independent=false){
         if(offline||tick>expired){*this=Recovery{};return false;}
         // Leave room for a 34 ms host block plus the interval in flight.
         constexpr auto pressure=Requests::capacity-Requests::reserve;
         if(queued>=pressure)draining=true;
+        if(replayStart<0)replayStart=tick;
         const long long distance=expired-tick+1;
         if(start<0){
             start=tick;behind=distance;peak=distance;lastPeak=0;
             middle=third=-1;priorGrowth=0;
         }
         const auto elapsed=tick-start;
+        // Debit the replay budget only for work competing with new input.
+        // A batch with neither a new deadline nor a new queued request
+        // demonstrably reduced both backlogs. Count its duration once.
+        const auto dt=tick-observedTick;
+        if(independent&&observedTick>=0&&dt>0&&dt<=Ensemble::span&&
+           previous-distance==dt&&previousQueue>=queued&&previousQueue-queued==dt)
+            quietTicks=std::min(pressure-64,quietTicks+unsigned(dt));
+        observedTick=tick;
         observe(distance,queued,elapsed==0);
         if(elapsed>=32&&elapsed<32+Ensemble::span&&middle<0){middle=distance;midQueue=queued;}
         if(elapsed>=48&&elapsed<48+Ensemble::span&&third<0){third=distance;thirdQueue=queued;}
@@ -313,11 +324,21 @@ struct Recovery {
             const bool recovering=(growth>0||(growth==0&&priorGrowth>0))&&
                 (sustainedFall||shortTail||decliningArrivals)&&
                 queued+std::max(priorGrowth,growth)<pressure-64;
-            middle=third=-1;priorGrowth=growth;
+            middle=third=-1;
             const bool retry=stalled&&growth>=0&&!graceUsed&&queued<pressure-64&&
                 (burst||falling||recovering);
             if(retry)graceUsed=true;
-            if((stalled&&growth>=0&&!retry)||
+            // Never carry progress across rising pressure. Even under a
+            // bursty load, extra work cannot exceed spare queue capacity
+            // after reserving a full observation window and host headroom.
+            constexpr unsigned budget=12*64;
+            if(growth>0)quietTicks=0;
+            const unsigned spare=queued<pressure-64?pressure-64-queued:0;
+            const unsigned credit=growth<=0&&priorGrowth<=0?std::min(spare,quietTicks):0;
+            const bool keep=independent&&tick-replayStart<budget+credit&&
+                std::min(priorGrowth,growth)<=Ensemble::span&&queued+increase<pressure-64;
+            priorGrowth=growth;
+            if((stalled&&growth>=0&&!retry&&!keep)||
                (queued>=pressure-64&&growth>0&&queued+growth>=pressure))draining=true;
             stalled=distance>=behind;
             start=tick;behind=distance;lastPeak=peak;peak=distance;
@@ -569,7 +590,7 @@ class Stream {
                 // Late output can be discarded. The corresponding DSP
                 // state must remain current for the next edit or bounce.
                 const bool covered=q.covered&&depth<Requests::protectedLimit-Requests::reserve;
-                if(recovery.skip(q.tick,frontier,depth,q.offline||covered||finishingLive)){
+                if(recovery.skip(q.tick,frontier,depth,q.offline||covered||finishingLive,vm.concurrent())){
                     selective=true;headroom=0;
                     deferred.fold(q.midi);
                     // The final accepted request can itself have expired.
@@ -804,7 +825,7 @@ public:
         bool restoreNetwork=false;
 #if defined(RACK_INLINE_STARTER)
         restoreNetwork=recall&&plan&&plan->network.count;
-        if(onHost)onHost->post(plan,boundary,ticket);
+        if(onHost)onHost->post(plan,boundary,ticket,order);
 #endif
         if(ticket)requestedRecall.store(ticket,std::memory_order_release);
 #if defined(RACK_AFTER_RECALL)
@@ -944,7 +965,7 @@ public:
                 std::this_thread::sleep_for(std::chrono::microseconds(90));
             }
 #if defined(RACK_INLINE_STARTER)
-            if(onHost)onHost->render(directBoundary,req.tick,fresh.data(),directCount,directPanic,bpm,transport,req.recall,offline);
+            if(onHost)onHost->render<true>(directBoundary,req.tick,fresh.data(),directCount,directPanic,bpm,transport,req.recall,offline,panicOrder);
 #endif
         }
 #if defined(RACK_INLINE_STARTER)

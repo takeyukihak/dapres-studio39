@@ -13,7 +13,7 @@ struct Profile {
         {.5,.61,.5,.32,.1},{.31,.8,.9,.3,.22},{.17,.45,.74,.68,.18}
     };
     double volume=.5;
-    bool sync=true,running=false;
+    bool sync=true,running=false,receive=true;
     unsigned listen=2;
     Wiring wiring=Wiring::initial();
     NetworkPlan network{};
@@ -31,6 +31,7 @@ struct Starter {
     void configure(const Profile& plan) noexcept {
         // A new strum line starts empty. Gain changes retain its delay.
         if(profile.wiring.triggers!=plan.wiring.triggers)prior.fill(0);
+        if(profile.receive!=plan.receive)keys.clearReceiver();
         keys.play(plan.running);
         profile=plan;
         clocks.v=plan.dial[0];plate.v=plan.dial[1];
@@ -44,7 +45,7 @@ struct Starter {
     }
     template<class Event>
     bool render(float* out,const Event* events,unsigned count,bool running,double tempo) noexcept {
-        const auto state=keys.step(events,count,running);
+        const auto state=keys.step(events,profile.receive?count:0,running);
         if(state.resetGain)master.gain=0.;
         if(!state.run){std::fill_n(out,96,0.f);return good();}
         const double bpm=profile.sync&&tempo>0&&std::isfinite(tempo)?std::clamp(tempo,1.,999.):112.;

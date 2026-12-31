@@ -31,7 +31,7 @@ struct Playback {
     std::array<std::array<float,96>,slots> audio{};
     // One serialized edit producer, one audio consumer. Never read a
     // partially written profile, and never wait for an edit on the host.
-    struct Update { Profile plan; unsigned boundary=0; unsigned long long recall=0; unsigned era=0; };
+    struct Update { Profile plan; unsigned boundary=0; unsigned long long recall=0; unsigned era=0,order=0; };
     static constexpr unsigned editLimit=128;
     // Keep the original edit limit. Reserve the second half for complete
     // restores and retain power-of-two indexing across counter wrap.
@@ -40,14 +40,15 @@ struct Playback {
     // An unsupported routing or action breaks the link to the interactive
     // graph. Only an explicit complete restore in the new era can resume.
     std::atomic<unsigned> changed{0};
-    unsigned accepted=0;
+    unsigned accepted=0,receiverOrder=0;
+    bool retire=false;
     std::array<long long,slots> stamp{};
     unsigned long long loaded=0;
-    void post(const Profile* plan,unsigned boundary,unsigned long long recall=0) noexcept {
+    void post(const Profile* plan,unsigned boundary,unsigned long long recall=0,unsigned order=0) noexcept {
         if(!plan||(plan->network.count&&!rack)){invalidate();return;}
         auto w=published.load(std::memory_order_relaxed);
         if(w-consumed.load(std::memory_order_acquire)>=(recall?updates.size():editLimit)){invalidate();return;}
-        updates[w%updates.size()]={*plan,boundary,recall,changed.load(std::memory_order_relaxed)};
+        updates[w%updates.size()]={*plan,boundary,recall,changed.load(std::memory_order_relaxed),order};
         published.store(w+1,std::memory_order_release);
     }
     void configure(unsigned boundary) noexcept {
@@ -68,6 +69,9 @@ struct Playback {
                     active=false;disconnected=true;
                 }
                 if(active){
+                    if(!u.plan.network.count&&route.receive!=u.plan.receive){
+                        receiverOrder=u.order;retire=true;
+                    }
                     route=u.plan;
                     if(!route.network.count)source.configure(u.plan);
                 }
@@ -88,9 +92,9 @@ struct Playback {
         if(active)clearVoices();
         end=0;
     }
-    template<class E>
+    template<bool Ordered=false,class E>
     void render(unsigned boundary,long long tick,const E* raw,unsigned count,bool panic,float bpm,bool transport,
-                unsigned long long receiver=0,bool offline=false) noexcept {
+                unsigned long long receiver=0,bool offline=false,unsigned panicOrder=0) noexcept {
         configure(boundary);
         if(tick<0||tick!=end||count>64){active=false;return;}
         ++end;
@@ -98,6 +102,15 @@ struct Playback {
         const auto slot=tick%slots;
         stamp[slot]=0;
         if(receiver!=loaded){count=0;panic=false;}
+        if constexpr(Ordered){
+            // A destination change can occur between two events in a
+            // single render interval. Match the graph's receiver boundary.
+            if(retire){
+                if(panic&&panicOrder-receiverOrder>0x7fffffffu){panic=false;count=0;}
+                while(count&&raw->edit-receiverOrder>0x7fffffffu){++raw;--count;}
+                retire=false;
+            }
+        }
         if(route.network.count){
             // This graph is selected only with the MIDI receiver off.
             const auto tempo=route.sync&&bpm>0&&std::isfinite(bpm)?std::clamp(double(bpm),1.,999.):0.;

@@ -19,7 +19,7 @@ read -ra cflags <<< "$(pkg-config --cflags javascriptcoregtk-4.1)"
 read -ra libs <<< "$(pkg-config --libs javascriptcoregtk-4.1)"
 cxx=(c++ -std=c++17 -ffp-contract=off -DRACK_NATIVE_DSP=1 -I"$host" -IRack/native "${inc[@]}" "${cflags[@]}")
 "${cxx[@]}" -c "$host/MacBindings.cpp" -o build/portable-bindings.o
-direct=(direct_recall direct_pause direct_controls direct_reset direct_boundary direct_handoff direct_listen direct_resume direct_idle direct_wiring direct_play export_listen direct_network export_transition)
+direct=(direct_recall direct_pause direct_controls direct_reset direct_boundary direct_handoff direct_listen direct_resume direct_idle direct_wiring direct_play direct_receiver export_listen direct_network export_transition recovery_playback recovery_bounds)
 for test in stream duplicates parallel live meters starter127 "${direct[@]}"; do
     "${cxx[@]}" Rack/tests/"$test".cpp build/portable-bindings.o build/libRackKernels.a "${libs[@]}" -lm -pthread -o build/Rack_"$test"
 done
@@ -28,7 +28,7 @@ build/Rack_stream Derived/Resources
 build/Rack_starter127 Derived/Resources
 node Derived/Rack/tests/live.mjs
 for test in "${direct[@]}"; do
-    if [[ "$test" == export_transition ]];then
+    if [[ "$test" == export_transition || "$test" == recovery_playback ]];then
         build/Rack_"$test" Derived/Resources test-29-active.json
     else
         build/Rack_"$test" Derived/Resources

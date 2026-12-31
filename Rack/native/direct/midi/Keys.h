@@ -73,6 +73,13 @@ public:
         double fade=0.0;
     };
     void reset() noexcept {*this=Keys{};}
+    // Changing the destination retires notes but keeps the transport
+    // and the previous audio state for this interval's gain transition.
+    void clearReceiver() noexcept {
+        down.fill(Key{});pedal.fill(false);bend.fill(0);
+        last=sounding=channel=-1;tail=0;
+        manual=false;forced=false;
+    }
     // Play and the host have independent start edges. A panel Stop
     // retires the previous release, even with both edits in one tick.
     void play(bool enabled) noexcept {

@@ -159,7 +159,7 @@ class Select {
 public:
     explicit Select(const std::string& initial):base(juce::JSON::parse(juce::String::fromUTF8(initial.c_str()))){}
     bool compile(const Value& p,Profile& out) const {
-        if(same(p["midi"],"off"))return network(p,out);
+        if(same(p["midi"],"off")&&network(p,out))return true;
         auto* o=p.getDynamicObject();
         if(!o||!same(p["version"],base["version"])||
            !p["nodes"].isArray()||p["nodes"].size()!=3||
@@ -168,7 +168,8 @@ public:
         if(same(p["listen"],"n2"))out.listen=1;
         else if(!same(p["listen"],"n3"))return false;
         if(!wire(p["edges"],out.wiring))return false;
-        if(o->hasProperty("midi")&&!same(p["midi"],base["midi"])&&!same(p["midi"],base["nodes"][1]["key"]))return false;
+        out.receive=!same(p["midi"],"off");
+        if(out.receive&&o->hasProperty("midi")&&!same(p["midi"],base["midi"])&&!same(p["midi"],base["nodes"][1]["key"]))return false;
         for(const char* key:{"muted","sync","running"})
             if(o->hasProperty(key)&&!p[key].isBool())return false;
         out.running=bool(p["running"]);
