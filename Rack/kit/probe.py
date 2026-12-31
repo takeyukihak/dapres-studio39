@@ -369,9 +369,7 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
         // The callback that submitted its input may have done so before exit.
         const int last = (b + 1) * hostBlock - 1 - latency[1];
         if (last < 0) continue;
-        const auto position = double (last) * 48000.0 / rate;
-        const auto n = static_cast<long long> (position);
-        const auto tick = (n + (position == n ? 0 : 2)) / 48;
+        const auto tick = lastRackSourceTick (last, hostBlock, rate);
         const auto submitted = ((tick + 1) * rate - 1) / 1000 / hostBlock;
         if (submitted >= 0 && submitted <= b && t.entry - timing[size_t (submitted)].end < std::chrono::milliseconds (1))
             ++compressed;
@@ -489,10 +487,12 @@ void probeRack (AudioPluginInstance& instance, const File& bundle,
     render (rate / 8, -67);
     // Check one-sample gates through the actual host wrapper. Clear any
     // queued tail before measuring the attack of the newly restored rack.
+    MemoryBlock controlState;
     for (const char* text : { @GATE_PATCHES@ })
     {
         const auto gate = String::fromUTF8 (text);
         const auto updated = rackState (saved, vst, true, false, {}, gate);
+        if (gate.contains ("\"id\":\"plaits\"")) controlState = updated;
         instance.setStateInformation (updated.getData(), int (updated.getSize()));
         render (rate / 8, 0);
         silent (render (rate / 32, 0));
@@ -501,6 +501,69 @@ void probeRack (AudioPluginInstance& instance, const File& bundle,
         require (std::max (attack[0], attack[1]) > 1.e-6f, "short MIDI gate was silent");
     }
     std::cout << "Short gates " << bundle.getFileName() << " rate=" << rate << " passed=7" << std::endl;
+    // Check the delivered controller messages using the same host and
+    // restored instrument as the gate tests. A held wheel must audibly
+    // affect its own voice. A pedal reset must release a lifted key.
+    require (controlState.getSize() > 0, "missing controller fixture");
+    enum class Gesture { dry, foreignWheel, bend, centre, wheelReset, lift, pedalReset, foreignReset, hold };
+    for (int channel : { 1, 16 })
+    {
+        const int other = 17 - channel;
+        const auto take = [&] (Gesture gesture)
+        {
+            instance.reset();
+            instance.setStateInformation (controlState.getData(), int (controlState.getSize()));
+            render (rate / 8, 0);
+            silent (render (rate / 32, 0));
+            const bool pedal = gesture == Gesture::lift || gesture == Gesture::pedalReset
+                            || gesture == Gesture::foreignReset || gesture == Gesture::hold;
+            const int length = pedal ? (rate * 3 / 2 + block - 1) / block : 128;
+            std::vector<float> pcm;
+            pcm.reserve (2 * block * length);
+            for (int i = 0; i < length; ++i)
+            {
+                audio.clear();
+                midi.clear();
+                if (i == 0) midi.addEvent (MidiMessage::noteOn (channel, 60, .88f), 4);
+                if (pedal)
+                {
+                    if (i == 4) midi.addEvent (MidiMessage::controllerEvent (channel, 64, 127), 11);
+                    if (i == 7) midi.addEvent (MidiMessage::noteOff (channel, 60), 33);
+                    if (i == 10 && gesture != Gesture::hold)
+                        midi.addEvent (MidiMessage::controllerEvent (gesture == Gesture::foreignReset ? other : channel,
+                                                                    gesture == Gesture::lift ? 64 : 121, 0), 6);
+                }
+                else
+                {
+                    if (i == 6 && gesture != Gesture::dry)
+                        midi.addEvent (MidiMessage::pitchWheel (gesture == Gesture::foreignWheel ? other : channel, 12288), 11);
+                    if (i == 9 && gesture == Gesture::centre) midi.addEvent (MidiMessage::pitchWheel (channel, 8192), 1);
+                    if (i == 9 && gesture == Gesture::wheelReset) midi.addEvent (MidiMessage::controllerEvent (channel, 121, 0), 1);
+                }
+                instance.processBlock (audio, midi);
+                if (checkRender) checkRender();
+                for (int c = 0; c < 2; ++c)
+                    pcm.insert (pcm.end(), audio.getReadPointer (c), audio.getReadPointer (c) + block);
+            }
+            require (std::all_of (pcm.begin(), pcm.end(), [] (float x) { return std::isfinite (x); }),
+                     "invalid controller test audio");
+            return pcm;
+        };
+        const auto dry = take (Gesture::dry), bent = take (Gesture::bend), centre = take (Gesture::centre);
+        require (dry != bent && bent != centre, "inaudible pitch bend or centring");
+        require (dry == take (Gesture::foreignWheel), "wheel moved another channel");
+        require (centre == take (Gesture::wheelReset), "reset did not centre wheel");
+        const auto sustained = take (Gesture::hold), lifted = take (Gesture::lift);
+        const auto sounding = [] (const std::vector<float>& pcm)
+        {
+            return std::any_of (pcm.end() - 8 * block, pcm.end(), [] (float x) { return std::abs (x) > 1.e-6f; });
+        };
+        require (sounding (sustained) && ! sounding (lifted), "pedal fixture did not hold and release");
+        require (sustained == take (Gesture::foreignReset), "reset released another channel");
+        require (lifted == take (Gesture::pedalReset), "reset left a sustained voice");
+        std::cout << "Rack controllers " << bundle.getFileName() << " rate=" << rate
+                  << " channel=" << channel << " wheel=ok pedal=ok" << std::endl;
+    }
     instance.releaseResources();
     std::cout << "OK " << bundle.getFileName() << " 0->2 rate=" << rate << " block=" << block
               << " peak=" << std::max (peak[0], peak[1]) << " midi=ok release=ok mute=ok"
@@ -523,4 +586,5 @@ source = source.replace(anchor, extra + anchor)
 source = source.replace(layout, layout + '''
     if (basename == "Studio Rack")
         return probeRack (instance, bundle, checkRender);''')
-path.write_text("#include <array>\n#include <algorithm>\n#include <chrono>\n#include <cstdlib>\n#include <thread>\n#include <vector>\n#include <atomic>\n#if defined(__APPLE__)\n#include <mach/mach_time.h>\n#include <pthread/qos.h>\n#endif\n" + source)
+path.write_text('#include "../../Rack/tests/SourceTiming.h"\n'
+                "#include <array>\n#include <algorithm>\n#include <chrono>\n#include <cstdlib>\n#include <thread>\n#include <vector>\n#include <atomic>\n#if defined(__APPLE__)\n#include <mach/mach_time.h>\n#include <pthread/qos.h>\n#endif\n" + source)

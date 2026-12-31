@@ -31,10 +31,17 @@ export function partition(graph,rank,memory,wait){
  }
  const stages=new Map()
  const work=[[]],links=new Map(),local=new Map()
- let slot=0
+ // A cold edit may keep the original graph in the first context and
+ // construct the other two from a reordered patch. Do not assign wires
+ // or equally expensive instruments by the order of their screens.
+ const compare=(a,b)=>a.length-b.length||(a<b?-1:a>b?1:0)
+ const wires=new Map()
+ for(const [,row] of [...graph.rows].sort(([a],[b])=>compare(a,b))){
+  for(const lane of [...row.outputs].sort((a,b)=>a.ch-b.ch))wires.set(lane,wires.size)
+ }
  // Place expensive unassigned voices first. Keep the dependency order
  // for rendering and preserve the worker of every running voice.
- for(const row of [...graph.order].sort((a,b)=>cost(b.s)-cost(a.s))){
+ for(const row of [...graph.order].sort((a,b)=>cost(b.s)-cost(a.s)||compare(b.key,a.key))){
   const {s}=row
   if(s.owner===undefined){
    s.owner=assigned.indexOf(Math.min(...assigned));assigned[s.owner]+=cost(s)
@@ -46,13 +53,12 @@ export function partition(graph,rank,memory,wait){
   if(!s.remote&&!s.sleeping&&!s.railOnly)local.set(key,s)
   for(const lane of row.outputs){
    if(!lane.interconnect){
-    const start=slot*48
+    const start=wires.get(lane)*48
     lane.blocks=Array.from({length:memory.length/(128*48)},(_,k)=>
      memory.subarray(k*128*48+start,k*128*48+start+48))
     lane.interconnect=lane.blocks[0]
     if(!s.remote)lane.interconnect.set(lane.data)
    }
-   slot++
   }
  }
  // Edges inside a component are already delayed by one block. Read their
@@ -100,7 +106,17 @@ export function partition(graph,rank,memory,wait){
  const independent=!graph.feedback.length&&!graph.dinFeedback.length&&work.length<=2
  for(const [r,lane] of cross)r.samples=independent?lane.data:lane.interconnect
  if(!independent)receive.clear()
- graph.split={syncPrevious:graph.feedback.length>0,independent,work,reads,wait,
+ // A native worker can publish an independent producer when its render
+ // returns. Consumers and older hosts retain the existing barrier.
+ const post=independent&&work.length===2&&!work[1].length&&
+  wait?.postProducer===true&&globalThis.audioIO?.length>292
+ // Input owners are fixed for this topology. A terminal reader needs
+ // only the producers that write its incoming cables this interval.
+ let need=0
+ if(independent&&wait?.postProducer===true){
+  for(const lane of receive)need|=1<<lane.s.owner
+ }
+ graph.split={need,syncPrevious:graph.feedback.length>0,independent,post,work,reads,wait,
   receive:Array.from(receive),feedback,din,view:{nodes:local,rows:graph.rows}}
 }
 export function advance(split,render,din){
@@ -114,7 +130,11 @@ export function advance(split,render,din){
   if(j){
    // Producers may start the next interval as soon as their own outputs
    // are ready. The final stage still waits for every input to this slot.
-   if(split.independent)wait(slot,phase.length===0)
+   // The first phase has written this slot. No consumer work remains
+   // in a producer, so the slot number is free until the host returns.
+   if(split.post)globalThis.audioIO[292]=-1
+   else if(split.independent&&split.need)wait(slot,false,split.need)
+   else if(split.independent)wait(slot,phase.length===0)
    else wait()
    if(phase.length)for(const lane of split.receive)lane.data.set(lane.blocks[slot])
   }

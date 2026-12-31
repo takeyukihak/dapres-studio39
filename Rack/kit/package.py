@@ -32,6 +32,9 @@ for fmt,ext in (("AU","component"),("VST3","vst3")):
         if fmt=="VST3":
             run("python3","-c","import ctypes,sys; m=ctypes.CDLL(sys.argv[1]); f=m.GetPluginFactory; f.restype=ctypes.c_void_p; assert f()",binary)
 if rack:
+    # Keep the preview warning beside the development ZIP and installer.
+    # The plug-in directory contains only the two bundles under test.
+    shutil.copyfile("Rack/README.md",folder/"README.md")
     dest=(folder/(name+"-0.8.3-macOS.zip")).absolute()
     run("ditto","-c","-k","--keepParent",root,dest)
     with open(dest,'rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()

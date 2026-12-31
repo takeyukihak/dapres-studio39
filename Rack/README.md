@@ -1,8 +1,48 @@
 # D’APRÈS / Studio Rack
 
-**Studio Rack 0.8.3 · 83.26 / Mac development build**
+**Studio Rack 0.8.3 · 83.67 / Mac development source**
+
+> **Preview · Known audio dropouts**
+>
+> Audio can cut out even with the three-module starter patch. The risk also depends on the sample rate, host buffer and timing. An offline bounce can sound different from what you heard while playing.
+>
+> Test in a copy of your project. If you hear a dropout, try a simpler patch or increase the audio buffer. A larger buffer adds latency and may still leave gaps. Listen back to each export. Avoid using this build on stage or in a recording session where a missed note would matter.
+>
+> Mac host testing of 83.67, distribution signing and notarization are pending.
+
+### When playback dropped out
+
+In a short playback and offline bounce comparison on macOS 15.8.3 (arm64), **build 83.26** produced the following results. Each time is the longest continuous gap in playback while the bounce contained audio. “Matched” means the two renders agreed in that run.
+
+| Patch | Sample rate | Host block | AU | VST3 |
+| --- | ---: | ---: | ---: | ---: |
+| Starter, 3 modules | 44.1 kHz | 127 frames | Matched | Matched |
+| Starter, 3 modules | 48 kHz | 127 frames | Matched | Matched |
+| Starter, 3 modules | 96 kHz | 127 frames | Matched | 4.4 ms |
+| 29 active modules, just after loading | 48 kHz | 1,024 frames | Matched | 48.3 ms |
+| 29 active modules, just after loading | 96 kHz | 1,024 frames | 61.6 ms | 27.6 ms |
+
+The 127-frame block is a test condition. No buffer size or module count guarantees uninterrupted playback. A separate **83.28** development test on Linux also found gaps with the starter patch at 48 kHz and 128 frames. The Mac results above apply to 83.26 only.
 
 The root README and checksums describe the 0.7.5 release. The Rack directory and its build workflow extend that snapshot. The original sources, plug-in IDs and parameter IDs stay in place.
+
+## Development checks for the three-instrument patch
+
+The default Marbles, Rings and Clouds patch can render directly on the host audio thread. The same firmware runs in the graph worker for panel state, patch edits and offline comparison. This uses extra memory and processing time. Output agreement alone does not establish that a host met its audio deadlines.
+
+The direct path follows changes to the fifteen main dials, page, mute, level, Play and tempo sync. It supports listening to Rings or Clouds. Marbles can feed the pitch and strum inputs on Rings. The seven outputs from Marbles and the Odd and Even outputs from Rings can feed the audio inputs on Clouds. A single input can sum several cables in either polarity. The strum and left audio jacks must stay connected. With the right input free, the left signal reaches both channels.
+
+Other connections, panel actions and unsupported settings use the existing graph worker. After a change to another signal path, a full restore of a supported patch is required to restart direct processing. A page or dial edit alone never restarts it. The full rack still requires real-time testing.
+
+A host can start an offline bounce during playback without resetting the rack. At that boundary the worker finishes queued input that is still available, including intervals still in the latency buffer and those whose output deadlines have passed. This preserves the state of the voices for the export. It cannot replace audio already missed during playback or recover input discarded before the switch. The host may wait for that work during the export.
+
+## Development checks for pitch modulation
+
+Up to 28 sources can modulate the pitch input of Inflection directly during playback. Each source can appear once. Output 0 from each source connects to Pitch with its own amount and polarity. This path requires the default programs, Listen on Inflection and MIDI set to Off. The five main dials on Plaits, Braids, Elements, Clouds and Beads can vary. The other instruments keep their default settings. Changes outside these conditions use the graph worker.
+
+The 29-instrument playback test covers this particular patch. Other patches can put a different load on the host. A rendered waveform can match an offline bounce even if the audio driver receives it late.
+
+A full restore starts with the saved contour, including when the previous patch used a different contour or mode under the same key. Switching panel views preserves the sound. Changing which voices are present returns playback to the graph worker until a supported patch is restored. The plug-in prepares the additional voices at construction to handle project loads on a host background thread. This increases memory use even when the voices are idle.
 
 ## One instrument track
 
@@ -14,11 +54,17 @@ Use **+ Module** or **Duplicate**. Drag a title to place a module. Drag from one
 
 The patch can hold up to 32 instances and 128 connections, including repeated instruments. Those limits describe the patch format. Live capacity depends on the instruments, the machine and the buffer. The engine processes 48 samples at 48 kHz per step and reports latency to the host. Host MIDI events are collected within a step. A press and release within the same step can still sound a one-step attack. Loading a patch clears pending MIDI from the previous patch, including sustain and note events. Studio Rack has a stereo output and no host audio input. Use the individual effects to process audio tracks.
 
-In live patches with more than eight modules, and in smaller patches after a missed audio deadline, a module without a signal path to **Listen** may show **Idle**. The fixed +5 V output of Reference is independent of its monitor controls. A branch feeding only those controls can pause until the monitor is selected. Its clock pauses. Connect it to the monitored path or choose it with **Listen** to resume. Feedback, control signals, rear connections and DIN are included in the active path. An overrun warning means some live audio was missed. If part of an interval is late, playback resumes at the first sample still available at its original position. The queue holds up to 512 one-millisecond requests. Its capacity does not change the reported latency. The worker advances envelope, clock and feedback state through missed intervals while it can catch up. If the backlog keeps growing or the queue approaches capacity, the worker can discard intervals the host has already reported missing. A severe overload can therefore change the subsequent sound. Pending MIDI messages survive a full audio queue in their original order. Exhausting the 64-event MIDI buffer triggers an emergency release. Offline rendering processes the full graph in order.
+When the rack directs MIDI to a single voice, pitch bend and the sustain pedal follow the note’s MIDI channel. Reset All Controllers (CC 121) centres pitch bend and lifts the pedal on that channel. Keys still held down continue to sound. When you change the MIDI destination, a note waiting for the previous instrument cannot trigger the new one. Switching views or selecting the same receiver explicitly keeps pending notes in order.
+
+When opening a large patch, the first project restore may take longer. On the main thread, the rack can prepare the voices before playback even if the host has already sent a silent test block. Once playback begins, the audio callback does not wait for this preparation.
+
+If the editor reports that the edit queue is full, the last change was not applied. Wait for the queued changes to finish and check the patch before saving. A transport reset clears pending strikes from the preceding pass.
+
+In live patches with more than eight modules, and in smaller patches after a missed audio deadline, a module without a signal path to **Listen** may show **Idle**. The fixed +5 V output of Reference is independent of its monitor controls. A branch feeding only those controls can pause until the monitor is selected. Its clock pauses. Connect it to the monitored path or choose it with **Listen** to resume. Feedback, control signals, rear connections and DIN are included in the active path. An overrun warning means some live audio was missed. If part of an interval is late, playback resumes at the first sample still available at its original position. The queue holds up to 512 one-millisecond requests. Its capacity does not change the reported latency. The worker advances envelope, clock and feedback state through missed intervals while it can catch up. If the backlog keeps growing or the queue approaches capacity, the worker can discard intervals the host has already reported missing. A severe overload can therefore change the subsequent sound. Each one-millisecond interval accepts up to 64 MIDI events. During recovery, up to 128 events from multiple intervals keep their order. More than 64 in one interval triggers an emergency release. If the combined backlog exceeds 128, earlier notes may be released before the newest interval plays. Offline rendering processes the full graph in order.
 
 During main-thread playback setup, the host can wait up to one second for the previous audio history to clear. Silent pre-roll on a cleared, stopped patch leaves its voices ready for the first note. Transport resets and live audio callbacks do not wait.
 
-When a project is restored on the main thread before the first render, the host can spend up to five seconds waiting for the patch to be ready. Large patches take longer to open. When the host is waiting, independent voices can warm up in groups of up to eight intervals. The last second of the wait is reserved for clearing this temporary history before live playback. A later recall can replace a pending one at the same audio boundary. A mute, level change or recall leaves earlier queued audio intact. A display error during preparation is reported separately and leaves the accepted patch in place. Edits during playback and the live audio callback never wait for this preparation.
+A stopped host can send controller resets or note releases before opening a project. On a fresh instrument these messages keep the first idle restore available. When a project is restored on the main thread before playback, the host can spend up to five seconds waiting for the patch to be ready. Large patches take longer to open. When the host is waiting, independent voices can warm up in groups of up to eight intervals. The last second of the wait is reserved for clearing this temporary history before live playback. A later recall can replace a pending one at the same audio boundary. A mute, level change or recall leaves earlier queued audio intact. A display error during preparation is reported separately and leaves the accepted patch in place. Edits during playback and the live audio callback never wait for this preparation.
 
 The live worker wakes on input. It measures the post-envelope signal once per block and defers display updates during bursts. The processing lead is fixed at preparation time. It reserves 16 ms plus four maximum host blocks, capped at 34 ms per block. Intel hosts reserve one additional block capped at 20 ms. For unusually large buffers it reserves at least 16 ms plus one host block, with the latter capped at 200 ms. At 48 kHz and block sizes 127, 512 and 1,024, the reported delay is 1,276, 2,816 and 4,864 samples on Apple silicon, or 1,403, 3,328 and 5,824 samples on Intel. This affects live MIDI response. It does not change the patch clock.
 
@@ -48,7 +94,7 @@ The paced check exercises the starter, 29 independent modules, 29 and 32 modules
 
 The builds target Apple silicon and Intel, macOS 12 or later. The local packages use ad hoc signatures for the plug-in bundles and unsigned installer containers. Developer ID distribution and Apple notarization are separate release steps. The workflow exercises auval only on the disposable macOS runner. No signing keys are included. The installer for the individual plug-ins targets their existing system paths and can replace earlier installations. Studio Rack has a separate identifier and its own installer.
 
-On the signing Mac, `bash Rack/kit/distribute.sh check` verifies access to the existing Developer ID pair and notary profile. After validation, `bash Rack/kit/distribute.sh release rack` signs a fresh copy, builds and checks the installer, submits it once, and staples the accepted ticket. Run the same command to resume an interrupted request. `bash Rack/kit/distribute.sh verify rack` checks the resulting installer and checksum. The script keeps the original bundles intact and never publishes a download.
+On the signing Mac, `bash Rack/kit/distribute.sh check` verifies access to the existing Developer ID pair and notary profile. After validation, `bash Rack/kit/distribute.sh release rack` signs a fresh copy and checks the signed installer. Both formats are extracted and tested for playback and recall before submission. The test host and the 29-module patch from validation must be present. The accepted ticket is stapled and the extracted files are compared with the tested payload. Run the same command to resume an interrupted request. `bash Rack/kit/distribute.sh verify rack` checks the resulting installer and checksum, then repeats the audio checks on the extracted plug-ins. The script keeps the original bundles intact and never publishes a download.
 
 ## Sources and licensing
 

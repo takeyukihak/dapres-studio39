@@ -236,12 +236,15 @@ function keyEnvelope(s,lanes){
   s.left[i]*=gain;s.right[i]*=gain
  }
  s.hostVCA.gain=gain
- for(const lane of lanes){
-  if(s.id==='tides')continue
-  if(s.id==='inflection'&&lane.ch>=2)continue
-  if(s.id==='tides2'&&(s.p.extras[7]||s.p.mode===2&&lane.ch>=2))continue
-  for(let k=0;k<size;k++)lane.data[k]*=samples[k]
- }
+ // Retain the last post-envelope block across edits until this voice renders again.
+ s.hostVCA.outputs=lanes
+ for(const lane of lanes)keyJack(s,lane,samples)
+}
+function keyJack(s,lane,samples){
+ if(s.id==='tides')return
+ if(s.id==='inflection'&&lane.ch>=2)return
+ if(s.id==='tides2'&&(s.p.extras[7]||s.p.mode===2&&lane.ch>=2))return
+ for(let k=0;k<size;k++)lane.data[k]*=samples[k]
 }
 function render(row){
  const {s,inputs,outputs,base,bank}=row,p=s.p
@@ -351,6 +354,13 @@ export class RackEngine{
    const src=rows.get(e.from),dst=rows.get(e.to),ch=Number(e.out)
    if(e.out===DIN){
     const loop=src.root===dst.root,c=dinCable(e,src,dst,loop)
+    // Several edits can precede the same render. Keep a pending flush
+    // and any unread loss on the same physical MIDI route.
+    const prior=this.rows?.get(e.to)?.din
+    if(prior&&prior.source===c.source&&this.nodes.get(e.to)===dst.s&&!!prior.previous===loop){
+     c.flush=prior.flush
+     c.readLoss=prior.readLoss
+    }
     if(loop){delayed.add(e.id);dinFeedback.push(c)}
     routes.set(e.id,c)
     continue
@@ -365,7 +375,15 @@ export class RackEngine{
     delayed.add(e.id)
     if(!lane.past){
      lane.past=new Float64Array(size)
-     capture(lane)
+     // Use the last voltage actually sent, including its key envelope.
+     const before=src.s.hostVCA?.outputs?.find(o=>o.ch===ch)
+     if(before)lane.data.set(before.data)
+     else{
+      capture(lane)
+      // A previously unplugged raw jack still needs the last envelope.
+      // The monitor buffer already carries it.
+      if(src.s.hostVCA&&lane.source!==src.s.left)keyJack(src.s,lane,src.s.hostVCA.samples)
+     }
      feedback.push(lane)
     }
    }
@@ -440,27 +458,30 @@ export class RackEngine{
    for(const tap of this.routes.values())tap.sleeping=false
    return true
   }
-  const parents=new Map()
-  for(const row of this.rows.values())parents.set(row,[])
-  for(const row of this.rows.values())for(const child of row.next)parents.get(child).push(row)
-  const active=new Set([sink])
-  for(const row of active){
-   if(row!==sink&&row.s.id==='volts')continue
-   for(const input of parents.get(row))active.add(input)
-  }
-  const nodes=new Map()
-  for(const [id,s] of this.nodes){
-   const row=this.rows.get(id)
-   s.sleeping=!active.has(row)
-   s.railOnly=!s.sleeping&&row!==sink&&s.id==='volts'&&parents.get(row).some(v=>!active.has(v))
-   if(!s.sleeping&&!s.railOnly)nodes.set(id,s)
-  }
-  for(const tap of this.routes.values())tap.sleeping=!nodes.has(tap.to)||this.nodes.get(tap.from).sleeping
-  this.livePlan={
-   nodes,rows:this.rows,
-   order:this.order.filter(row=>active.has(row)),
-   feedback:this.feedback.filter(lane=>!lane.s.sleeping),
-   dinFeedback:this.dinFeedback.filter(tap=>!tap.sleeping)
+  // Keep the closures over the active set local to a plan change.
+  {
+   const parents=new Map()
+   for(const row of this.rows.values())parents.set(row,[])
+   for(const row of this.rows.values())for(const child of row.next)parents.get(child).push(row)
+   const active=new Set([sink])
+   for(const row of active){
+    if(row!==sink&&row.s.id==='volts')continue
+    for(const input of parents.get(row))active.add(input)
+   }
+   const nodes=new Map()
+   for(const [id,s] of this.nodes){
+    const row=this.rows.get(id)
+    s.sleeping=!active.has(row)
+    s.railOnly=!s.sleeping&&row!==sink&&s.id==='volts'&&parents.get(row).some(v=>!active.has(v))
+    if(!s.sleeping&&!s.railOnly)nodes.set(id,s)
+   }
+   for(const tap of this.routes.values())tap.sleeping=!nodes.has(tap.to)||this.nodes.get(tap.from).sleeping
+   this.livePlan={
+    nodes,rows:this.rows,
+    order:this.order.filter(row=>active.has(row)),
+    feedback:this.feedback.filter(lane=>!lane.s.sleeping),
+    dinFeedback:this.dinFeedback.filter(tap=>!tap.sleeping)
+   }
   }
   return true
  }

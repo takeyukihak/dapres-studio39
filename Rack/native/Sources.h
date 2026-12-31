@@ -28,17 +28,37 @@ struct Call {
     double number(int i)const{return JSValueIsNumber(ctx,args[i])?JSValueToNumber(ctx,args[i],nullptr):NAN;}
     // Use the root views only. Never keep a JSC backing pointer across
     // another API call, even for the two channels of a stereo buffer.
+    template<class T>
+    T* buffer(int i,size_t at,size_t n)const{
+        if(JSValueGetTypedArrayType(ctx,args[i],nullptr)!=kind<T>())return nullptr;
+        auto object=JSValueToObject(ctx,args[i],nullptr);
+        if(!object||JSObjectGetTypedArrayByteOffset(ctx,object,nullptr))return nullptr;
+        const size_t length=JSObjectGetTypedArrayLength(ctx,object,nullptr);
+        if(at>length||n>length-at)return nullptr;
+        return static_cast<T*>(JSObjectGetTypedArrayBytesPtr(ctx,object,nullptr));
+    }
     template<class T,size_t N>
     bool copy(int i,T (&a)[N],bool write=false,size_t at=0,size_t n=N)const{
-        if(n>N||JSValueGetTypedArrayType(ctx,args[i],nullptr)!=kind<T>())return false;
-        auto object=JSValueToObject(ctx,args[i],nullptr);
-        if(!object||JSObjectGetTypedArrayByteOffset(ctx,object,nullptr))return false;
-        const size_t length=JSObjectGetTypedArrayLength(ctx,object,nullptr);
-        if(at>length||n>length-at)return false;
-        auto data=static_cast<T*>(JSObjectGetTypedArrayBytesPtr(ctx,object,nullptr));
+        if(n>N)return false;
+        auto data=buffer<T>(i,at,n);
         if(!data)return false;
         if(write)std::memcpy(data+at,a,sizeof(T)*n);
         else std::memcpy(a,data+at,sizeof(T)*n);
+        return true;
+    }
+    // Both planes belong to the same root view. Check both bounds
+    // before touching either plane and make no API calls between copies.
+    template<class T,size_t N>
+    bool planes(int i,T (&a)[N],T (&b)[N],bool write,size_t at,size_t other)const{
+        auto data=buffer<T>(i,std::max(at,other),N);
+        if(!data)return false;
+        if(write){
+            std::memcpy(data+at,a,sizeof(a));
+            std::memcpy(data+other,b,sizeof(b));
+        }else{
+            std::memcpy(a,data+at,sizeof(a));
+            std::memcpy(b,data+other,sizeof(b));
+        }
         return true;
     }
     bool feed(int i,double (&a)[48])const{
@@ -277,7 +297,7 @@ inline JSValueRef plate(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t count,co
         odd[i]=float(l[i]*5);even[i]=float(r[i]*5);
     }
     const size_t at=size_t(index);
-    return c.result(c.copy(2,l,true,at)&&c.copy(3,r,true,at)&&c.copy(4,odd,true,at)&&c.copy(4,even,true,at+48));
+    return c.result(c.copy(2,l,true,at)&&c.copy(3,r,true,at)&&c.planes(4,odd,even,true,at,at+48));
 }
 
 // Convert the firmware's 96-word planes into the 48-frame monitor. The
@@ -412,21 +432,25 @@ inline JSValueRef cloudBus(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t count
         const double src=e[8+j];
         const bool normalR=j==7&&(src==1||(!src&&((mask&64)||e[14])));
         if(src>=2||(!src&&(j==1||j==6||(j==7&&!normalR))))connected|=1<<j;
-        for(int i=0;i<48;i++){
-            const int k=fir?i:i*2/3;
-            double v=0;
-            if(normalR)v=bus[288+i];
-            else if(src==2)v=e[18+j]*.001;
-            else if(src==3||src==4)v=5.*input[src==3?0:1][k];
-            else if(src==5)v=gate?5:0;
-            else if(src==6||(!src&&j==1))v=i<carry||(hit&&i>=offset)?5:0;
-            else if(src==7)v=5*sine(e[29]+i*step);
-            else if(src==8){
+        // The selector stays fixed for all 48 samples. Keep patched
+        // rows intact and reset every other row, including unplugged CV.
+        float* out=bus+j*48;
+        if(normalR)std::copy_n(bus+288,48,out);
+        else if(src==2)std::fill_n(out,48,float(e[18+j]*.001));
+        else if(src==3||src==4||(!src&&(j==6||j==7))){
+            const auto* from=input[!src?j-6:src==3?0:1];
+            for(int i=0;i<48;i++)out[i]=float(5.*from[fir?i:i*2/3]);
+        }else if(src==5)std::fill_n(out,48,gate?5.f:0.f);
+        else if(src==6||(!src&&j==1)){
+            for(int i=0;i<48;i++)out[i]=i<carry||(hit&&i>=offset)?5.f:0.f;
+        }else if(src==7){
+            for(int i=0;i<48;i++)out[i]=float(5*sine(e[29]+i*step));
+        }else if(src==8){
+            for(int i=0;i<48;i++){
                 seed=seed*1664525u+1013904223u;
-                v=5*(seed/2147483648.-1);
-            }else if(!src&&(j==6||j==7))v=5.*input[j-6][k];
-            bus[j*48+i]=float(v);
-        }
+                out[i]=float(5*(seed/2147483648.-1));
+            }
+        }else std::fill_n(out,48,0.f);
     }
     e[28]=seed;
     if(!c.copy(0,bus,true)||!c.copy(1,e,true))return c.result(false);
@@ -453,7 +477,7 @@ inline JSValueRef cloudWrite(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t cou
             out[ch][k]=float(y>1?1:y< -1?-1:y!=0&&!std::isnan(y)?y:0);
         }
     }
-    return c.result(c.copy(0,out[0],true,size_t(offset))&&c.copy(0,out[1],true,size_t(offset)+96)&&
+    return c.result(c.planes(0,out[0],out[1],true,size_t(offset),size_t(offset)+96)&&
         c.copy(3,out[0],true)&&c.copy(4,out[1],true));
 }
 
@@ -466,7 +490,7 @@ inline JSValueRef cloudRead(JSContextRef ctx,JSObjectRef,JSObjectRef,size_t coun
     float source[2][129],target[4][48];
     const double output=c.number(1),input=c.number(2);
     if(!(output>=0&&output<=UINT32_MAX&&input>=0&&input<=UINT32_MAX)||
-       !c.copy(0,source[0],false,size_t(output))||!c.copy(0,source[1],false,size_t(input)))return c.result(false);
+       !c.planes(0,source[0],source[1],false,size_t(output),size_t(input)))return c.result(false);
     for(int ch=0;ch<4;ch++){
         const auto from=source[ch/2]+(ch%2)*96;
         for(int i=0;i<48;i++){

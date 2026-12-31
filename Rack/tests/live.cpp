@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cmath>
 #include <vector>
+#include "SourceTiming.h"
 // Only the graph worker writes these observations. Read them after joining
 // that worker. No allocation, locks or console output during a measurement.
 namespace pacing {
@@ -160,9 +161,7 @@ int main(int argc,char** argv){
     for(int k=0;k<frames;k+=block){
         int last=std::min(k+block,frames)-1-delay;
         if(last<0)continue;
-        const double pos=double(last)*48000./rate;
-        auto n=(long long)pos;
-        auto tick=(n+(pos==n?0:2))/48;
+        const auto tick=lastRackSourceTick(last,std::min(block,frames-k),rate);
         auto source=((tick+1)*rate-1)/1000;
         auto gap=duration_cast<microseconds>(arrivals[k/block]-arrivals[source/block]).count();
         minimum=std::min<long long>(minimum,gap);

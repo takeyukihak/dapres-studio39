@@ -21,11 +21,11 @@ def require(ok, message):
     if not ok:
         raise Failure(message)
 
-def run(*args, timeout=360):
+def run(*args, timeout=360, env=None):
     # Tool output may include account names, identities, profiles or history.
     cmd = list(map(str, args))
     try:
-        result = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
+        result = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, env=env)
     except (OSError, subprocess.TimeoutExpired):
         raise Failure(f"{Path(cmd[0]).name} unavailable or timed out")
     operation = " ".join(cmd[:2]) if cmd[0] == "xcrun" else Path(cmd[0]).name
@@ -106,6 +106,7 @@ def products(root, rack):
         entries = {path for folder in entries for path in folder.iterdir()}
     require(entries == set(paths), "A complete and matching AU and VST3 set is required")
     versions = set()
+    shared = None
     for unit, name in paths.items():
         base = unit / "Contents"
         info = plistlib.loads((base / "Info.plist").read_bytes())
@@ -124,6 +125,14 @@ def products(root, rack):
         required = ["Notices/LICENSE", "studio/faces/README.txt"]
         required += ["core.js","studio/index.html","studio/rack-app.js"] if rack else ["studio/single.html","studio/single.js"]
         require(all(regular(resources / f) for f in required), "Missing instrument resources or notices")
+        if rack:
+            # Both formats must run the same engine and panel resources.
+            # The VST3 bundle also carries its format-specific descriptor.
+            files = inventory(resources)
+            if unit.suffix == ".vst3":
+                files.pop("moduleinfo.json", None)
+            require(shared is None or shared == files, "Rack AU and VST3 resources differ")
+            shared = files
         run("lipo", binary, "-verify_arch", "x86_64", "arm64")
         run("codesign","--verify","--strict","--all-architectures",unit)
     require(len(versions)==1, "Mixed builds in one package")
@@ -135,6 +144,75 @@ def verify_signature(pkg, identity):
     report = run("pkgutil","--check-signature",pkg)
     require(identity in report and re.search(r"(?i)(?:^|\s)trusted timestamp(?:\s|:|$)",report),
             "Installer identity or timestamp mismatch")
+    return report
+
+def rack_audio(units):
+    probe = Path.cwd() / "build/DapresProbe"
+    patch = Path.cwd() / "test-29-active.json"
+    require(regular(probe) and os.access(probe, os.X_OK) and regular(patch),
+            "Missing rack playback host or fixture. Run kit/validate.sh first.")
+    scene = json.loads(patch.read_text())
+    require(scene["listen"] == "n29" and [n["key"] for n in scene["nodes"]]==[f"n{i}" for i in range(1,30)]
+            and len({node["p"]["id"] for node in scene["nodes"]}) == 29
+            and scene["edges"] == [{"id":f"w{i}","out":"0","to":"n29","input":"pitch","amount":.04,
+                                    "from":f"n{i}"} for i in range(1,29)], "Invalid active rack fixture")
+    reference = digest(probe), digest(patch)
+    base = {k:v for k,v in os.environ.items() if not k.startswith("RACK_")}
+    for unit in units:
+        for rate in (44100,48000,96000):
+            report = run(probe,unit,rate,env=base)
+            lines = report.splitlines()
+            complete = [line for line in lines if line.startswith(f"OK {unit.name} 0->2 rate={rate} block=127 ")]
+            require(len(complete)==1 and " midi=ok release=ok mute=ok recall=ok " in complete[0]
+                    and f"Short gates {unit.name} rate={rate} passed=7" in lines
+                    and all(f"Rack controllers {unit.name} rate={rate} channel={ch} wheel=ok pedal=ok" in lines
+                            for ch in (1,16)), "Missing rack audio result")
+        for wide, rates in ((False,(44100,48000,96000)),(True,(48000,96000))):
+            env = dict(base, RACK_COMPARE_PLAYBACK="1")
+            if wide:
+                env["RACK_RECALL_PATCH"] = str(patch)
+            block = 1024 if wide else 127
+            for rate in rates:
+                report = run(probe,unit,rate,env=env)
+                frames = ((2*rate+block-1)//block)*block
+                rows = [s for s in report.splitlines() if s.startswith("Rack playback ")]
+                require(len(rows)==1 and rows[0].startswith(f"Rack playback {unit.name} rate={rate} block={block} ")
+                        and f" frames={frames} differences=0 silent=0 longest_gap=0 first=-1 " in rows[0],
+                        "Missing or mismatched rack playback comparison")
+                print("Playback matched", unit.suffix, rate, block, frames, flush=True)
+    require((digest(probe),digest(patch)) == reference, "Rack test inputs changed")
+
+def signed_rack(pkg, signature, expected=None, tested=None):
+    # Inspect the extracted payload, including on a resumed submission.
+    # A stapled copy can reuse this invocation's checks only for identical bytes.
+    source = digest(pkg)
+    team = re.search(r"Developer ID Installer:[^\n]* \(([A-Z0-9]{10})\)", signature)
+    require(team, "Missing installer team")
+    with tempfile.TemporaryDirectory() as temporary:
+        expanded = Path(temporary) / "expanded"
+        run("pkgutil","--expand-full",pkg,expanded,timeout=1200)
+        root = expanded / "Payload"
+        files = inventory(root)
+        require(not (expanded / "Scripts").exists() and not (expanded / "Scripts").is_symlink()
+                and set(root.iterdir())=={root/"Components",root/"VST3"}, "Unexpected rack installer layout")
+        units, version, build = products(root,True)
+        require((version,build)==expected if expected else pkg.name==f"Studio-Rack-{version}-macOS.pkg",
+                "Rack package version mismatch")
+        for unit in units:
+            for arch in ("arm64","x86_64"):
+                details = run("codesign","--display","--verbose=4","--architecture",arch,unit)
+                require("TeamIdentifier="+team[1] in details.splitlines()
+                        and "Identifier=com.dapres-audio.studiorack" in details.splitlines()
+                        and re.search(r"(?m)^Authority=Developer ID Application: ",details)
+                        and re.search(r"(?m)^Timestamp=.+",details) and re.search(r"flags=.*runtime",details),
+                        "Signed rack identity mismatch")
+        if tested is None:
+            rack_audio(units)
+        else:
+            require(files==tested, "Stapled rack payload differs from playback test")
+        require(inventory(root)==files and digest(pkg)==source, "Signed rack changed during verification")
+        print("Signed rack payload verified", version, build, source, flush=True)
+        return files
 
 def build_package(pkg, paths, version, app, installer, team, directory):
     root = directory / "payload"
@@ -152,9 +230,8 @@ def build_package(pkg, paths, version, app, installer, team, directory):
             identifier = "com.dapres-audio." + name.replace(" ","").lower()
             require(all(line in details.splitlines() for line in ("TeamIdentifier="+team,"Authority="+app[1],"Identifier="+identifier))
                     and re.search(r"(?m)^Timestamp=.+",details) and re.search(r"flags=.*runtime",details), "Invalid bundle signature")
-        if regular(probe) and os.access(probe, os.X_OK):
-            for rate in (44100,48000,96000) if name=="Studio Rack" else (48000,):
-                run(probe,out,rate)
+        if name!="Studio Rack" and regular(probe) and os.access(probe, os.X_OK):
+            run(probe,out,48000)
         run("codesign","--verify","--deep","--strict","--all-architectures",out)
         components.append(dict(RootRelativeBundlePath=relative,BundleIsRelocatable=False,BundleIsVersionChecked=True,
                                BundleHasStrictIdentifier=True,BundleOverwriteAction="upgrade"))
@@ -229,8 +306,10 @@ def release(mode, scope):
             checksum = dst / (final.name + ".sha256")
             require(regular(final) and regular(checksum) and checksum.read_text()==digest(final)+"  "+final.name+"\n",
                     "Final package or checksum mismatch")
-            verify_signature(final,"Developer ID Installer:")
+            signature = verify_signature(final,"Developer ID Installer:")
             assess(final)
+            if rack:
+                signed_rack(final, signature)
             print("Verified", final.name, digest(final))
         return
     sources = Path.cwd() / "Packages" / name
@@ -272,8 +351,9 @@ def release(mode, scope):
                 write_record(statefile,state)
                 os.link(built, pkg)
         require(regular(pkg), "Submitted candidate missing")
-        verify_signature(pkg,installer)
+        signature = verify_signature(pkg,installer)
         require(digest(pkg)==state["signed"], "Candidate digest changed")
+        tested = signed_rack(pkg, signature, (version,build)) if rack else None
         if "final" not in state:
             submit(pkg,profile,statefile,state)
             with tempfile.TemporaryDirectory(dir=work) as tmp:
@@ -287,6 +367,8 @@ def release(mode, scope):
                 write_record(statefile,state)
         saved = work / "stapled.pkg"
         require(regular(saved) and digest(saved)==state["final"], "Invalid stapled installer")
+        if rack:
+            signed_rack(saved, verify_signature(saved,installer), (version,build), tested)
         if not final.exists():
             with tempfile.TemporaryDirectory(dir=dst) as tmp:
                 target = Path(tmp) / filename

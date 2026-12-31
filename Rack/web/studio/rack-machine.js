@@ -342,7 +342,7 @@ export const makeRackProcessor=Base=>class RackWorklet extends Base{
   this.frames++
  }
  process(_,outputs){
-  const [a,b]=outputs[0]
+  const stereo=outputs[0],a=stereo[0],b=stereo[1]
   // Work in spans ending at the next engine or device boundary. Keep
   // the smoothing recursion, clipping and pre-clip peak sample-exact.
   let offset=0

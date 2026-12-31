@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "Meters.h"
 #include "Tracking.h"
+#include "Sources.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -50,7 +51,50 @@ static bool cablePeaks(){
     JSStringRelease(script);JSGlobalContextRelease(ctx);
     return ok;
 }
+// Check both windows before either half of a stereo write.
+// Distinct values on every channel catch swapped or shifted planes.
+static bool stereoPlanes(){
+    auto ctx=JSGlobalContextCreate(nullptr);
+    if(!ctx)return false;
+    rack::sources::install(ctx);
+    auto script=JSStringCreateWithUTF8CString(R"JS(
+    (()=>{
+     const f=n=>new Float32Array(n),left=new Float64Array(48),right=new Float64Array(48)
+     const source=f(48),out=f(96).fill(9)
+     source.fill(.25,0,24);source.fill(-.5,24)
+     for(const index of [0,24]){
+      if(!nativePlate(source,0,left,right,out,index))return false
+      const small=f(index+48+23).fill(9)
+      if(nativePlate(source,0,left,right,small,index)||small.some(x=>x!==9))return false
+     }
+     for(let i=0;i<48;i++)if(left[i]!==.25||right[i]!==-.5||out[i]!==1.25||out[i+48]!==-2.5)return false
+     const bus=f(384),memory=f(300).fill(9),a=f(32),b=f(32)
+     bus.fill(.5,288,336);bus.fill(-.25,336)
+     const write=(v,i)=>nativeMix.cloudWrite(v,i,bus,a,b,1,true,false)
+     if(!write(memory,160)||a.some(x=>x!==.5)||b.some(x=>x!==-.25))return false
+     for(let i=0;i<memory.length;i++){
+      const expect=i>=160&&i<192 ? .5:i>=256&&i<288?-.25:9
+      if(memory[i]!==expect)return false
+     }
+     const small=f(127).fill(9),slice=f(140).fill(9).subarray(1)
+     if(write(small,0)||write(slice,0)||write(memory,0xffffffff)||write(new Float64Array(256),0))return false
+     if(small.some(x=>x!==9)||slice.some(x=>x!==9))return false
+     memory.fill(.75,0,32);memory.fill(-.125,96,128)
+     const channels=[f(48),f(48),f(48),f(48)]
+     if(!nativeMix.cloudRead(memory,0,160,...channels))return false
+     const levels=[.75,-.125,.5,-.25]
+     return channels.every((c,i)=>c.every(x=>x===levels[i]))&&!nativeMix.cloudRead(memory,0,172,...channels)
+    })()
+    )JS");
+    JSValueRef error=nullptr;
+    auto result=JSEvaluateScript(ctx,script,nullptr,nullptr,1,&error);
+    const bool ok=!error&&result&&JSValueToBoolean(ctx,result);
+    JSStringRelease(script);JSGlobalContextRelease(ctx);
+    return ok;
+}
 int main(){
+    if(!stereoPlanes())return 5;
+    std::cout<<"Verified stereo planes and bounds for Rings and Frost."<<std::endl;
     if(!cablePeaks())return 4;
     std::cout<<"Matched 365 cable peaks and rejected invalid views and counts."<<std::endl;
     Bank reference,peak,full;

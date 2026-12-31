@@ -524,20 +524,38 @@ jobs:
           RACK_COMPARE_PLAYBACK: '1'
         run: |
           set -euo pipefail
+          compare_playback() {
+            # A stalled format must fail its check without consuming the
+            # entire installation job or hiding the remaining cases.
+            python3 - "$1" "$2" <<'PYTHON'
+          import os, subprocess, sys
+          unit, rate = sys.argv[1:]
+          scene = "29 active" if os.getenv("RACK_RECALL_PATCH") else "starter"
+          clock = "separate" if os.getenv("RACK_HOST_CLOCK") else "normal"
+          case = f"{os.path.basename(unit)} / {rate} Hz / {scene} / {clock}"
+          print("Starting " + case, flush=True)
+          try:
+              result = subprocess.run(["checks/build/DapresProbe", unit, rate], timeout=60)
+          except subprocess.TimeoutExpired:
+              print("::error::No completion within 60 seconds for " + case, flush=True)
+              sys.exit(124)
+          sys.exit(0 if result.returncode == 0 else 1)
+          PYTHON
+          }
           status=0
           for unit in "/Library/Audio/Plug-Ins/Components/Studio Rack.component" "/Library/Audio/Plug-Ins/VST3/Studio Rack.vst3"; do
             for hz in 44100 48000 96000; do
-              if ! checks/build/DapresProbe "$unit" "$hz"; then
+              if ! compare_playback "$unit" "$hz"; then
                 status=1
                 echo "Separate host clock measurement. Original failure retained."
-                RACK_HOST_CLOCK=1 checks/build/DapresProbe "$unit" "$hz" || status=1
+                RACK_HOST_CLOCK=1 compare_playback "$unit" "$hz" || status=1
               fi
             done
             for hz in 48000 96000; do
-              if ! RACK_RECALL_PATCH="$PWD/checks/test-29-active.json" checks/build/DapresProbe "$unit" "$hz"; then
+              if ! RACK_RECALL_PATCH="$PWD/checks/test-29-active.json" compare_playback "$unit" "$hz"; then
                 status=1
                 echo "Separate host clock measurement. Original failure retained."
-                RACK_HOST_CLOCK=1 RACK_RECALL_PATCH="$PWD/checks/test-29-active.json" checks/build/DapresProbe "$unit" "$hz" || status=1
+                RACK_HOST_CLOCK=1 RACK_RECALL_PATCH="$PWD/checks/test-29-active.json" compare_playback "$unit" "$hz" || status=1
               fi
             done
           done

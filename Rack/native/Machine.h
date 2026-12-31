@@ -36,6 +36,7 @@ struct Machine {
     std::array<float,dataSize> io{};
     const std::string root;
     JSGlobalContextRef ctx=nullptr;
+    JSObjectRef checkEditFn=nullptr;
     JSObjectRef startFn=nullptr,primeFn=nullptr,patchFn=nullptr,frameFn=nullptr,processFn=nullptr,resetFn=nullptr;
     static std::string read(const std::string& file){
         std::ifstream in(file,std::ios::binary|std::ios::ate);
@@ -107,6 +108,7 @@ struct Machine {
             return obj;
         };
         startFn=method("rackStart");primeFn=method("rackPrime");patchFn=method("rackSet");frameFn=method("rackFrame");
+        if(JSObjectHasProperty(ctx,g,JSName("rackCheck")))checkEditFn=method("rackCheck");
         processFn=method("rackRender");resetFn=method("rackReset");
         return utf8(ctx,call(startFn));
     }

@@ -9,6 +9,7 @@
 
 namespace {
 using Samples=std::vector<float>;
+enum class Mute { none,other,own,all };
 struct Check {
     rack::Machine engine;
     JSObjectRef compare;
@@ -29,7 +30,7 @@ struct Check {
         JSValueProtect(engine.ctx,compare);
     }
     ~Check(){JSValueUnprotect(engine.ctx,compare);}
-    Samples gate(bool sameStep,int release=128,int controller=120,int period=160){
+    Samples gate(bool sameStep,int release=128,int controller=120,int period=160,Mute mute=Mute::none){
         engine.reset();
         auto& bus=engine.io;
         bus.fill(0);bus[96]=120;
@@ -41,13 +42,23 @@ struct Check {
             if(i%period==(sameStep?0:1)){
                 bus[k++]=release;bus[k++]=release==176?controller:60;bus[k++]=0;
             }
+            // Send All Sound Off either after a complete tap in this step
+            // or one step into the note's release.
+            if(mute!=Mute::none&&i==(sameStep?0:2)){
+                for(int ch=0;ch<16;++ch){
+                    if(mute==Mute::other&&ch!=15)continue;
+                    if(mute==Mute::own&&ch!=0)continue;
+                    bus[k++]=176+ch;bus[k++]=120;bus[k++]=0;
+                }
+            }
             bus[98]=(k-99)/3;
             engine.render();
             for(int j=0;j<96;++j){
                 out.push_back(bus[j]);energy+=double(bus[j])*bus[j];
             }
         }
-        if(release==176?energy!=0:!(energy>1.e-10))
+        const bool silent=release==176||(sameStep&&(mute==Mute::own||mute==Mute::all));
+        if(silent?energy!=0:!(energy>1.e-10))
             throw std::runtime_error("Short MIDI gate or panic failed");
         return out;
     }
@@ -107,6 +118,10 @@ int main(int argc,char**argv){
                 const auto held=check.gate(false);
                 identical(held,check.gate(true));
                 identical(held,check.gate(true,144));
+                identical(held,check.gate(true,128,120,160,Mute::other));
+                identical(held,check.gate(false,128,120,160,Mute::other));
+                check.gate(true,128,120,160,Mute::own);
+                check.gate(true,128,120,160,Mute::all);
                 check.gate(true,176);
                 check.gate(true,176,123);
                 identical(check.gate(false,128,120,20),check.gate(true,128,120,20));

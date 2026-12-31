@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Audition oscillator derived from Sources.h, GPL-3.0-or-later.
+#pragma once
+#include "../../Circuit.h"
+#include "../../Sources.h"
+#include <new>
+namespace rack::direct {
+// Default circuits, each with one outgoing cable on its first socket.
+// The audition source is identical across the nine unpatched inputs.
+struct AnalogBank final {
+    std::array<std::array<double,48>,10> volts{};
+private:
+    using Bank=circuits::Bank;
+    Bank banks[9]={{6,true},{7,true},{8,true},{0,true},{1,true},{2,true},{4,true},{3,true},{5,true}};
+    double phase=0.,second=0.,beat=1.;
+    unsigned age=0;
+    std::uint32_t seed=321;
+    bool valid=true;
+    const double hz=440.*std::exp2((52.-69.)/12.);
+    void set(unsigned i,Bank::Vec<5> dial,Bank::Vec<64> extras,Bank::Vec<13> source,
+             Bank::Vec<7> patched,unsigned left,unsigned right) noexcept {
+        auto& b=banks[i];
+        b.v=dial;b.e=extras;b.source=source;b.trim.fill(1.);b.patched=patched;
+        for(int k=0;k<b.n;k++)b.connected[k]=source[k]!=0;
+        auto& c=b.control;
+        c[2]=dial[4];c[3]=hz/48000.;c[5]=left;c[6]=right;
+        c[8]=b.type>=6||b.type==0||b.type==2;
+        if(b.type==3)b.receivers[0]=1;
+        if(b.type==6)for(unsigned k=0;k<2;k++){
+            auto x=extras[2+k];c[12+k]=x*(.18+.82*x);
+        }
+        if(b.type==7)c[13]=7;
+    }
+public:
+    AnalogBank() noexcept {
+        // Blades
+        set(0,{0.54,0.42,0.63,0.46,0.14},{0.4,0.4,0,0.16,0.08,0.43,0.5,0.5,0.5,0.5,0.5,1},
+            {1},{1},0,0);
+        // Ripples
+        set(1,{0.55,0.47,0.24,0.5,0.18},{},
+            {1},{1},0,0);
+        // Shelves
+        set(2,{0.63,0.34,0.74,0.57,0.13},{0.21773750459178126,0.44073976491130645,0.68435948116114,0.8811508921620624,0.42,0.62},
+            {1},{1},0,0);
+        // Blinds
+        set(3,{0.76,0.32,0.85,0.61,0.46},{1,1,1,1,2},
+            {1,1,2,2},{1,1,0,1},1,3);
+        // Shades
+        set(4,{0.76,0.3,0.85,0.5,0.2},{0,0,0,1,1,1},
+            {1,2,1},{1},0,2);
+        // Veils
+        set(5,{0.72,0.58,0.43,0.88,0.4},{0,0,0,0,0,0,0,0,0.5},
+            {1,1,2,2},{1,1,0,1},1,3);
+        // Kinks
+        set(6,{1,1,1,1,0.38},{1},
+            {1,1,2,0,5},{1},0,2);
+        // Links
+        set(7,{1,1,1,1,0.35},{1,1,1},
+            {1,1,2,1,2},{1},3,4);
+        // Ears
+        set(8,{0.15,0.5,0.5,0.5,0.32},{0,0,1,0,0,0.65,0.38},
+            {1},{1},0,0);
+        volts[9].fill(5.);
+    }
+    void reset() noexcept {
+        this->~AnalogBank();
+        ::new (static_cast<void*>(this)) AnalogBank{};
+    }
+    bool good() const noexcept {return valid;}
+    bool render(double bpm) noexcept {
+#if defined(__clang__)
+#pragma clang fp contract(off)
+#endif
+        if(!valid)return false;
+        if(!(bpm>0.)||!std::isfinite(bpm))bpm=112.;
+        const bool hit=beat>=1.;
+        if(hit){beat=0.;age=0;}
+        beat+=1./(60000./bpm);
+        const double env=.17+.83*std::exp(-double(age)/100.),decay=std::exp(-double(age)/15.);
+        ++age;
+        auto& source=banks[0];
+        for(unsigned i=0;i<48;++i){
+            phase=sources::wrap(phase+hz/48000.);
+            second=sources::wrap(second+hz*1.501/48000.);
+            seed=1664525u*seed+1013904223u;
+            const double v=sources::sine(phase),u=sources::sine(second);
+            const double noise=(seed/2147483648.-1.)*decay;
+            source.inL[i]=float(std::clamp((.44*v+.22*u+.14*sources::sine(5.*phase))*env+noise*.24,-1.,1.));
+            source.inR[i]=float(std::clamp((.48*u+.26*v)*env+noise*.29,-1.,1.));
+        }
+        for(unsigned n=0;n<9;++n){
+            auto& b=banks[n];
+            if(n){
+                std::copy_n(source.inL.begin(),48,b.inL.begin());
+                std::copy_n(source.inR.begin(),48,b.inR.begin());
+            }
+            b.control[4]=bpm/2880000.;b.control[7]=beat<.45;b.control[11]=hit;
+            if(b.type==0)b.control[9]=bpm/(60.*48000.*4.);
+            if(!b.process()){valid=false;return false;}
+            std::copy_n(b.raw.begin(),48,volts[n].begin());
+        }
+        return true;
+    }
+};
+}

@@ -3,6 +3,7 @@
 #include "Machine.h"
 #include <condition_variable>
 #include <mutex>
+#include <atomic>
 #include <thread>
 #include <chrono>
 #if defined(__APPLE__)
@@ -27,14 +28,16 @@ private:
         using Wires=std::array<double,128*48*span>;
         Batch requests{},responses{};
         unsigned count=1,destination=0;
-        std::array<unsigned,span> completed{};
+        struct Endpoint {Pool* pool;unsigned rank;};
+        std::array<Endpoint,3> endpoints{};
+        static constexpr unsigned ranks=7, sleeper=8, allSleeper=16;
+        std::array<std::atomic<unsigned>,span> completed{};
         std::shared_ptr<Wires> memory=std::make_shared<Wires>();
         std::mutex mutex;
         // An exchange can happen eight times per batch. Wake only the
         // workers waiting for voltages. The dispatcher waits for both
         // workers to finish and the idle workers wait for new work.
         std::condition_variable changed,ready,done;
-        std::array<bool,span> waiting{};
         bool shutdown=false,broken=false;
         unsigned serial=0,finished=0,phase=0,arrived=0;
         std::unique_ptr<Machine> lanes[2];
@@ -52,25 +55,49 @@ private:
             {std::lock_guard<std::mutex> lock(mutex);shutdown=true;ready.notify_all();changed.notify_all();}
             for(auto& t:threads)if(t.joinable())t.join();
         }
-        bool rendezvous(int slot,bool producer){
+        bool rendezvous(int slot,bool producer,unsigned rank,unsigned required=7){
 #if defined(RACK_TRACE_LANES)
             lanes::Exchange elapsed(producer);
 #endif
+            if(slot>=0){
+                if(unsigned(slot)>=count||rank>=3)return false;
+                auto& state=completed[slot];
+                // Release every wire written by this lane. The acquire
+                // reads the writes of the other lanes in the same slot.
+                const auto bit=1u<<rank;
+                const auto prior=state.fetch_or(bit,std::memory_order_acq_rel);
+                const auto published=prior|bit;
+                const bool readyNow=producer||(published&required)==required;
+                // A reader waiting for both other ranks cannot use the
+                // first arrival. Partial dependencies still wake as soon
+                // as any writer arrives, even when both kinds of reader
+                // share a slot.
+                const bool notify=(prior&sleeper)||
+                    ((prior&allSleeper)&&(published&ranks)==ranks);
+                if(!notify&&readyNow)return true;
+                std::unique_lock<std::mutex> lock(mutex);
+#if defined(RACK_TRACE_LANES)
+                elapsed.acquired();
+#endif
+                if(notify)changed.notify_all();
+                if(broken||shutdown)return false;
+                if(readyNow)return true;
+                // Mark under the wait lock and recheck the predicate:
+                // a writer that saw no waiter may have just published.
+                const auto flag=(required|bit)==ranks?allSleeper:sleeper;
+                state.fetch_or(flag,std::memory_order_acq_rel);
+                if(!changed.wait_for(lock,std::chrono::seconds(2),[&]{
+                    return (state.load(std::memory_order_acquire)&required)==required||broken||shutdown;
+                })){
+                    problem="Late voltage exchange";broken=true;changed.notify_all();
+                }
+                return !shutdown&&!broken;
+            }
             std::unique_lock<std::mutex> lock(mutex);
 #if defined(RACK_TRACE_LANES)
             elapsed.acquired();
 #endif
             if(broken||shutdown)return false;
-            if(slot>=0){
-                if(unsigned(slot)>=count)return false;
-                if(++completed[slot]==3){if(waiting[slot])changed.notify_all();return true;}
-                if(producer)return true;
-                waiting[slot]=true;
-                if(!changed.wait_for(lock,std::chrono::seconds(2),[&]{return completed[slot]==3||broken||shutdown;})){
-                    problem="Late voltage exchange";broken=true;changed.notify_all();
-                }
-                return !shutdown&&!broken;
-            }
             const unsigned p=phase;
             if(++arrived==3){++phase;arrived=0;changed.notify_all();return true;}
             if(!changed.wait_for(lock,std::chrono::seconds(2),[&]{return phase!=p||broken||shutdown;})){
@@ -79,10 +106,12 @@ private:
             return !shutdown&&!broken;
         }
         static JSValueRef wait(JSContextRef c,JSObjectRef fn,JSObjectRef,size_t n,const JSValueRef args[],JSValueRef* ex){
-            auto p=static_cast<Pool*>(JSObjectGetPrivate(fn));
-            const double x=n==2?JSValueToNumber(c,args[0],nullptr):-1;
+            auto p=static_cast<Endpoint*>(JSObjectGetPrivate(fn));
+            const double x=n>=2?JSValueToNumber(c,args[0],nullptr):-1;
             const int slot=x>=0&&x<span?int(x):-1;
-            if(!p||!p->rendezvous(slot,n==2&&JSValueToBoolean(c,args[1])))*ex=JSValueMakeString(c,JSName("Stopped routing"));
+            const double mask=n==3?JSValueToNumber(c,args[2],nullptr):7.;
+            const unsigned need=mask>=1.&&mask<=7.?unsigned(mask):7u;
+            if(!p||!p->pool->rendezvous(slot,n>=2&&JSValueToBoolean(c,args[1]),p->rank,need))*ex=JSValueMakeString(c,JSName("Stopped routing"));
             return JSValueMakeUndefined(c);
         }
         static void release(void*,void* p){delete static_cast<std::shared_ptr<Wires>*>(p);}
@@ -99,7 +128,12 @@ private:
                       memory->size()*sizeof(double),release,new std::shared_ptr<Wires>(memory),&e);
             m.check(e);
             auto def=kJSClassDefinitionEmpty;def.callAsFunction=wait;
-            auto cls=JSClassCreate(&def);auto fn=JSObjectMake(c,cls,this);JSClassRelease(cls);
+            endpoints[rank]={this,unsigned(rank)};
+            auto cls=JSClassCreate(&def);auto fn=JSObjectMake(c,cls,&endpoints[rank]);JSClassRelease(cls);
+            // Handshake keeps either side compatible with older resources.
+            JSObjectSetProperty(c,fn,JSName("postProducer"),JSValueMakeBoolean(c,true),
+                                kJSPropertyAttributeReadOnly|kJSPropertyAttributeDontDelete,&e);
+            m.check(e);
             JSValueRef args[]={JSValueMakeNumber(c,rank),buf,fn};
             JSObjectCallAsFunction(c,method(m,"rackDivide"),nullptr,3,args,&e);m.check(e);
         }
@@ -118,6 +152,14 @@ private:
 #endif
                 m.io=requests[i];m.io[292]=float(i);
                 m.render();
+                // Only a two-stage independent producer can return this
+                // marker. A stopped graph, feedback or final-stage work
+                // never posts here. Publish once before advancing slots.
+                if(m.io[292]==-1.f){
+                    m.io[292]=float(i);
+                    if(!rendezvous(int(i),true,rank))
+                        throw std::runtime_error("Stopped routing");
+                }
                 if(destination==rank){
                     // Only Listen writes the output. No other rank may
                     // publish until the dispatch barrier has completed.
@@ -158,7 +200,8 @@ private:
                 task=operation;
                 if(task==Task::reset)for(auto& m:lanes)m->io=master.io;
                 edit=patch;receiver=sink;
-                completed.fill(0);waiting.fill(false);count=size;destination=unsigned(owner);
+                for(auto& flag:completed)flag.store(0,std::memory_order_relaxed);
+                count=size;destination=unsigned(owner);
 #if defined(RACK_TRACE_LANES)
                 trace=cycle.begin(size);
 #endif
@@ -290,7 +333,10 @@ public:
     void render(){
         if(fresh){
             // Do not partition a cleared silent graph during host pre-roll.
-            if(pool&&io[97]==0&&io[98]==0&&JSValueToBoolean(ctx,call(Pool::method(*this,"rackIdle")))){
+            // The editor can still expand the silent starter into a wide
+            // graph before any worker pool exists.
+            if(scheduling==Scheduling::automatic&&io[97]==0&&io[98]==0&&
+               JSValueToBoolean(ctx,call(Pool::method(*this,"rackIdle")))){
                 Machine::render();return;
             }
             fresh=false;

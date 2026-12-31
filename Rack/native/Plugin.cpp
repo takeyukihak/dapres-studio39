@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "Studio.h"
+#define RACK_INLINE_STARTER 1
 #include "Stream.h"
+#include "direct/Select.h"
 namespace dr {
 using namespace juce;
 class Instrument final:public AudioProcessor {
     std::atomic<bool> rendered{false};
+    // Before any patch, editor gesture or note, a stopped starter
+    // rack is silent. Some hosts probe it before restoring a project.
+    std::atomic<bool> touched{false};
 public:
     rack::Stream engine;
+    rack::direct::Select routes;
     Instrument():AudioProcessor(BusesProperties().withOutput("Output",AudioChannelSet::stereo(),true)),
-        engine(resources().getFullPathName().toStdString()){}
+        engine(resources().getFullPathName().toStdString()),routes(engine.patch()){}
     const String getName()const override{return "Studio Rack";}
     void prepareToPlay(double sr,int n)override {
         rendered=false;
@@ -33,23 +39,46 @@ public:
     void changeProgramName(int,const String&)override{}
     void processBlock(AudioBuffer<float>& channels,MidiBuffer& midi)override{
         ScopedNoDenormals quiet;
-        if(!rendered.load(std::memory_order_relaxed))rendered.store(true);
+        const int frames=channels.getNumSamples();
+        auto it=midi.begin();const auto end=midi.end();
+        auto sendThrough=[&](int i){
+            while(it!=end&&(*it).samplePosition<=i){
+                auto ev=*it;++it;
+                if(ev.numBytes>=2&&ev.numBytes<=3){
+                    // Initial controller resets and note-offs cannot play
+                    // the stopped starter. Still deliver them in order.
+                    if(ev.numBytes==3&&(ev.data[0]&0xf0)==0x90&&ev.data[2]&&
+                       !touched.load(std::memory_order_relaxed)){
+                        touched.store(true);
+                        if(frames)rendered.store(true);
+                    }
+                    engine.event(ev.data[0],ev.data[1],ev.numBytes==3?ev.data[2]:0);
+                }
+            }
+        };
+        // An empty callback can still carry MIDI. Do not advance the
+        // clock or end the initial restore window until audio starts.
+        if(!frames){
+            sendThrough(0);midi.clear();return;
+        }
+        if(channels.getNumChannels()<2){channels.clear();midi.clear();return;}
         bool play=false;
         float bpm=0;
         if(auto* ph=getPlayHead())if(auto pos=ph->getPosition()){
             play=pos->getIsPlaying();if(auto tempo=pos->getBpm())bpm=(float)*tempo;
         }
-        if(channels.getNumChannels()<2){channels.clear();midi.clear();return;}
+        // Do not spend the first idle restore on a silent probe.
+        // Once playback starts, a reset never reopens this window.
+        if(!rendered.load(std::memory_order_relaxed)&&
+           (play||touched.load(std::memory_order_relaxed)))rendered.store(true);
         auto* l=channels.getWritePointer(0);auto* r=channels.getWritePointer(1);
-        auto it=midi.begin();const auto end=midi.end();auto bounce=isNonRealtime();
-        for(int i=0;i<channels.getNumSamples();++i){
-            while(it!=end&&(*it).samplePosition<=i){
-                auto ev=*it;++it;
-                if(ev.numBytes>=2&&ev.numBytes<=3)
-                    engine.event(ev.data[0],ev.data[1],ev.numBytes==3?ev.data[2]:0);
-            }
+        const auto bounce=isNonRealtime();
+        for(int i=0;i<frames;++i){
+            sendThrough(i);
             engine.sample(l[i],r[i],bpm,play,bounce);
         }
+        // An event exactly at the right edge belongs to the next sample.
+        sendThrough(frames);
         if(bounce)engine.finishOfflineBlock();
         midi.clear();
     }
@@ -62,6 +91,8 @@ public:
         auto* object=data.getDynamicObject();
         if(!object||!data["nodes"].isArray()||!data["edges"].isArray())return;
         const bool command=object->hasProperty("actions");
+        rack::direct::Profile plan;
+        const bool native=routes.compile(data,plan);
         object->removeProperty("actions");
         auto state=JSON::toString(data,true,17).toStdString();
         std::string key;
@@ -73,11 +104,12 @@ public:
             key=JSON::toString(data,true,17).toStdString();
         }
         bool loading=false;
+        touched.store(true);
         if(recall&&!rendered.load()){
             if(auto* messages=MessageManager::getInstanceWithoutCreating())
                 loading=messages->isThisTheMessageThread();
         }
-        engine.apply(text.toStdString(),state,recall,std::move(key),loading);
+        engine.apply(text.toStdString(),state,recall,std::move(key),loading,native?&plan:nullptr);
         if(!recall)updateHostDisplay(ChangeDetails{}.withNonParameterStateChanged(true));
     }
     void setStateInformation(const void* d,int n)override{

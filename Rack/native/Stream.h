@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #pragma once
 #include "Ensemble.h"
+#if defined(RACK_INLINE_STARTER)
+#include "direct/Playback.h"
+#endif
+
 #include <atomic>
 #include <thread>
 #include <mutex>
@@ -53,14 +57,55 @@ public:
 };
 struct Event {
     unsigned char status,a,b;
+    unsigned edit;
+};
+// One host interval admits at most 64 events. The same recovery packet
+// can cross both queues, preserving the newest complete interval if the
+// combined backlog exceeds 128. No allocation or waiting on the host.
+struct Messages {
+    static constexpr unsigned capacity=2*Machine::maxMessages;
+    static_assert(16+Machine::maxMessages<=capacity);
+    unsigned count=0,last=0;
+    std::array<Event,capacity> events{};
+    // Events can straddle a receiver edit in a partially filled tick,
+    // in a blocked host queue, or after folding missed requests.
+    void retire(unsigned boundary){
+        unsigned first=0;
+        while(first<count&&events[first].edit-boundary>0x7fffffffu)++first;
+        if(!first)return;
+        count-=first;last=std::min(last,count);
+        for(unsigned i=0;i<count;++i)events[i]=events[first+i];
+    }
+    void release(unsigned edit){
+        count=last=16;
+        for(unsigned c=0;c<16;++c)events[c]={(unsigned char)(176+c),120,0,edit};
+    }
+    void append(const Event* src,unsigned n,unsigned newest){
+        if(!n)return;
+        if(count+n>capacity){
+            release(src[n-1].edit);
+            // A packet from a full input queue can itself span multiple
+            // intervals. Never split its latest gesture to fit a release.
+            if(count+n>capacity){src+=n-newest;n=newest;}
+        }
+        std::copy_n(src,n,events.begin()+count);
+        count+=n;last=newest;
+    }
+    void fold(const Messages& next){
+        append(next.events.data(),next.count,next.last);
+    }
 };
 struct Request {
-    unsigned generation=0,count=0,margin=10;
+    unsigned generation=0,margin=10;
     long long tick=0;
-    unsigned long long offlineTicket=0,recall=0;
-    bool running=false,offline=false;
+    unsigned long long ticket=0,recall=0;
+    bool running=false,offline=false,covered=false;
     float tempo=0;
-    std::array<Event,Machine::maxMessages> events{};
+    Messages midi;
+};
+struct Deferred : Messages {
+    unsigned generation=0;
+    unsigned long long recall=0;
 };
 struct Result {
     unsigned generation=0;
@@ -76,8 +121,18 @@ public:
     // Headroom for the processing lead and a short interruption. The
     // host does not wait for this queue to fill before playback.
     static constexpr unsigned capacity=512;
+    static constexpr unsigned protectedLimit=2*capacity;
+    static constexpr unsigned reserve=36;
 private:
+#if defined(RACK_INLINE_STARTER)
+    // The host can already have played these inputs directly. Retain
+    // a bounded extra half second to reconstruct their full DSP history
+    // when the graph worker resumes, without increasing playback delay.
+    using Page=Pipe<Request,protectedLimit>;
+    unsigned unprotected=0;
+#else
     using Page=Pipe<Request,capacity>;
+#endif
     Page pages[3];
     std::atomic<unsigned> current{0},claimed{0};
     unsigned writer=0,reader=0;
@@ -87,9 +142,24 @@ public:
         if(next==claimed.load())next=(next+1)%3;
         pages[next].startAt(pages[writer].published());
         writer=next;
+#if defined(RACK_INLINE_STARTER)
+        unprotected=0;
+#endif
         current.store(next);
     }
-    bool push(const Request& q){return pages[writer].push(q);}
+    bool push(const Request& q){
+#if defined(RACK_INLINE_STARTER)
+        // Leave room for the first ordinary requests after rewiring a
+        // directly rendered patch. A conventional graph still stops
+        // after its original number of outstanding requests.
+        if(!q.covered&&unprotected>=capacity&&pages[writer].queued()>=capacity)return false;
+        if(!pages[writer].push(q))return false;
+        unprotected=q.covered?0u:std::min(unprotected+1,capacity);
+        return true;
+#else
+        return pages[writer].push(q);
+#endif
+    }
     unsigned published()const{return pages[current.load()].published();}
     void acquire(){
         for(;;){
@@ -151,36 +221,115 @@ public:
 // the correct envelope, pitch, feedback and transport history. Drop
 // expired work only under sustained pressure or near queue exhaustion.
 struct Recovery {
-    long long start=-1,behind=0;
+    long long start=-1,behind=0,peak=0,lastPeak=0;
     bool draining=false,stalled=false,graceUsed=false;
+    bool backlogFell=false,previousFall=false;
+    long long middle=-1,third=-1,priorGrowth=0;
+    unsigned midQueue=0,thirdQueue=0;
+    // Host callbacks can be longer than one quarter of a window.
+    // Compare successive local maxima after actual bursts, separately
+    // from the quarter samples, in both the deadline and the input queue.
+    long long previous=0,crest=0,firstCrest=0;
+    unsigned previousQueue=0,crestQueue=0,firstQueue=0,rises=0;
+    void observe(long long distance,unsigned queued,bool reset){
+        if(reset)rises=0;
+        else if(distance>previous||queued>previousQueue){
+            if(distance<=previous||queued<=previousQueue)rises=0;
+            else{
+                if(!rises||distance>=crest||queued>=crestQueue){
+                    rises=0;firstCrest=distance;firstQueue=queued;
+                }
+                ++rises;crest=distance;crestQueue=queued;
+            }
+        }
+        previous=distance;previousQueue=queued;
+    }
     void reachedEdge(){
         // A second interruption can follow the last expired interval.
         // Allow one fresh window. Repeatedly reaching this edge without
         // ever rendering a current interval is sustained overload.
-        if(!graceUsed){start=-1;stalled=false;graceUsed=true;}
+        if(!graceUsed){start=-1;stalled=false;graceUsed=true;backlogFell=previousFall=false;}
+    }
+    void progress(long long tick,long long expired){
+        // A new burst can replace the entire backlog just when a
+        // window ends. Check that the worker processed at least 56 ms
+        // of expired audio without any more intervals expiring.
+        // Keep the observation if another burst arrives in the last
+        // few intervals. It cannot undo the progress already made.
+        if(tick-start>=64-Ensemble::span&&tick-start<64&&expired==start+behind-1)
+            backlogFell=true;
     }
     bool skip(long long tick,long long expired,unsigned queued,bool offline){
         if(offline||tick>expired){*this=Recovery{};return false;}
         // Leave room for a 34 ms host block plus the interval in flight.
-        constexpr auto pressure=Requests::capacity-36;
+        constexpr auto pressure=Requests::capacity-Requests::reserve;
         if(queued>=pressure)draining=true;
         const long long distance=expired-tick+1;
-        if(start<0){start=tick;behind=distance;}
+        if(start<0){
+            start=tick;behind=distance;peak=distance;lastPeak=0;
+            middle=third=-1;priorGrowth=0;
+        }
+        const auto elapsed=tick-start;
+        observe(distance,queued,elapsed==0);
+        if(elapsed>=32&&elapsed<32+Ensemble::span&&middle<0){middle=distance;midQueue=queued;}
+        if(elapsed>=48&&elapsed<48+Ensemble::span&&third<0){third=distance;thirdQueue=queued;}
+        peak=std::max(peak,distance);
+        progress(tick,expired);
         if(tick-start>=64){
             // Three 1,024-frame callbacks at 48 kHz add exactly 64 ms.
             // One level window does not predict queue exhaustion. When
             // less than a window remains, act early only if repeating
             // the observed growth would reach the safety reserve.
             const auto growth=distance-behind;
-            if((stalled&&growth>=0)||
+            // Share one retry between falling peaks and two windows
+            // with the same backlog at both ends but a large decline
+            // inside each window. Flat continuous overload cannot qualify.
+            const bool burst=previousFall&&backlogFell&&growth==0;
+            previousFall=backlogFell&&growth==0;backlogFell=false;
+            const bool falling=lastPeak-peak>growth&&peak-distance>growth;
+            // A burst early in the window can mask a recovery in its second half.
+            // Check both the expired intervals and the actual queue, twice.
+            // Reserve room for the larger growth seen in the last two windows.
+            constexpr unsigned gain=Ensemble::span/2;
+            // After a growing window, six 1024-frame calls at 96 kHz
+            // exactly offset 64 ms of work. Keep the shrinking tail.
+            // Two level windows alone are not sufficient.
+            const bool sustainedFall=middle-third>=gain&&third-distance>=gain&&
+                midQueue>=thirdQueue+gain&&thirdQueue>=queued+gain;
+            // A small backlog can still be paid within one recovery window.
+            // Require a full span of net progress in the last quarter,
+            // exceeding both recent increases. Use the same single retry.
+            const auto increase=std::max(priorGrowth,growth);
+            const bool shortTail=distance<=64&&increase<Ensemble::span&&
+                third-distance>=Ensemble::span&&thirdQueue>=queued+Ensemble::span;
+            // A level window can contain a series of shrinking bursts.
+            // Require three declining peaks, a net drop of half a span,
+            // and a final full span of progress. Use the same single
+            // retry as a shrinking tail, never more queue space.
+            const bool decliningArrivals=growth==0&&priorGrowth>0&&distance<=64&&
+                rises>=3&&firstCrest-crest>=gain&&firstQueue>=crestQueue+gain&&
+                crest-distance>=Ensemble::span&&crestQueue>=queued+Ensemble::span;
+            rises=0;
+            const bool recovering=(growth>0||(growth==0&&priorGrowth>0))&&
+                (sustainedFall||shortTail||decliningArrivals)&&
+                queued+std::max(priorGrowth,growth)<pressure-64;
+            middle=third=-1;priorGrowth=growth;
+            const bool retry=stalled&&growth>=0&&!graceUsed&&queued<pressure-64&&
+                (burst||falling||recovering);
+            if(retry)graceUsed=true;
+            if((stalled&&growth>=0&&!retry)||
                (queued>=pressure-64&&growth>0&&queued+growth>=pressure))draining=true;
             stalled=distance>=behind;
-            start=tick;behind=distance;
+            start=tick;behind=distance;lastPeak=peak;peak=distance;
         }
         return draining;
     }
 };
 class Stream {
+#if defined(RACK_INLINE_STARTER)
+    std::unique_ptr<direct::Playback> onHost;
+    bool readOnHost=false;
+#endif
     Wake wake;
     Ensemble vm;
     Requests input;
@@ -194,20 +343,36 @@ class Stream {
         unsigned boundary;
         unsigned long long ticket;
         Clock::time_point deadline;
+        bool sameSettings;
+        unsigned order;
+        bool restoreNetwork=false;
     };
+    // Label events at arrival. Resolve receiver changes only after a
+    // successful edit on the worker, never by parsing patch text here.
+    std::atomic<unsigned> editOrder{0};
+    unsigned receiverOrder=0;
     std::atomic<unsigned long long> requestedRecall{0};
     unsigned long long finishedRecall=0;
     std::deque<Edit> updates;
     std::string pendingKey;
     bool editsFull=false;
     std::string current,display,error,meter;
+    unsigned meterGeneration=0; // Protected by mutex with the packet.
     std::atomic<bool> exiting{false},fatal{false},change{false},needFrame{false};
     std::atomic<unsigned> desired{1};
     std::atomic<long long> expired{-1};
+    // A host may begin exporting without resetting or draining live work.
+    // Retain DSP history for the queued live prefix while the host waits.
+    // Once a live input was rejected, advancing an incomplete prefix
+    // would age its attack before the first playable interval. Preserve
+    // only the contiguous suffix. Earlier requests retain MIDI recovery.
+    std::atomic<long long> exportFrom{-1};
+    long long afterGap=0;
+    bool wasOffline=false;
     std::atomic<bool> preparing{false};
     unsigned active=1,prepared=1;
     void activate(unsigned generation){
-        vm.reset();active=generation;selective=false;
+        vm.reset();active=generation;selective=false;headroom=0;
         if(preparing.load()){
             std::lock_guard<std::mutex> lock(mutex);
             prepared=generation;
@@ -215,6 +380,7 @@ class Stream {
         }
     }
     bool selective=false;
+    unsigned headroom=0;
     std::atomic<unsigned> overruns{0},revision{0};
     std::thread worker;
     std::condition_variable ready;
@@ -228,7 +394,10 @@ class Stream {
     unsigned long long issued=0,pending=0;
     std::atomic<unsigned long long> delivered{0};
     Result next{},window[3]{};
+    std::array<Event,Machine::maxMessages> fresh{};
+    unsigned incoming=0;
     bool panic=false;
+    unsigned panicOrder=0;
     void startup(){
         #if defined(__APPLE__)
         pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE,0);
@@ -248,7 +417,7 @@ class Stream {
             ready.notify_all();
         }
     }
-    unsigned accept(){
+    unsigned accept(Deferred& deferred){
         #if defined(RACK_TIME_SCOPE)
         RACK_TIME_SCOPE(edit);
         #endif
@@ -266,15 +435,34 @@ class Stream {
             if(updates.empty()){pendingKey.clear();change=false;}
         }
         for(auto& item:batch){
+            bool checking=false;
             try {
                 // Honor the host reset that preceded this edit. A Strike
                 // queued after prepare must survive, one before it must not.
                 if(item.recall||active!=item.generation){
                     activate(item.generation);
                 }
+                // A rejected editor message must not silence held notes.
+                // Check the owning context before touching parallel lanes.
+                if(!item.recall&&vm.checkEditFn){
+                    checking=true;
+                    vm.call(vm.checkEditFn,JSValueMakeString(vm.ctx,JSName(item.raw)));
+                    checking=false;
+                }
                 auto j=vm.patch(item.raw);
+                JSValueRef exc=nullptr;
+                const auto moved=JSObjectGetProperty(vm.ctx,vm.patchFn,JSName("midiChanged"),&exc);
+                vm.check(exc);
+                if(JSValueToBoolean(vm.ctx,moved)){
+                    receiverOrder=item.order;
+                    deferred.retire(receiverOrder);
+                }
                 std::string panelError;
                 if(item.recall&&item.raw.find("\"actions\"")==std::string::npos){
+                    // Reusing a key can keep the previous envelope and mode
+                    // smoothing. Seed the restored graph from its own curve.
+                    // Continuous panel edits must retain their history.
+                    if(item.restoreNetwork)vm.reset();
                     const bool loading=item.deadline!=Clock::time_point{};
                     // Leave time to clear the temporary histories before
                     // the host can send its first buffer. Never wait here.
@@ -286,12 +474,17 @@ class Stream {
                 std::lock_guard<std::mutex> lock(mutex);
                 current=j;
                 if(updates.empty() && &item==&batch.back())display=j;
-                if(item.recall)++revision;
+                // A project can reuse the same node keys and transport
+                // generation. Retire only the unread frame on commit.
+                if(item.recall){meter.clear();++revision;}
                 error=std::move(panelError);
             } catch(const std::exception& e){
-                vm.reset();vm.patch(current);
+                if(!checking){vm.reset();vm.patch(current);}
                 std::lock_guard<std::mutex> lock(mutex);
-                error=e.what();display=current;++revision;
+                error=e.what();
+                // A newer edit owns the saved preview while it is pending.
+                if(updates.empty() && &item==&batch.back())display=current;
+                ++revision;
             }
             if(item.ticket){
                 std::lock_guard<std::mutex> lock(mutex);
@@ -302,7 +495,7 @@ class Stream {
         return available;
     }
     void work(){
-        Request deferred{};Recovery recovery;Ensemble::Batch data{};
+        Deferred deferred{};Recovery recovery;Ensemble::Batch data{};
         unsigned frameAge=0;
         while(!exiting){
 #if defined(RACK_WORKER_TEST)
@@ -313,7 +506,7 @@ class Stream {
             // visible to the warm-up guard while applying the patch.
             input.acquire();
             const bool live=input.queued()!=0;
-            const unsigned beforeEdit=change.load()?accept():0;
+            const unsigned beforeEdit=change.load()?accept(deferred):0;
 #if defined(RACK_AFTER_EDITS)
             RACK_AFTER_EDITS(exiting);
 #endif
@@ -321,9 +514,25 @@ class Stream {
             if(!input.valid())continue;
             if(live)input.pop(q);
             else if(input.queued())continue;
-            if(!live&&active!=desired.load()){
-                activate(desired.load());
+#if defined(RACK_IDLE_CHECK)
+            if(!live)RACK_IDLE_CHECK(desired,active,exiting);
+#endif
+            if(!live){
+                const auto generation=desired.load();
+                // A helper may have submitted a project between the edit
+                // check and a message-thread prepare. Complete that edit
+                // before acknowledging this generation to the host.
+                if(active!=generation){
+                    if(change.load())continue;
+                    activate(generation);
+                }
+                // A reset or a stalled worker can let the first host buffers
+                // arrive after the idle check. Keep the pending frame and
+                // reconsider the audio queue before starting to draw it.
+                if(!input.valid()||input.queued())continue;
             }
+            constexpr unsigned framePeriod=84;
+            unsigned frameLimit=framePeriod;
             if(live){
                 if(q.generation!=desired.load())continue;
                 // The recall boundary can land inside a partially filled MIDI
@@ -333,7 +542,8 @@ class Stream {
                     deferred={};deferred.generation=q.generation;
                     deferred.recall=finishedRecall;recovery={};
                 }
-                if(q.recall!=finishedRecall)q.count=0;
+                if(q.recall!=finishedRecall)q.midi.count=0;
+                else q.midi.retire(receiverOrder);
                 // Under load keep the full signal path to Listen. If the host has
                 // already missed a deadline, discard only expired requests.
                 // Never skip the remaining, still playable part of the queue.
@@ -343,37 +553,56 @@ class Stream {
                 // A burst can still fit entirely inside the live processing lead.
                 // Keep the clock of an unmonitored voice running until the host
                 // has actually missed audio. A later Listen edit may need it.
-                if(!q.offline&&q.tick<=frontier&&depth>q.margin)selective=true;
-                if(recovery.skip(q.tick,frontier,depth,q.offline)){
-                    selective=true;
-                    for(unsigned i=0;i<q.count;++i){
-                        if(deferred.count==deferred.events.size()){
-                            deferred.count=0;
-                            for(int c=0;c<16;++c)deferred.events[deferred.count++]={(unsigned char)(176+c),120,0};
-                        }
-                        deferred.events[deferred.count++]=q.events[i];
-                    }
-                    continue;
+                // The live prefix includes unexpired requests still in
+                // the latency line. Keep every eligible voice advancing.
+                const auto resume=q.offline?-1:exportFrom.load(std::memory_order_acquire);
+                const bool finishingLive=resume>=0&&q.tick>=resume;
+                if(!q.offline&&!q.covered&&!finishingLive&&q.tick<=frontier&&depth>q.margin)selective=true;
+                // A transient underrun must not permanently suspend voices on
+                // a later Listen edit. Require sustained headroom before
+                // restoring normal playback. Count one full meter cycle
+                // of live requests, never faster-than-live exports.
+                if(selective){
+                    if(q.offline||q.tick<=frontier||depth>q.margin)headroom=0;
+                    else if(++headroom>=48){selective=false;headroom=0;}
                 }
-                if(deferred.count){
-                    if(deferred.count+q.count<=q.events.size()){
-                        std::move_backward(q.events.begin(),q.events.begin()+q.count,q.events.begin()+q.count+deferred.count);
-                        std::copy_n(deferred.events.begin(),deferred.count,q.events.begin());
-                        q.count+=deferred.count;
-                    }else{
-                        q.count=0;
-                        for(int c=0;c<16;++c)q.events[q.count++]={(unsigned char)(176+c),120,0};
-                    }
-                    deferred.count=0;
+                // Late output can be discarded. The corresponding DSP
+                // state must remain current for the next edit or bounce.
+                const bool covered=q.covered&&depth<Requests::protectedLimit-Requests::reserve;
+                if(recovery.skip(q.tick,frontier,depth,q.offline||covered||finishingLive)){
+                    selective=true;headroom=0;
+                    deferred.fold(q.midi);
+                    // The final accepted request can itself have expired.
+                    delivered.store(q.ticket,std::memory_order_release);
+                    continue;
                 }
                 unsigned count=1;
                 auto pack=[&](const Request& msg,Ensemble::Block& io){
-                    io[291]=msg.offline?0.f:(selective?1.f:2.f);
-                    io[96]=msg.tempo;io[97]=msg.running?1.f:0.f;io[98]=float(msg.count);
-                    for(unsigned k=0;k<msg.count;k++){
-                        io[99+3*k]=msg.events[k].status;
-                        io[100+3*k]=msg.events[k].a;io[101+3*k]=msg.events[k].b;
+                    io[291]=msg.offline?0.f:(selective&&!msg.covered&&!finishingLive?1.f:2.f);
+                    if(deferred.count)deferred.fold(msg.midi);
+                    const Messages& packet=deferred.count?static_cast<const Messages&>(deferred):msg.midi;
+                    const auto total=packet.count;
+                    io[96]=msg.tempo;io[97]=msg.running?1.f:0.f;
+                    unsigned k=99;
+                    const bool packed=total>Machine::maxMessages;
+                    if(packed){
+                        // Keep the normal 16-channel emergency release visible
+                        // to older engines. The high bits of the first status
+                        // carry the number of ordered events that follow.
+                        static_assert(16*3+Messages::capacity<=Machine::maxMessages*3);
+                        io[98]=16;
+                        for(unsigned ch=0;ch<16;++ch){
+                            io[k++]=float(176+ch);io[k++]=120;io[k++]=0;
+                        }
+                        io[99]=float((total<<8)|176);
+                    }else io[98]=float(total);
+                    for(unsigned i=0;i<total;++i){
+                        const auto& e=packet.events[i];
+                        // A three-byte MIDI word fits exactly in a float.
+                        if(packed)io[k++]=float((e.status<<16)|(e.a<<8)|e.b);
+                        else{io[k++]=e.status;io[k++]=e.a;io[k++]=e.b;}
                     }
+                    deferred.count=0;
                 };
                 // Publish each interval when its final sample is ready.
                 // The sole writer may be a pool lane. Dispatch joins both
@@ -400,7 +629,8 @@ class Stream {
                               !more.offline&&more.generation==q.generation&&more.tick==q.tick+count&&
                               (q.tick>frontier||more.tick<=frontier)){
                             input.pop(more);
-                            if(more.recall!=finishedRecall)more.count=0;
+                            if(more.recall!=finishedRecall)more.midi.count=0;
+                            else more.midi.retire(receiverOrder);
                             pack(more,data[count++]);
                         }
                         Ensemble::Receiver sink{&publish,[](void* p,const Ensemble::Block& b) noexcept {
@@ -412,24 +642,40 @@ class Stream {
                     }
                     // A moving deadline belongs to the same interruption.
                     if(q.tick+count-1==frontier&&expired.load()==frontier)recovery.reachedEdge();
+                    // A new callback may arrive between finishing the span and
+                    // reading the next request. Record completed work before
+                    // that gap, but only if the same deadline still holds.
+                    else if(!q.offline&&q.tick+count-1<frontier)
+                        recovery.progress(q.tick+count,expired.load());
                 }catch(const std::exception& e){
                     std::lock_guard<std::mutex> lock(mutex);error=e.what();
                 }
                 // If a later interval failed, do not replay an earlier one.
                 while(sent<count)publish(Ensemble::Block{});
-                if(q.offline)delivered.store(q.offlineTicket,std::memory_order_release);
-                frameAge+=count-1;
+                // A batch contains consecutive host ticks and thus consecutive tickets.
+                delivered.store(q.ticket+count-1,std::memory_order_release);
+                frameAge+=count;
+                // The host may have missed a deadline during this render.
+                // Keep the original depth as well: a batch can consume
+                // several queued requests before the display check.
+                if(!q.offline&&frameAge>=framePeriod&&(depth>q.margin||input.queued()>q.margin)){
+                    const auto latest=expired.load();
+                    if(latest>=0&&q.tick<=latest+Ensemble::span)frameLimit+=Ensemble::span;
+                }
             }
             // Defer graphics during a burst. Keep the pending request for the
             // next drain, with a bound on the time between snapshots.
-            if(live)++frameAge;
-            if((!live||input.queued()<3||frameAge>=84)&&needFrame.exchange(false)){
+            if(!needFrame.load())frameAge=std::min(frameAge,framePeriod);
+            else if((!live||input.queued()<3||frameAge>=frameLimit)&&needFrame.exchange(false)){
                 #if defined(RACK_TIME_SCOPE)
                 RACK_TIME_SCOPE(display);
                 #endif
                 frameAge=0;
                 try {
-                    auto m=vm.frame();std::lock_guard<std::mutex> lock(mutex);meter=std::move(m);
+                    auto m=vm.frame();
+                    std::lock_guard<std::mutex> lock(mutex);
+                    // A host reset can overlap frame generation.
+                    meter=std::move(m);meterGeneration=active;
                 }catch(const std::exception& e){std::lock_guard<std::mutex> lock(mutex);error=e.what();}
             }
             if(!live){
@@ -445,6 +691,10 @@ class Stream {
         // A missed deadline belongs to a sample, not to every remaining
         // sample of the same interval. Retry until the last needed tap
         // has passed. Only a bounce may wait.
+        // Lookahead can miss the next interval while the preceding
+        // interval still supplies one cubic tap. Retire the old interval
+        // when that tap is gone, even if no new miss was counted.
+        if(!bounce&&first<=lastRead&&received<first-1)expired.store(first-1);
         received=std::max(received,first-1);
         while(received<t&&!fatal){
             if(next.tick>received&&next.generation==epoch){
@@ -457,6 +707,9 @@ class Stream {
                 // before a bounce. No worker can deliver a request
                 // the host never queued.
                 if(!bounce||exiting||received>=submitted)break;
+#if defined(RACK_WAITING_EXPORT)
+                RACK_WAITING_EXPORT();
+#endif
                 std::this_thread::sleep_for(std::chrono::microseconds(90));
             }
         }
@@ -473,12 +726,18 @@ class Stream {
     }
     float at(long long n,int c)const{
         if(n<0)return 0.f;
+#if defined(RACK_INLINE_STARTER)
+        if(onHost&&(readOnHost?onHost->owns(n/48):onHost->live(n/48)))return onHost->at(n,c);
+#endif
         auto& b=window[(n/48)%3];
         return b.tick==n/48?b.samples[2*(n%48)+c]:0.f;
     }
 public:
     explicit Stream(std::string path,Ensemble::Scheduling policy=Ensemble::Scheduling::automatic)
         :vm(std::move(path),policy) {
+#if defined(RACK_INLINE_STARTER)
+        try{onHost=std::make_unique<direct::Playback>();}catch(const std::exception&){onHost.reset();}
+#endif
         worker=std::thread([this]{startup();});
         std::unique_lock<std::mutex> lock(mutex);
         ready.wait(lock,[this]{return started;});
@@ -488,7 +747,11 @@ public:
     std::string patch(){
         std::lock_guard<std::mutex> lock(mutex);return display;
     }
-    void apply(const std::string& raw,const std::string& persistent,bool recall,std::string key={},bool loading=false){
+    void apply(const std::string& raw,const std::string& persistent,bool recall,std::string key={},bool loading=false
+#if defined(RACK_INLINE_STARTER)
+               ,const direct::Profile* plan=nullptr
+#endif
+    ){
         std::unique_lock<std::mutex> lock(mutex);
         const auto generation=desired.load();
         // Publish the edit gate before reading the producer cursor. A
@@ -499,19 +762,57 @@ public:
             while(!updates.empty()&&updates.front().generation!=generation)updates.pop_front();
             while(!updates.empty()&&updates.back().boundary==boundary)updates.pop_back();
             key.clear();editsFull=false;
+        }else if(!updates.empty()&&updates.back().generation!=generation){
+            // The reset retired these audio intervals. Retain the last
+            // settings in a run of equivalent edits for validation and
+            // rollback. Never cross a recall or a different patch.
+            auto last=updates.end()-1,first=last;
+            while(first!=updates.begin()&&first->sameSettings)--first;
+            last->sameSettings=false;
+            if(first!=last)updates.erase(first,last);
         }
         // Never merge page or level changes across submitted sound.
-        const bool merge=!key.empty()&&key==pendingKey&&!updates.empty()&&
-            updates.back().generation==generation&&updates.back().boundary==boundary;
-        if(!merge&&updates.size()>=129){
+        const bool sameGeneration=!updates.empty()&&updates.back().generation==generation;
+        const bool samePage=sameGeneration&&!key.empty()&&key==pendingKey;
+        // The saved state excludes actions. Different Strike targets
+        // still share a patch. Retire those gestures only after reset.
+        const bool sameSettings=!updates.empty()&&!recall&&!updates.back().recall&&
+            (samePage||display==persistent);
+        // Reserve the first gesture after reset even when all 129 edits
+        // differ. Keep the previous gesture for any preceding audio.
+        // Identical retries across resets collapse only once retired.
+        const auto limit=sameGeneration?129u:(sameSettings?131u:130u);
+        const bool full=updates.size()>=limit;
+        // A command includes its entire saved patch. At capacity it may
+        // take the slot of a command-free edit of that exact patch only.
+        // With no incoming key, sameSettings requires byte equality and
+        // excludes recalls. Storing the empty key protects every action
+        // in this message from being replaced by a subsequent Strike.
+        const bool carriesPage=full&&key.empty()&&!pendingKey.empty()&&sameSettings;
+        const bool merge=sameGeneration&&(samePage||carriesPage)&&updates.back().boundary==boundary;
+        if(full&&!merge){
             // Never evict an already accepted recall or a pending Strike.
             // Restore the accepted patch in the editor and report overload.
             editsFull=true;++revision;return;
         }
-        const auto ticket=recall?++requestedRecall:0;
+        // Publish the edit sequence before its recall. An event that observes
+        // the new recall must already carry the new receiver sequence.
+        const auto order=merge?updates.back().order:++editOrder;
+        // The edit mutex serializes recalls. A host event that sees
+        // this ticket must also see its ready playback profile.
+        const auto ticket=recall?requestedRecall.load(std::memory_order_relaxed)+1:0;
+        bool restoreNetwork=false;
+#if defined(RACK_INLINE_STARTER)
+        restoreNetwork=recall&&plan&&plan->network.count;
+        if(onHost)onHost->post(plan,boundary,ticket);
+#endif
+        if(ticket)requestedRecall.store(ticket,std::memory_order_release);
+#if defined(RACK_AFTER_RECALL)
+        if(ticket)RACK_AFTER_RECALL();
+#endif
         const auto deadline=ticket&&loading?Clock::now()+std::chrono::seconds(5):Clock::time_point{};
         if(merge)updates.back().raw=raw;
-        else updates.push_back({raw,recall,generation,boundary,ticket,deadline});
+        else updates.push_back({raw,recall,generation,boundary,ticket,deadline,sameSettings,order,restoreNetwork});
         pendingKey=std::move(key);display=persistent;wake.signal();
         // The host can submit its first live block as soon as a project
         // restore returns. Only an idle message-thread restore waits.
@@ -523,8 +824,19 @@ public:
             });
     }
     std::string snapshot(){
-        needFrame=true;wake.signal();std::lock_guard<std::mutex> lock(mutex);
-        std::string f;f.swap(meter);return f;
+        // Take the previous packet before asking for its replacement.
+        // A fast worker may finish the next frame inside wake.signal().
+        std::string f;
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            f.swap(meter);
+            if(meterGeneration!=desired.load())f.clear();
+        }
+        needFrame=true;wake.signal();
+#if defined(RACK_FRAME_REQUESTED)
+        RACK_FRAME_REQUESTED();
+#endif
+        return f;
     }
     unsigned misses()const{return overruns.load();}
     std::string status(){
@@ -565,52 +877,86 @@ public:
         return delay;
     }
     void reset(){
+#if defined(RACK_INLINE_STARTER)
+        if(onHost)onHost->reset();
+#endif
+        wasOffline=false;afterGap=0;exportFrom.store(-1,std::memory_order_release);
         ++epoch;pending=0;expired.store(-1);input.reset();desired.store(epoch);inputTick=hostPos=0;lastRead=received=submitted=-1;next=Result{};
         for(auto& frame:window)frame=Result{};
-        req=Request{};panic=false;
+        req=Request{};incoming=0;panic=false;
         Result discard;while(output.pop(discard)){}
         wake.signal();
     }
     void event(unsigned char s,unsigned char a,unsigned char b){
         if(s<128||s>=240)return;
         const auto recall=requestedRecall.load(std::memory_order_acquire);
-        if(req.recall!=recall){req.recall=recall;req.count=0;panic=false;}
-        if(req.count<req.events.size())req.events[req.count++]={s,a,b};
-        else panic=true;
+        if(req.recall!=recall){req.recall=recall;req.midi.count=incoming=0;panic=false;}
+        const unsigned order=editOrder.load(std::memory_order_relaxed);
+        if(incoming<fresh.size())fresh[incoming++]={s,a,b,order};
+        else {panic=true;panicOrder=order;}
     }
     void finishOfflineBlock(){
         // Bounce callbacks can run far ahead of wall time. Leave completed
         // results in the latency queue so the very next callback may be
         // live, even when the host neither pauses nor resets the processor.
+        // A sub-millisecond bounce might not submit a request of its own.
+        // Include the live prefix, but never wait for a failed enqueue.
         while(pending&&delivered.load(std::memory_order_acquire)!=pending&&!fatal&&!exiting)
             std::this_thread::sleep_for(std::chrono::microseconds(90));
         pending=0;
     }
     void sample(float& l,float& r,float bpm,bool transport,bool offline){
+        if(wasOffline!=offline){
+            wasOffline=offline;
+            exportFrom.store(offline?afterGap:-1,std::memory_order_release);
+        }
         ++hostPos;
         if(hostPos*1000.>=double(inputTick+1)*rate){
-            if(panic){
-                req.count=0;
-                for(int c=0;c<16;c++)req.events[req.count++]={(unsigned char)(176+c),120,0};
-                panic=false;
-            }
+            // Keep the current interval separate even when the preceding
+            // request could not be sent. An actual 65th event in this
+            // interval still triggers a release across all channels.
+#if defined(RACK_INLINE_STARTER)
+            const auto directCount=incoming;const bool directPanic=panic;
+            const auto directBoundary=input.published();
+            // A full restore can re-enable direct sound on this very tick.
+            // Protect its first interval before the graph can drop it.
+            if(!offline&&onHost&&(!onHost->active||
+               onHost->accepted!=onHost->changed.load(std::memory_order_acquire)))
+                onHost->configure(directBoundary);
+            req.covered=!offline&&onHost&&onHost->active&&
+                onHost->accepted==onHost->changed.load(std::memory_order_acquire);
+#endif
+            if(panic)req.midi.release(panicOrder);
+            else req.midi.append(fresh.data(),incoming,incoming);
+            incoming=0;panic=false;
             req.generation=epoch;req.tick=inputTick++;
             req.tempo=bpm;req.running=transport;req.offline=offline;req.margin=margin;
-            if(offline)req.offlineTicket=pending=++issued;
+            req.ticket=++issued;
             for(;;){
-                if(input.push(req)){submitted=req.tick;req.count=0;wake.signal();break;}
+                if(input.push(req)){
+                    submitted=req.tick;pending=req.ticket;
+                    req.midi.count=0;wake.signal();break;
+                }
                 // A full audio queue did not lose any MIDI as long as
                 // the pending messages fit. Carry them forward in order.
                 // Only an actual event overflow needs All Sound Off.
-                if(!offline||fatal){++overruns;break;}
+                if(!offline||fatal){afterGap=inputTick;++overruns;break;}
                 std::this_thread::sleep_for(std::chrono::microseconds(90));
             }
+#if defined(RACK_INLINE_STARTER)
+            if(onHost)onHost->render(directBoundary,req.tick,fresh.data(),directCount,directPanic,bpm,transport,req.recall,offline);
+#endif
         }
+#if defined(RACK_INLINE_STARTER)
+        readOnHost=!offline&&bool(onHost);
+#endif
         if(hostPos<=delay||fatal){l=r=0;return;}
         double pos=double(hostPos-1-delay)*48000./rate;
         auto n=(long long)pos;auto x=float(pos-double(n));
         if(x==0){
-            const auto first=rate==48000.0?n/48:(n-1)/48;
+            // Only a faster host can request n-1 again on the next
+            // fractional sample. At 48 kHz or below it is already past.
+            const auto first=rate<=48000.0?n/48:(n-1)/48;
             readUntil(first,n/48,offline);l=at(n,0);r=at(n,1);return;
         }
         readUntil((n-1)/48,(n+2)/48,offline);

@@ -2,6 +2,7 @@
 #import <Cocoa/Cocoa.h>
 #import <WebKit/WebKit.h>
 #include "Studio.h"
+#include "Boundary.h"
 #include <iostream>
 #include <stdexcept>
 
@@ -83,6 +84,13 @@ static int test(){
     editor->setVisible(false);editor->removeFromDesktop();
     unit->editorBeingDeleted(editor.get());editor.reset();
     unit->releaseResources();
+    if(rack){
+        checkBoundary(*unit);
+        for(int commands:{0,1,2})for(bool restart:{false,true}){
+            std::unique_ptr<juce::AudioProcessor> probe(createPluginFilter());
+            checkIdleRestore(*probe,restart,commands);
+        }
+    }
     std::cout<<"OK native editor "<<unit->getName()<<std::endl;
     return 0;
 }
