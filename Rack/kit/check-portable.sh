@@ -26,6 +26,7 @@ done
 build/Rack_meters
 build/Rack_stream Derived/Resources
 build/Rack_starter127 Derived/Resources
+node Derived/Rack/tests/live.mjs
 for test in "${direct[@]}"; do
     if [[ "$test" == export_transition ]];then
         build/Rack_"$test" Derived/Resources test-29-active.json
@@ -34,7 +35,6 @@ for test in "${direct[@]}"; do
     fi
 done
 node Derived/Rack/tests/independent.mjs
-node Derived/Rack/tests/live.mjs
 build/Rack_parallel Derived/Resources test-29-active.json test-split-*.json test-29-linked.json test-32.json test-midi.json
 node Derived/Rack/tests/fixtures.mjs | build/Rack_duplicates Derived/Resources
 bash Rack/kit/live.sh
