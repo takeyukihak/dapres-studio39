@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: Studio Rack 83.87 / macOS preview
+on:
+  push:
+    branches: [release/rack-preview-83.87]
+permissions: {}
+jobs:
+  preview:
+    if: github.repository == 'takeyukihak/dapres-studio39' && github.event.created && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_REPO: takeyukihak/dapres-studio39
+      BUILD: f673a3879e7236099950f35aac0dcfd28d1b2ffa
+      ASSET: Studio-Rack-83.87-macOS-Preview.zip
+      TAG: rack-0.8.3-preview.83.87
+    steps:
+      - name: Retrieve the exact Mac build and its notices
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/artifacts/18406312480" > artifact.json
+          jq -e --arg build "$BUILD" '.workflow_run.head_sha == $build and .workflow_run.id == 53151163866 and .name == "Studio-Rack-macos-26" and .expired == false' artifact.json
+          gh api "repos/$GH_REPO/actions/artifacts/18406312480/zip" > mac.zip
+          echo '540c69c093deaec69b3fbc95d0fe30b0a61d73dde2660a62d41612e26ff2690f  mac.zip' | sha256sum -c -
+          for doc in LICENSE Credits.txt Notices.txt; do
+            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/$doc?ref=$BUILD" > "$doc"
+            test -s "$doc"
+          done
+      - name: Check both plug-ins and include the preview notice
+        run: |
+          set -euo pipefail
+          cat > READ-ME-FIRST.md <<'TEXT'
+          **Studio Rack · 0.8.3 (83.87) · macOS developer preview**
+          
+          Place and patch 29 modules on a single stereo software instrument track. Hardware and Imprint share one running patch. Drag a cable between sockets, choose **Listen** on the last module and press **Play**. In the opening patch, Map triggers and pitches Resonance. Frost receives both audio outputs.
+          
+          **Audio may drop out, even with the opening patch.** A larger buffer or a simpler patch may help. Test in a copy of your project and listen back to each bounce. Avoid using this preview on stage or for a critical recording.
+          
+          **Before downloading**
+          
+          The preview contains Studio Rack.component and Studio Rack.vst3 for Apple silicon and Intel. Both use local ad hoc signatures. Developer ID signing, Apple notarization and a Logic Pro session check are pending. macOS or your host may block these files. Leave system protections enabled. If either plug-in is blocked, wait for a signed build.
+          
+          For a local test, quit the host and place the component in ~/Library/Audio/Plug-Ins/Components/ or the VST3 in ~/Library/Audio/Plug-Ins/VST3/. Back up any earlier Studio Rack before replacing it. Reopen the host and insert Studio Rack as a stereo instrument. To remove this build, quit the host and remove only the Studio Rack bundles you added. This download leaves the 29 individual plug-ins untouched.
+          
+          [Source and build notes](https://github.com/takeyukihak/dapres-studio39/tree/f673a3879e7236099950f35aac0dcfd28d1b2ffa/Rack) · [Licences](https://github.com/takeyukihak/dapres-studio39/blob/f673a3879e7236099950f35aac0dcfd28d1b2ffa/DISTRIBUTION.md) · [Report a bug](https://dapres-audio.com/report/)
+          
+          For a playback report, include the host, audio buffer, sample rate and shortest patch that reproduces the gap. No registration or activation is required. Individual technical support is unavailable.
+          TEXT
+          python3 - <<'PY'
+          import os, hashlib, pathlib, plistlib, zipfile
+          path = pathlib.Path(os.environ["ASSET"])
+          with zipfile.ZipFile("mac.zip") as package:
+              member = "Studio-Rack-0.8.3-macOS.zip"
+              payload = package.read(member)
+              check = package.read("Studio-Rack-0.8.3-macOS.sha256").decode().split()
+              assert check == [hashlib.sha256(payload).hexdigest(), member]
+              path.write_bytes(payload)
+          with zipfile.ZipFile(path, "a") as target:
+              names = target.namelist()
+              assert len(names) == len(set(names)) and not target.testzip()
+              roots = ["Studio-Rack/Studio Rack." + ext + "/" for ext in ("component","vst3")]
+              for name in names:
+                  assert ".." not in name.split("/") and not name.startswith("/")
+                  assert name == "Studio-Rack/" or name.startswith(("__MACOSX/", *roots))
+              for root in roots:
+                  meta = plistlib.loads(target.read(root+"Contents/Info.plist"))
+                  assert meta["CFBundleIdentifier"] == "com.dapres-audio.studiorack"
+                  assert meta["CFBundleVersion"] == "83.87"
+                  assert meta["CFBundleShortVersionString"] == "0.8.3"
+                  assert target.getinfo(root+"Contents/MacOS/Studio Rack").file_size > 0
+                  assert target.getinfo(root+"Contents/_CodeSignature/CodeResources").file_size > 0
+                  for rel in ("Notices/LICENSE","studio/faces/README.txt","core.js","studio/index.html","studio/rack-app.js"):
+                      assert target.getinfo(root+"Contents/Resources/"+rel).file_size > 0
+              for doc in ("READ-ME-FIRST.md", "LICENSE", "Notices.txt", "Credits.txt"):
+                  prefix = "Studio-Rack/Studio-39-Notices/" if doc in ("Notices.txt","Credits.txt") else "Studio-Rack/"
+                  entry = zipfile.ZipInfo(prefix + doc, date_time=(2027,1,1,0,0,0))
+                  entry.external_attr = 0o100644 << 16
+                  target.writestr(entry, pathlib.Path(doc).read_bytes())
+          PY
+          unzip -tq "$ASSET"
+          echo "a97c41803183028a2fa36637f28898367daae603a4b2ebac269ee12a77fb9179  $ASSET" > "$ASSET.sha256"
+          sha256sum -c "$ASSET.sha256"
+      - name: Publish the preview without changing the stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" "$ASSET" "$ASSET.sha256" --target "$BUILD" --prerelease --latest=false --title 'D’APRÈS Studio Rack · 83.87 · Mac developer preview' --notes-file READ-ME-FIRST.md
+          mkdir check
+          gh release download "$TAG" --dir check -p "$ASSET" -p "$ASSET.sha256"
+          cmp "$ASSET.sha256" "check/$ASSET.sha256"
+          (cd check && sha256sum -c "$ASSET.sha256")
