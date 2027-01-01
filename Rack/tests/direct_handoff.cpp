@@ -82,5 +82,15 @@ int main(int argc,char** argv){
     rc|=compare(argv[1],560,192,12);
     rc|=compare(argv[1],560,8192,128);
     rc|=compare(argv[1],320,192,0,true);
+    // The edit may push the queue past the old cutoff even when the
+    // preceding performance alone would have fit below it.
+    constexpr int full=rack::Requests::protectedLimit;
+    constexpr int edge=full-rack::Requests::reserve;
+    rc|=compare(argv[1],edge+1-12,192,12);
+    rc|=compare(argv[1],full,192,0,true);
+    // MIDI notes, bends, a Listen edit and return to the full graph.
+    rc|=compare(argv[1],1025,192,0);
+    rc|=compare(argv[1],1664,192,12,true);
+    rc|=compare(argv[1],2048,8192,128,true);
     return rc;
 }

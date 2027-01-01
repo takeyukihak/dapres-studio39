@@ -52,7 +52,9 @@ struct StageVoice final : RACK_PANEL(stages) {
     }
     void reset() noexcept {Voice::reset();phase=0.;}
     void render(double bpm) noexcept {process(bpm,52.,nullptr);}
+    double pitch(double bpm) noexcept {process<true>(bpm,52.,nullptr);return volts[47];}
     void listen(double bpm,double note,float* out) noexcept {process(bpm,note,out);}
+    template<bool finalOnly=false>
     void process(double bpm,double note,float* out) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
@@ -63,7 +65,7 @@ struct StageVoice final : RACK_PANEL(stages) {
         const auto q=block(bpm,v[0],note,out?336:48);
         if(!good()){volts.fill(0.);return;}
         if(!out){
-            for(unsigned i=0;i<48;i++)volts[i]=8.*mem[q+i];
+            for(unsigned i=finalOnly?47u:0u;i<48;i++)volts[i]=8.*mem[q+i];
             return;
         }
         const auto freq=hz(note);
@@ -91,7 +93,9 @@ struct FrameVoice final : RACK_PANEL(frames) {
     }
     void reset() noexcept {Voice::reset();ms=0.;phase.fill(0.);}
     void render(double bpm) noexcept {process(bpm,52.,nullptr);}
+    double pitch(double bpm) noexcept {process<true>(bpm,52.,nullptr);return volts[47];}
     void listen(double bpm,double note,float* out) noexcept {process(bpm,note,out);}
+    template<bool finalOnly=false>
     void process(double bpm,double note,float* out) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
@@ -102,7 +106,7 @@ struct FrameVoice final : RACK_PANEL(frames) {
         const auto q=block(bpm,std::clamp(position,0.,1.),note,out?336:48);
         if(!good()){volts.fill(0.);return;}
         if(!out){
-            for(unsigned i=0;i<48;i++)volts[i]=5.*mem[q+i];
+            for(unsigned i=finalOnly?47u:0u;i<48;i++)volts[i]=5.*mem[q+i];
             return;
         }
         double step[4];
@@ -127,6 +131,8 @@ struct StreamVoice final : RACK_PANEL(streams) {
     void reset() noexcept {Voice::reset();a=b=age=dc=0.;seed=321;}
     void render(double bpm) noexcept {process(bpm,52.,nullptr);}
     void listen(double bpm,double note,float* out) noexcept {process(bpm,note,out);}
+    double pitch(double bpm) noexcept {process<true>(bpm,52.,nullptr);return volts[47];}
+    template<bool finalOnly=false>
     void process(double bpm,double note,float* out) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
@@ -152,6 +158,7 @@ struct StreamVoice final : RACK_PANEL(streams) {
         for(unsigned i=0;i<48;i++){
             const double left=mem[q+i]*(1.-v[4])+dry[i]*v[4];
             if(out)monitor(out,i,left,mem[q+96+i]*(1.-v[4])+right[i]*v[4]);
+            else if(finalOnly&&i!=47)dc+=.0013*(left-dc);
             else volts[i]=lead::tap(left,dc);
         }
     }
@@ -167,11 +174,14 @@ struct TideVoice final : RACK_PANEL(tides) {
     TideVoice():Voice({.42,.65,.49,.25,.29}){
         index(controlPtr*4,21);jacks=index(call(w2c_tides_tidesJacks),192);prepared();
     }
+    double pitch(double bpm) noexcept {render<true>(bpm);return volts[47];}
+    template<bool finalOnly=false>
     void render(double bpm) noexcept {
         controls(std::array<float,21>{0,0,0,2,0,1,0,3,2,0,1,0,0,0,0,0,0,float(bpm),0,0,0});
         block(bpm,v[0]);
         if(!good()){volts.fill(0.);return;}
-        std::copy_n(mem+jacks,48,volts.data());
+        if constexpr(finalOnly)volts[47]=mem[jacks+47];
+        else std::copy_n(mem+jacks,48,volts.data());
     }
     void listen(double bpm,double note,float* out) noexcept {
 #if defined(__clang__)
@@ -203,11 +213,14 @@ struct SlopeVoice final : RACK_PANEL(tides2) {
     double ms=0.;
     void reset() noexcept {Voice::reset();ms=0.;}
     SlopeVoice():Voice({.4,.68,.31,.5,.2}){index(controlPtr*4,17);prepared();}
+    double pitch(double bpm) noexcept {render<true>(bpm);return volts[47];}
+    template<bool finalOnly=false>
     void render(double bpm) noexcept {
         controls(std::array<float,17>{0,.5f,0,.51f});
         const auto q=block(bpm,v[0]);
         if(!good()){volts.fill(0.);return;}
-        std::copy_n(mem+q,48,volts.data());
+        if constexpr(finalOnly)volts[47]=mem[q+47];
+        else std::copy_n(mem+q,48,volts.data());
     }
     void listen(double bpm,double note,float* out) noexcept {
 #if defined(__clang__)
@@ -234,21 +247,91 @@ struct MultiVoice final : RACK_PANEL(yarns) {
     double frame=0.,phase=1.,end=0.,tempo=0.;
     bool held=false;
     unsigned cv=0,key=0;
+    struct Message {unsigned char status,a,b,offset;};
+    std::array<Message,1024> pending{};
+    unsigned queued=0;
+    bool host=false,plug=false,attached=false,reinit=false;
+    void resetInput() noexcept {queued=0;host=plug=attached=reinit=false;}
+    void push(int status,int a,int b,unsigned offset=0) noexcept {
+        // Rack jacks attach on the first sounding interval. Until then
+        // the receiver uses the smaller pre-connection queue.
+        if(queued>=(attached?pending.size():512u)){
+            queued=0;reinit=true;return;
+        }
+        pending[queued++]={static_cast<unsigned char>(status),static_cast<unsigned char>(a),
+                           static_cast<unsigned char>(b),static_cast<unsigned char>(offset)};
+    }
+    void input(int kind,int ch,int a,int b,bool pedal) noexcept {
+        if(kind<128||kind>=240)return;
+        if(kind==144&&b)host=true;
+        // An internal release can occupy the last firmware slot.
+        // At capacity keep the final simultaneous bend and CC1 per
+        // channel. Every other event is an ordering boundary.
+        if(queued>=(attached?1015u:512u)){
+            unsigned seen=0,write=queued;
+            for(unsigned i=queued;i;){
+                const auto m=pending[--i];
+                const unsigned type=m.status&240;
+                if(m.offset||!(type==224||(type==176&&m.a==1)))seen=0;
+                else{
+                    const auto bit=1u<<((m.status&15)+(type==224?16:0));
+                    if(seen&bit)continue;
+                    seen|=bit;
+                }
+                pending[--write]=m;
+            }
+            if(write){
+                queued-=write;
+                for(unsigned i=0;i<queued;++i)pending[i]=pending[i+write];
+            }
+        }
+        if(kind==176&&a==121&&pedal)push(kind+ch,64,0);
+        push(kind+ch,a,b);
+    }
+    void clearHost() noexcept {
+        if(!host)return;
+        for(int ch=0;ch<16;++ch){push(176+ch,64,0);push(176+ch,123,0);}
+        host=false;
+    }
     MultiVoice():Voice({.333,.583,.167,.6,.9}){
         index(controlPtr*4,28);
         cv=index(call(w2c_yarns_yarnsState),48*30)+22*48;
         prepared();
     }
-    void reset() noexcept {Voice::reset();frame=end=tempo=0.;phase=1.;held=false;key=0;}
+    void reset() noexcept {Voice::reset();resetInput();frame=end=tempo=0.;phase=1.;held=false;key=0;}
     void render(double bpm) noexcept {process(bpm,52.,nullptr);}
+    double pitch(double bpm) noexcept {process<true>(bpm,52.,nullptr);return volts[47];}
     void listen(double bpm,double note,float* out) noexcept {process(bpm,note,out);}
+    template<bool finalOnly=false>
     void process(double bpm,double note,float* out) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #endif
         controls(std::array<float,28>{1,0,0,0,0,0,0,32,1,0,0,2,0,0,0,float(v[4])});
-        const auto buffer=call([this,bpm,note](auto* p){
-            if(!tempo){
+        attached=true;
+        if(plug!=host){
+            if(held)push(128,key,0);
+            held=false;plug=host;phase=1.;
+        }
+        const double speed=bpm/2880000.;
+        // With the internal clock disconnected, no internal event can
+        // fire. Advance the exact integer sample count and keep the
+        // regular per-sample loop for a pending release or a large clock.
+        if(plug&&!held&&frame<=0x1p53-48.)frame+=48.;
+        else for(unsigned i=0;i<48;i++){
+            const bool clock=!plug&&phase>=1.-1e-10;
+            if(held&&(clock||frame>=end)){push(128,key,0,i);held=false;}
+            if(clock){
+                key=unsigned(std::round(note));
+                push(144,key,100,i);held=true;
+                phase=std::max(0.,phase-1.);end=frame+std::round(.45/speed);
+            }
+            if(!plug)phase+=speed;
+            ++frame;
+        }
+        const auto buffer=call([this,bpm](auto* p){
+            if(!tempo||reinit){
+                reinit=false;
                 w2c_yarns_yarnsInit(p,4);
                 w2c_yarns_yarnsClockPolicy(p,0);
                 w2c_yarns_yarnsSet(p,-1,1,unsigned(bpm));
@@ -261,21 +344,22 @@ struct MultiVoice final : RACK_PANEL(yarns) {
                 w2c_yarns_yarnsMpe(p,0,48,2,0,0,0);
             }else if(tempo!=bpm)w2c_yarns_yarnsSet(p,-1,1,unsigned(bpm));
             tempo=bpm;
-            const double speed=bpm/2880000.;
-            for(unsigned i=0;i<48;i++){
-                const bool clock=phase>=1.-1e-10;
-                if(held&&(clock||frame>=end)){w2c_yarns_yarnsRackEvent(p,i,128,key,0);held=false;}
-                if(clock){
-                    key=unsigned(std::round(note));
-                    w2c_yarns_yarnsRackEvent(p,i,144,key,100);held=true;
-                    phase=std::max(0.,phase-1.);end=frame+std::round(.45/speed);
-                }
-                phase+=speed;++frame;
+            // Match the receiver's per-block limit including internal
+            // gates. A panic clears pending events before dispatch.
+            if(queued>1016)w2c_yarns_yarnsPanic(p);
+            else for(unsigned j=0;j<queued;++j){
+                const auto& m=pending[j];
+                w2c_yarns_yarnsRackEvent(p,m.offset,m.status,m.a,m.b);
             }
+            queued=0;
             return w2c_yarns_yarnsRun(p,0);
         });
         if(!good()){volts.fill(0.);return;}
-        if(!out){std::copy_n(mem+cv,48,volts.data());return;}
+        if(!out){
+            if constexpr(finalOnly)volts[47]=mem[cv+47];
+            else std::copy_n(mem+cv,48,volts.data());
+            return;
+        }
         const auto q=output(buffer,336);
         if(!good())return;
         for(unsigned i=0;i<48;i++){

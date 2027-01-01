@@ -9,17 +9,22 @@ mkdir -p build/portable
 (
     cd build/portable
     rm -f wasm-rt-mem-impl.o ../libRackKernels.a
-    printf '%s\n' "$host"/rt/wasm-rt-{,exceptions-}impl.c "$root"/Rack/native/Memory.c "$host"/gen/*.c |
-        grep -v '/gen/alt' |
+    sources=()
+    objects=()
+    for module in beads braids branches clouds core edges elements frames grids peaks plaits stages streams tides tides2 warps yarns; do
+        sources+=("$host/rack-$module.c")
+        objects+=("rack-$module.o")
+    done
+    printf '%s\n' "$host"/rt/wasm-rt-{,exceptions-}impl.c "$root"/Rack/native/Memory.c "${sources[@]}" |
         xargs -n1 -P3 cc -std=gnu11 -fwrapv -fno-strict-aliasing "${inc[@]}" \
             -Dwasm_rt_allocate_memory=rack_allocate_memory -Dwasm_rt_free_memory=rack_free_memory -c
-    ar rcs ../libRackKernels.a ./*.o
+    ar rcs ../libRackKernels.a wasm-rt-impl.o wasm-rt-exceptions-impl.o Memory.o "${objects[@]}"
 )
 read -ra cflags <<< "$(pkg-config --cflags javascriptcoregtk-4.1)"
 read -ra libs <<< "$(pkg-config --libs javascriptcoregtk-4.1)"
 cxx=(c++ -std=c++17 -ffp-contract=off -DRACK_NATIVE_DSP=1 -I"$host" -IRack/native "${inc[@]}" "${cflags[@]}")
 "${cxx[@]}" -c "$host/MacBindings.cpp" -o build/portable-bindings.o
-direct=(direct_recall direct_pause direct_controls direct_reset direct_boundary direct_handoff direct_listen direct_resume direct_idle direct_wiring direct_play direct_receiver export_listen direct_network export_transition recovery_playback recovery_bounds)
+direct=(direct_recall direct_commit direct_pause direct_controls direct_reset direct_boundary direct_handoff direct_listen direct_resume direct_idle direct_wiring direct_play direct_receiver export_listen direct_network export_transition recovery_playback recovery_bounds)
 for test in stream duplicates parallel live meters starter127 "${direct[@]}"; do
     "${cxx[@]}" Rack/tests/"$test".cpp build/portable-bindings.o build/libRackKernels.a "${libs[@]}" -lm -pthread -o build/Rack_"$test"
 done

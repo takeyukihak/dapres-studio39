@@ -28,6 +28,7 @@ struct Starter {
     Keys keys;
     std::array<float,48> volt{},gate{},prior{},a{},b{};
     Profile profile;
+    bool rendered=false;
     void configure(const Profile& plan) noexcept {
         // A new strum line starts empty. Gain changes retain its delay.
         if(profile.wiring.triggers!=plan.wiring.triggers)prior.fill(0);
@@ -40,7 +41,12 @@ struct Starter {
     }
     bool good() const noexcept {return map.good()&&strings.good()&&buffer.good();}
     void reset() noexcept {
-        map.reset();strings.reset();buffer.reset();
+        // The receiver can change while playback is stopped. Its history
+        // still resets below, but untouched processor memory is pristine.
+        if(rendered||!good()){
+            map.reset();strings.reset();buffer.reset();
+            rendered=false;
+        }
         clocks={};plate={};grains={};master={};prior.fill(0);keys.reset();configure(profile);
     }
     template<class Event>
@@ -49,6 +55,7 @@ struct Starter {
         if(state.resetGain)master.gain=0.;
         if(!state.run){std::fill_n(out,96,0.f);return good();}
         const double bpm=profile.sync&&tempo>0&&std::isfinite(tempo)?std::clamp(tempo,1.,999.):112.;
+        rendered=true;
         clocks.render(map,bpm);
         if(!map.good())return false;
         profile.wiring.excite(clocks,volt.data(),gate.data(),prior.data());

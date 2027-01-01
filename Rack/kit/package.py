@@ -37,7 +37,10 @@ if rack:
     shutil.copyfile("Rack/README.md",folder/"README.md")
     dest=(folder/(name+"-0.8.3-macOS.zip")).absolute()
     run("ditto","-c","-k","--keepParent",root,dest)
-    with open(dest,'rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+    h=hashlib.sha256()
+    with open(dest,'rb') as f:
+        for block in iter(lambda:f.read(1048576),b''):h.update(block)
+    digest=h.hexdigest()
     print(digest,dest)
     dest.with_suffix(".sha256").write_text(digest+"  "+dest.name+"\n")
 else:

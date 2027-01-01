@@ -46,8 +46,12 @@ struct LocalInput {
         output[2*i]=lead::monitor(left,dc);
         output[2*i+1]=lead::monitor(right,rightDC);
     }
+    // Pitch takes just the final voltage. Track the DC filter on every
+    // sample, including the samples whose nonlinear tap is not observed.
+    template<bool finalOnly>
     void monitor(int i,double x) noexcept {
         dc+=.0013*(x-dc);
+        if constexpr(finalOnly)if(i!=47)return;
         const double y=x-dc;
         volts[i]=5.*float(y==0.?y:.58*std::tanh(.66*y));
     }
@@ -58,6 +62,8 @@ struct GrainVoice final: LocalInput {
     bool good() const noexcept {return kernel.good();}
     void reset() noexcept {static_cast<LocalInput&>(*this)={};kernel.reset();}
     void render(double bpm) noexcept {listen(bpm,60.,nullptr);}
+    double pitch(double bpm) noexcept {listen<true>(bpm,60.,nullptr);return volts[47];}
+    template<bool finalOnly=false>
     void listen(double bpm,double note,float* output) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
@@ -86,7 +92,7 @@ struct GrainVoice final: LocalInput {
             if(output){
                 const double b=src[96+j];
                 stereo(output,i,left,float(b+(src[97+j]-b)*t));
-            }else monitor(i,left);
+            }else monitor<finalOnly>(i,left);
         }
     }
 };
@@ -113,6 +119,8 @@ struct ScatterVoice final:LocalInput {
     bool good() const noexcept {return kernel.good();}
     void reset() noexcept {static_cast<LocalInput&>(*this)={};kernel.reset();}
     void render(double bpm) noexcept {listen(bpm,60.,nullptr);}
+    double pitch(double bpm) noexcept {listen<true>(bpm,60.,nullptr);return volts[47];}
+    template<bool finalOnly=false>
     void listen(double bpm,double note,float* output) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
@@ -131,7 +139,7 @@ struct ScatterVoice final:LocalInput {
         if(!kernel.good())return;
         for(int i=0;i<48;i++){
             if(output)stereo(output,i,kernel.mem[q+i],kernel.mem[q+96+i]);
-            else monitor(i,kernel.mem[q+i]);
+            else monitor<finalOnly>(i,kernel.mem[q+i]);
         }
     }
 };

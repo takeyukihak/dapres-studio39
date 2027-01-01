@@ -168,6 +168,35 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
     }
     const bool wide = scene.isNotEmpty(), vst = bundle.hasFileExtension ("vst3");
     const int hostBlock = wide ? 1024 : block;
+    const auto* longFlag = std::getenv ("RACK_LONG_STARTER");
+    const bool longStarter = longFlag && std::string (longFlag) == "1";
+    // Match the 12-second starter trace through the format wrapper. Only
+    // the host transport starts this take, so MIDI cannot mask a lost clock.
+    struct StarterHead final : AudioPlayHead
+    {
+        AudioPluginInstance* owner = nullptr;
+        int offset = 0;
+        mutable bool queried = false;
+        juce::Optional<PositionInfo> getPosition() const override
+        {
+            queried = true;
+            PositionInfo pos;
+            const double seconds = double (offset) / rate;
+            pos.setIsPlaying (true);
+            pos.setTimeInSamples (offset);
+            pos.setTimeInSeconds (seconds);
+            pos.setBpm (110.0);
+            pos.setPpqPosition (seconds * 110.0 / 60.0);
+            return pos;
+        }
+        ~StarterHead() override { if (owner) owner->setPlayHead (nullptr); }
+    } head;
+    if (longStarter)
+    {
+        require (! wide && hostBlock == 127 && rate == 48000, "invalid long starter settings");
+        head.owner = &instance;
+        instance.setPlayHead (&head);
+    }
     long long loadMs = 0;
     auto state = [&] {
         MemoryBlock saved;
@@ -175,8 +204,8 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
         require (! saved.isEmpty(), "empty rack state");
         return saved;
     };
-    const int blocks = (2 * rate + hostBlock - 1) / hostBlock;
-    const int frames = blocks * hostBlock;
+    const int blocks = ((longStarter ? 12 : 2) * rate + hostBlock - 1) / hostBlock;
+    const int frames = longStarter ? 12 * rate : blocks * hostBlock;
     juce::AudioBuffer<float> audio (2, hostBlock), takes (4, frames);
     takes.clear();
     MidiBuffer midi;
@@ -193,8 +222,9 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
     {
         // Capture live playback first on a new instance. Rendering an
         // offline pass first would mask the cost of the initial recall.
-        const int pass = wide ? 1 - run : run;
+        const int pass = (wide || longStarter) ? 1 - run : run;
         const bool offline = pass == 0;
+        head.offset = 0;
         instance.setNonRealtime (offline);
         instance.setRateAndBufferSizeDetails (rate, hostBlock);
         instance.prepareToPlay (rate, hostBlock);
@@ -244,9 +274,17 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
         for (int b = 0; b < blocks; ++b)
         {
             const int offset = b * hostBlock;
+            const int count = std::min (hostBlock, frames - offset);
+            if (longStarter)
+            {
+                head.offset = offset;
+                head.queried = false;
+                // Reuse the buffer for the final 55 frames and the next pass.
+                audio.setSize (2, count, false, false, true);
+            }
             audio.clear();
             midi.clear();
-            for (int j = 0; ! wide && j < 4; ++j)
+            for (int j = 0; ! wide && ! longStarter && j < 4; ++j)
             {
                 const int at = rate / 16 + j * rate / 2 - offset;
                 if (at < 0 || at >= hostBlock) continue;
@@ -288,8 +326,10 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
                 timing[b] = { due, entry, end, 0 };
             }
             if (checkRender) checkRender();
+            if (longStarter && ! head.queried)
+                throw std::runtime_error ("rack transport was not queried");
             for (int c = 0; c < 2; ++c)
-                takes.copyFrom (2 * pass + c, offset, audio, c, 0, hostBlock);
+                takes.copyFrom (2 * pass + c, offset, audio, c, 0, count);
         }
         if (wide)
         {
@@ -303,6 +343,7 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
     int underOne = 0, atLeastOne = 0, uncertain = 0, deferred = 0;
     int longestStart = -1;
     double energy[4] {};
+    double sustained[4][9] {};
     for (int i = 0; i < frames; ++i)
     {
         bool equal = true;
@@ -312,6 +353,8 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
             if (! std::isfinite (value) || std::abs (value) > 2.f)
                 throw std::runtime_error ("invalid rack comparison sample");
             energy[c] += double (value) * value;
+            if (longStarter && i >= 3 * rate)
+                sustained[c][i / rate - 3] += double (value) * value;
             if (c < 2 && value != takes.getSample (c + 2, i)) equal = false;
         }
         if (! equal)
@@ -368,7 +411,8 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
     for (int b = 0; b < blocks; ++b)
     {
         const auto& t = timing[b];
-        const auto deadline = timing[0].due + std::chrono::nanoseconds (1000000000LL * (b + 1) * hostBlock / rate);
+        const int until = std::min (frames, (b + 1) * hostBlock);
+        const auto deadline = timing[0].due + std::chrono::nanoseconds (1000000000LL * until / rate);
         if (t.entry >= deadline) { ++arrivedLate; lateEntryFrames += t.different; }
         else if (t.end > deadline) { ++finishedLate; lateExitFrames += t.different; }
         else timelyFrames += t.different;
@@ -377,9 +421,9 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
         ++affected;
         // Lower bound on the available worker time for the last output tap.
         // The callback that submitted its input may have done so before exit.
-        const int last = (b + 1) * hostBlock - 1 - latency[1];
+        const int last = until - 1 - latency[1];
         if (last < 0) continue;
-        const auto tick = lastRackSourceTick (last, hostBlock, rate);
+        const auto tick = lastRackSourceTick (last, until - b * hostBlock, rate);
         const auto submitted = ((tick + 1) * rate - 1) / 1000 / hostBlock;
         if (submitted >= 0 && submitted <= b && t.entry - timing[size_t (submitted)].end < std::chrono::milliseconds (1))
             ++compressed;
@@ -404,6 +448,16 @@ void compareRack (AudioPluginInstance& instance, const File& bundle,
     for (auto e : energy) require (e > 1.e-10, "silent rack comparison channel");
     require (latency[0] == latency[1], "rack latency changed between playback and bounce");
     require (differences == 0, "rack playback differs from bounce");
+    if (longStarter)
+    {
+        for (const auto& channel : sustained)
+            for (auto second : channel)
+                require (second > 1.e-10, "silent second after starter warmup");
+        std::cout << "Starter transport " << bundle.getFileName()
+                  << " bpm=110 midi=off frames=" << frames << " blocks=" << blocks
+                  << " last=" << frames - (blocks - 1) * hostBlock
+                  << " active_seconds_after_warmup=9" << std::endl;
+    }
 }
 
 void probeRack (AudioPluginInstance& instance, const File& bundle,

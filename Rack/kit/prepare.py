@@ -9,7 +9,14 @@ S=B/"studio"
 if D.exists(): shutil.rmtree(D)
 shutil.copytree("Native",N)
 with tarfile.open(N/"Source/Studio39.tar.xz","r:xz") as tar:
-    tar.extractall(R/"web",filter="data")
+    for item in tar:
+        name=Path(item.name)
+        if name.is_absolute() or ".." in name.parts or not item.isfile():
+            raise ValueError("Unexpected source member")
+        dest=R/"web"/name
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        with tar.extractfile(item) as source,dest.open("xb") as target:
+            shutil.copyfileobj(source,target)
 shutil.copytree("Rack",R,dirs_exist_ok=True)
 shutil.copy(R/"kit/package.json",R/"package.json")
 clouds=lzma.decompress(base64.b64decode((R/"kit/clouds.c.xz.b64").read_bytes()))

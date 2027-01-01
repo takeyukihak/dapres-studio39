@@ -13,7 +13,7 @@ Failure = api["Failure"]
 team = "ABCD123456"
 installer = f"Developer ID Installer: Test ({team})"
 app = f"Developer ID Application: Test ({team})"
-version, build = "0.8.3", "83.72"
+version, build = "0.8.3", "83.87"
 calls, submissions = [], []
 fault = ""
 def payload(base):
@@ -63,12 +63,28 @@ def mock(*args,env=None,timeout=None):
         unit, rate=args[1:]
         assert unit.is_dir() and unit.parents[1].name=="Payload"
         keys = {k for k in env if k.startswith("RACK_")}
-        assert keys <= {"RACK_COMPARE_PLAYBACK","RACK_RECALL_PATCH"}
+        if "RACK_LONG_STARTER" in env:
+            assert rate==48000 and keys=={"RACK_COMPARE_PLAYBACK","RACK_LONG_STARTER","RACK_HOST_CLOCK"}
+            assert all(env[k]=="1" for k in keys)
+            calls.append((unit.suffix,rate,True,False,True))
+            if fault=="missing_long" and unit.suffix==".vst3":
+                return ""
+            frames=575945 if fault=="short_long" else 576000
+            rows=[f"Rack playback {unit.name} rate=48000 block=127 load_ms=0 frames={frames} "
+                  "differences=0 silent=0 longest_gap=0 first=-1 latency=1276/1276 late_us=5 process_us=84"]
+            if fault!="missing_timing":
+                rows.append(f"Host timing blocks=4536 arrived_late={int(fault=='late_starter')} finished_late=0 over_budget=0 "
+                            "affected=0 affected_lead_below_1ms=0 different_on_late_entry=0 different_on_late_exit=0 different_on_time=0")
+            if fault!="missing_transport":
+                rows.append(f"Starter transport {unit.name} bpm=110 midi=off frames=576000 blocks=4536 "
+                            "last=55 active_seconds_after_warmup=9")
+            return "\n".join(rows)
+        assert keys <= {"RACK_COMPARE_PLAYBACK","RACK_RECALL_PATCH","RACK_HOST_CLOCK"}
         wide = "RACK_RECALL_PATCH" in env
         if wide:
             assert env["RACK_RECALL_PATCH"]==str(fixture)
         compare = env.get("RACK_COMPARE_PLAYBACK")=="1"
-        calls.append((unit.suffix,rate,compare,wide))
+        calls.append((unit.suffix,rate,compare,wide,False))
         if not compare:
             header=f"OK {unit.name} 0->2 rate={rate} block=127 peak=0.1 midi=ok release=ok mute=ok recall=ok stateBytes=100"
             if fault=="old_probe":
@@ -82,8 +98,14 @@ def mock(*args,env=None,timeout=None):
         block=1024 if wide else 127
         frames=((2*rate+block-1)//block)*block
         diff=int(fault=="gap" and wide and unit.suffix==".component")
+        assert env.get("RACK_HOST_CLOCK")=="1"
+        late=int(fault=="late_short" and not wide)
+        over=int(fault=="long_render" and wide)
+        timing=(f"Host timing blocks={frames//block} arrived_late={late} finished_late={over} over_budget={over} "
+                "affected=0 affected_lead_below_1ms=0 different_on_late_entry=0 different_on_late_exit=0 different_on_time=0")
+        if fault=="missing_short_timing":timing=""
         return (f"Rack playback {unit.name} rate={rate} block={block} load_ms=1 frames={frames}"
-                f" differences={diff} silent=0 longest_gap=0 first=-1 latency=1024/1024")
+                f" differences={diff} silent=0 longest_gap=0 first=-1 latency=1024/1024\n{timing}")
     raise AssertionError(args)
 def build_stub(pkg,paths,version,app,installer,team,directory):
     out=directory/pkg.name
@@ -98,10 +120,11 @@ def expect_failure(label,mode="verify"):
         return
     raise AssertionError(f"{label} incorrectly passed")
 def matrix():
-    expected={(fmt,rate,cmp,wide) for fmt in (".component",".vst3")
+    expected={(fmt,rate,cmp,wide,False) for fmt in (".component",".vst3")
                 for cmp,wide in ((False,False),(True,False),(True,True))
                 for rate in ((48000,96000) if wide else (44100,48000,96000))}
-    assert set(calls)==expected and len(calls)==16
+    expected.update((fmt,48000,True,False,True) for fmt in (".component",".vst3"))
+    assert set(calls)==expected and len(calls)==18
     calls.clear()
 
 api.update(run=mock,build_package=build_stub,
@@ -109,7 +132,7 @@ api.update(run=mock,build_package=build_stub,
            credentials=lambda:(team,("test",app),installer,"test"))
 base=Path.cwd()
 with tempfile.TemporaryDirectory(dir=base) as td, patch("subprocess.run",side_effect=AssertionError("no commands")), \
-     patch.dict(os.environ, HOME=td, RACK_HOST_CLOCK="1", RACK_COMPARE_PLAYBACK="1",
+     patch.dict(os.environ, HOME=td, RACK_HOST_CLOCK="1", RACK_COMPARE_PLAYBACK="1", RACK_LONG_STARTER="1",
                 RACK_HOST_PRIORITY="interactive", RACK_RECALL_PATCH="bad", RACK_RECALL_EXPORT="bad"), \
      patch.object(tempfile,"tempdir",td), contextlib.redirect_stdout(io.StringIO()):
     try:
@@ -127,7 +150,10 @@ with tempfile.TemporaryDirectory(dir=base) as td, patch("subprocess.run",side_ef
         probe.chmod(0o700)
         expect_failure("no_fixture","release")
         fixture.write_text(json.dumps(scene))
-        for label in ("team","gap","timeout","old_probe","missing_report","script","missing_unit"):
+        faults=("team","gap","timeout","old_probe","missing_report","script","missing_unit",
+                "missing_long","short_long","missing_transport","missing_timing","late_starter",
+                "late_short","long_render","missing_short_timing")
+        for label in faults:
             expect_failure(label,"release")
         assert not submissions
         calls.clear()
@@ -143,7 +169,7 @@ with tempfile.TemporaryDirectory(dir=base) as td, patch("subprocess.run",side_ef
         api["release"]("verify","rack")
         matrix()
         assert len(submissions)==1
-        for label in ("team","gap","timeout","old_probe","missing_report","script","missing_unit"):
+        for label in faults:
             expect_failure(label)
         scene["nodes"][1]["p"]["id"]="1"
         fixture.write_text(json.dumps(scene))
@@ -152,5 +178,5 @@ with tempfile.TemporaryDirectory(dir=base) as td, patch("subprocess.run",side_ef
         expect_failure("no_host")
     finally:
         os.chdir(base)
-print("Mock packages only. Both formats, all 16 checks, retry and offline verification passed.")
+print("Mock packages only. Both formats, all 18 checks, retry and offline verification passed.")
 print("Rejected missing test inputs, duplicate modules, wrong identity, missing bundle, scripts, missing results, mismatch, timeout and changed payload. No external commands.")

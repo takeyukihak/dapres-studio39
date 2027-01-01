@@ -190,6 +190,19 @@ struct Bank {
         }
         old=mode;
     }
+    // Fixed pitch routing, after a settled sample in this block. The
+    // scaled gains and their peaks already include the group budget.
+    // Both RC stages still advance on every sample, in channel order.
+    void heldVeils(){
+        auto& pre=mode==1?stage:slider;
+        double carry=0.;
+        for(int j=0;j<4;++j){
+            const double local=pre.run(j,rail(at(j)*info[j]),ramp);
+            const double y=post.run(j,rail(carry+local),ramp);
+            out[j]=patched[j]?y*load:y;
+            carry=patched[j]?0.:y*(5.6/5.61);
+        }
+    }
     static constexpr double linksTau=100e3*10e-12;
     const double linksA=std::exp(-dt/linksTau),linksB=linksTau/dt*(1-linksA);
     double linksState[3]{},linksPrevious[3]{},linkLoad[6]{};
@@ -325,7 +338,15 @@ struct Bank {
     }
     uint32_t random=73331;
     double osc=0,lfo=0;
-    bool process(){
+    bool process(){return processBlock<-1>(nullptr,nullptr);}
+    // A fixed routing still advances every circuit sample and validates
+    // every jack. Its only consumer is the first voltage output.
+    template<int fixed,bool fixedInputs=false,class Feed>
+    bool processBlock(Feed feed,Vec<48>* pitch,bool prepared=false){
+        constexpr bool routed=fixed>=0;
+        static_assert(!fixedInputs||routed);
+        const int model=routed?fixed:type;
+        if(model!=type)return false;
         const auto& c=control;
         if(!(c[5]>=0&&c[5]<m&&c[6]>=0&&c[6]<m&&c[10]>=0&&c[10]<16))return false;
         const int ml=int(c[5]),mr=int(c[6]);
@@ -335,45 +356,65 @@ struct Bank {
         peaks.fill(0);volts[5]=c[7]?5:0;
         bool sine=false,lowFrequency=false;
         int channels[13];
-        for(int k=0;k<n;k++){
-            if(!(source[k]>=0&&source[k]<=9))return false;
-            channels[k]=int(source[k]);
-            if(!occupied[k]){sine|=source[k]==8;lowFrequency|=source[k]==6;}
+        if constexpr(!fixedInputs){
+            for(int k=0;k<n;k++){
+                if(!(source[k]>=0&&source[k]<=9))return false;
+                channels[k]=int(source[k]);
+                if(!occupied[k]){sine|=source[k]==8;lowFrequency|=source[k]==6;}
+            }
         }
-        if(type==1)prepareShades();
-        if(type==3)prepareLinks();
-        if(type==5)prepareEars();
+        // The direct bank supplies checked sources and fixed component
+        // values. A beat can still excite the pickup after preparation.
+        const bool reuse=fixedInputs&&prepared;
+        if(!reuse){
+            if(model==1)prepareShades();
+            if(model==3)prepareLinks();
+            if(model==5)prepareEars();
+        }else if(model==5&&control[11]){
+            sensor=1.;phase=0.;
+        }
         for(int i=0;i<48;i++){
-            random=1664525u*random+1013904223u;
-            volts[1]=inL[i]*5;volts[2]=inR[i]*5;volts[7]=5*(random/2147483648.-1);
-            if(lowFrequency||i==47)volts[6]=5*std::sin(tau*lfo);
-            if(sine||i==47)volts[8]=5*std::sin(tau*osc);
-            lfo+=c[4];osc+=c[3];
-            if(lfo>=1||lfo<0)lfo=std::fmod(lfo,1.);
-            if(osc>=1||osc<0)osc=std::fmod(osc,1.);
-            for(int j=0;j<n;j++){
+            if constexpr(!fixedInputs){
+                random=1664525u*random+1013904223u;
+                if constexpr(!routed){
+                    volts[1]=inL[i]*5;volts[2]=inR[i]*5;volts[7]=5*(random/2147483648.-1);
+                }
+                if(lowFrequency||i==47)volts[6]=5*std::sin(tau*lfo);
+                if(sine||i==47)volts[8]=5*std::sin(tau*osc);
+                lfo+=c[4];osc+=c[3];
+                if(lfo>=1||lfo<0)lfo=std::fmod(lfo,1.);
+                if(osc>=1||osc<0)osc=std::fmod(osc,1.);
+            }
+            if constexpr(routed)feed(i);
+            else for(int j=0;j<n;j++){
                 const double y=occupied[j]?jack[48*j+i]:channels[j]==9?dc[j]:volts[channels[j]];
                 input[j]=rail(y*trim[j],12);
             }
-            switch(type){
+            switch(model){
                 case 0:blinds(c[8]&&i);break;
                 case 1:shades();break;
-                case 2:veils(c[8]&&i,!i);break;
+                case 2:
+                    if constexpr(fixedInputs){
+                        if(i&&c[8]&&!tracking&&settled){heldVeils();break;}
+                    }
+                    veils(c[8]&&i,!i);break;
                 case 3:links();break;
                 case 4:kinks();break;
                 case 5:ears();break;
                 case 6:blades.tick(*this,c[8]&&i);break;
-                case 7:ripples.tick(*this,c[8]&&i);break;
-                case 8:shelves.tick(*this,c[8]&&i,i);break;
+                case 7:ripples.tick(*this,c[8]&&(i||reuse));break;
+                case 8:shelves.tick(*this,c[8]&&(i||reuse),i);break;
                 default:return false;
             }
-            for(int k=0;k<m;k++){
+            const int count=routed?outputs[model]:m;
+            for(int k=0;k<count;k++){
                 if(!std::isfinite(out[k]))return false;
-                raw[k*48+i]=out[k];
+                if constexpr(!routed)raw[k*48+i]=out[k];
             }
-            left[i]=out[ml]*.2;right[i]=out[mr]*.2;
+            if constexpr(routed)(*pitch)[i]=out[0];
+            else{left[i]=out[ml]*.2;right[i]=out[mr]*.2;}
         }
-        if(type<=3)mixerLamps();
+        if(!routed&&type<=3)mixerLamps();
         status={osc,lfo,double(random),double(tracking)};
         return true;
     }

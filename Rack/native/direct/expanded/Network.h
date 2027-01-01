@@ -15,7 +15,8 @@ struct NetworkPlan {
     // A single monitor uses its node's source slot. A many-source
     // pitch bus uses slot 5 for the destination.
     // A second Plaits needs its own identity across rewiring and edits.
-    static constexpr unsigned secondLead=29;
+    static constexpr unsigned secondLead=29,multiSlot=14;
+    bool multiMidi=false;
     std::array<unsigned,30> keys{};
     std::array<unsigned,28> order{};
     std::array<double,29> amount{};
@@ -95,7 +96,8 @@ struct Network {
         if(dirty&(1u<<11))stage.reset();
         if(dirty&(1u<<12))frame.reset();
         if(dirty&(1u<<13))stream.reset();
-        if(dirty&(1u<<14))multi.reset();
+        if(dirty&(1u<<NetworkPlan::multiSlot))multi.reset();
+        else multi.resetInput();
         if(dirty&(1u<<15))tide.reset();
         if(dirty&(1u<<16))slope.reset();
         if(dirty&(3u<<17))pair.reset();
@@ -105,12 +107,7 @@ struct Network {
         gain=0.;
     }
     template<class T> static double output(T& voice,const NetworkPlan& p,unsigned k,double bpm) noexcept {
-        voice.v=p.dial[k];voice.render(bpm);
-        return voice.volts[47];
-    }
-    template<class T> static double terminal(T& voice,double bpm) noexcept {
-        voice.render(bpm);
-        return voice.volts[47];
+        voice.v=p.dial[k];return voice.pitch(bpm);
     }
     bool render(const NetworkPlan& p,float* out,bool running,double tempo,double level) noexcept {
 #if defined(__clang__)
@@ -189,31 +186,54 @@ struct Network {
                 case 2:volts=output(body,p,k,rate);break;
                 case 3:volts=output(frost,p,k,rate);break;
                 case 4:volts=output(scatter,p,k,rate);break;
-                case 6:volts=terminal(warp,rate);break;
-                case 7:volts=terminal(peak,rate);break;
-                case 8:volts=terminal(grid,rate);break;
-                case 9:volts=terminal(branch,rate);break;
-                case 10:volts=terminal(edge,rate);break;
-                case 11:volts=terminal(stage,rate);break;
-                case 12:volts=terminal(frame,rate);break;
-                case 13:volts=terminal(stream,rate);break;
-                case 14:volts=terminal(multi,rate);break;
-                case 15:volts=terminal(tide,rate);break;
-                case 16:volts=terminal(slope,rate);break;
+                case 6:volts=warp.pitch(rate);break;
+                // The pitch bus samples the last voltage of each 48-frame
+                // interval. Each processor still advances the full block.
+                case 7:volts=peak.pitch(rate);break;
+                case 8:volts=grid.pitch(rate);break;
+                case 9:volts=branch.pitch(rate);break;
+                case 10:volts=edge.pitch(rate);break;
+                case 11:volts=stage.pitch(rate);break;
+                case 12:volts=frame.pitch(rate);break;
+                case 13:volts=stream.pitch(rate);break;
+                case 14:volts=multi.pitch(rate);break;
+                case 15:volts=tide.pitch(rate);break;
+                case 16:volts=slope.pitch(rate);break;
                 case 17:case 18:
-                    if(!paired&&!pair.render(rate))return false;
+                    if(!paired){
+                        // The first of these independent sources may be the
+                        // only one patched. Zero gain still advances its state.
+                        const auto end=p.order.begin()+p.count;
+                        const auto other=k==NetworkPlan::rings?NetworkPlan::marbles:NetworkPlan::rings;
+                        const bool both=std::find(p.order.begin()+j+1,end,other)!=end;
+                        if(both){
+                            if(!pair.render<true>(rate))return false;
+                        }else if(k==NetworkPlan::rings){
+                            if(!pair.render<true,false>(rate))return false;
+                        }else if(!pair.clockPitch(rate))return false;
+                    }
                     paired=true;volts=pair.volts[k-17][47];break;
                 default:
                     if(k<19)return false;
-                    if(!analog&&!circuits.render(rate))return false;
-                    analog=true;volts=circuits.volts[k-19][47];break;
+                    if(!analog){
+                        // Reordering or changing the amount keeps each source
+                        // alive. An added or removed source requires a restore.
+                        unsigned mask=0;
+                        for(unsigned i=j;i<p.count;++i){
+                            const unsigned source=p.order[i]-NetworkPlan::analogStart;
+                            if(source<9)mask|=1u<<source;
+                        }
+                        if(mask&&!circuits.render(rate,9,0.,mask))return false;
+                        analog=true;
+                    }
+                    volts=circuits.volts[k-19][47];break;
             }
             bus+=volts*p.amount[k];
         }
         if(!std::isfinite(bus)||!good())return false;
         dirty|=1u<<NetworkPlan::inflection;
         curve.render(tempo,bus);
-        if(!good())return false;
+        if(!curve.good())return false;
         for(int i=0;i<48;i++){
             gain+=.003*(level-gain);
             if(!std::isfinite(curve.left[i]+curve.right[i]))return false;

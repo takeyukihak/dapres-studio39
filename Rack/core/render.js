@@ -240,6 +240,25 @@ function rackPrime(){
  io.fill(0)
  rackStart()
 }
+// Only during pressure on the stopped receiver, keep the final wheel
+// and modulation value per channel at the same sample. Preserve order
+// across every other message, including pedal changes and key edges.
+function roomForMulti(m){
+ const q=m.queue
+ if(q.length<(m.rackEvent?1015:512))return
+ let mask=0,write=q.length
+ for(let i=q.length-1;i>=0;--i){
+  const e=q[i],kind=e[1]&240
+  if(e[0]!==m.frame||!(kind===224||kind===176&&e[2]===1))mask=0
+  else{
+   const bit=1<<((e[1]&15)+(kind===224?16:0))
+   if(mask&bit)continue
+   mask|=bit
+  }
+  q[--write]=e
+ }
+ if(write)q.splice(0,write)
+}
 function midi(status,a,b,keepAttack){
  const kind=status&240,ch=status&15,id=ch*128+a
  if(!voice)return
@@ -247,6 +266,7 @@ function midi(status,a,b,keepAttack){
  const on=kind===144&&b>0
  if(multi&&kind>=128&&kind<240){
   if(on){voice.hostMidi=true;voice.forced=false}
+  if(!voice.sleeping)roomForMulti(voice.midi)
   // Clear the receiving pedal before the controller reset. Multi
   // otherwise forgets its pedal state without releasing sustained keys.
   if(!voice.sleeping&&kind===176&&a===121&&sustain[ch])voice.midi.event([voice.midi.frame,status,64,0])

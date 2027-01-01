@@ -163,6 +163,64 @@ static int checkWideRack(const char* resources){
     }
     return 0;
 }
+static std::string sparseScene(rack::Machine& m,Profile& route,unsigned count,int edit){
+    const auto code=std::string("(()=>{const a=")+networkDefaults+
+        ",total="+std::to_string(count)+",edit="+std::to_string(edit)+R"JS(;
+        const nodes=[{key:"n29",p:a[5]}],edges=[];
+        for(let i=19;i<=28;i++)if(total&(1<<(i-19))){
+            const k=i<6?i-1:i;
+            nodes.push({key:"n"+i,p:a[k]});
+            edges.unshift({id:"w"+i,from:"n"+i,out:"0",to:"n29",input:"pitch",
+                amount:edit?((i*edit)%5-2)/16:.04});
+        }
+        return JSON.stringify({version:1,view:"hardware",nodes,edges,listen:"n29",
+            volume:.5,muted:false,sync:true,midi:"off",running:false})
+    })())JS";
+    auto text=read(m,code);
+    auto& p=route.network;p={};
+    p.dial={{{.34,.46,.38,.65,.45},{.43,.51,.55,.24,.25},{.33,.48,.71,.55,.27},
+             {.17,.45,.74,.68,.18},{.025,.58,.51,.98,.32}}};
+    p.keys[5]=129;
+    for(unsigned i=19;i<=28;i++)if(count&(1u<<(i-19))){
+        p.keys[i]=i+100;
+        p.amount[i]=edit?(int(i*edit%5)-2)/16.:.04;
+        p.order[p.count++]=i;
+    }
+    route.running=false;route.sync=true;route.volume=.5;
+    return text;
+}
+static int checkSparse(const char* resources){
+    rack::Machine source(resources);source.open();
+    auto voice=std::make_unique<Network>();
+    Profile p{};
+    for(unsigned total:{1023u,512u,1u,2u,4u,8u,16u,32u,64u,128u,256u,17u,98u,510u,255u,513u,993u,1023u}){
+        int differences=0,active=0;
+        const unsigned ticks=total==1023?1200:420;
+        auto text=sparseScene(source,p,total,0);
+        source.patch(text);source.reset();voice->reset();
+        for(unsigned i=0;i<ticks;++i){
+            if(i==134||i==831)source.patch(sparseScene(source,p,total,i==134?1:2));
+            float bpm=i<102?110.f:i<788?132.625f:i<1500?0.f:108.25f;
+            bool play=i<226||i>253;
+            source.io.fill(0);source.io[96]=bpm;source.io[97]=play;source.io[291]=2;
+            source.render();
+            float out[96];
+            if(!voice->render(p.network,out,play,bpm,.5))return 21;
+            for(int k=0;k<96;k+=2){
+                if(!std::isfinite(out[k]+out[k+1]))return 22;
+                if(out[k]||out[k+1])++active;
+                if(out[k]!=source.io[k]||out[k+1]!=source.io[k+1]){
+                    if(!differences)std::printf("first t=%u k=%d got=%.12g expected=%.12g\n",i,k,out[k],source.io[k]);
+                    ++differences;
+                }
+            }
+        }
+        std::printf("mask=%u frames=%u active=%d diff=%d\n",total,ticks*48,active,differences);
+        std::fflush(stdout);
+        if(!active||differences)return 23;
+    }
+    return 0;
+}
 static int stalled(const char* resources,int rate,int block,bool wait,bool full=false){
     std::vector<float> ref;
     int differences=0,live=0,active=0;
@@ -255,7 +313,8 @@ static int scoreRecall(const char* resources){
 }
 int main(int argc,char** argv){
     if(argc!=2)return 2;
-    int rc=checkWideRack(argv[1]);
+    int rc=checkSparse(argv[1]);
+    rc|=checkWideRack(argv[1]);
     rc|=scoreRecall(argv[1]);
     rc|=stalled(argv[1],48000,1024,true,true);
     for(int rate:{44100,48000,96000})rc|=stalled(argv[1],rate,rate==96000?1024:127,true);

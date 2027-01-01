@@ -23,6 +23,9 @@ subprocess.run(["pkgbuild","--root",stage,"--component-plist",meta,"--install-lo
 items=subprocess.check_output(["pkgutil","--payload-files",package],text=True).splitlines()
 for sub in ("Components","VST3"):
     assert len([s for s in items if s.lstrip("./").startswith(sub+"/") and s.endswith("/Contents/Info.plist")])==(1 if rack else 29)
-with open(package,"rb") as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+h=hashlib.sha256()
+with open(package,"rb") as f:
+    for block in iter(lambda:f.read(1048576),b''):h.update(block)
+digest=h.hexdigest()
 print(digest,package)
 package.with_suffix(".pkg.sha256").write_text(digest+"  "+package.name+"\n")

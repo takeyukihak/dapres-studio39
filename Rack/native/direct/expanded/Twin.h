@@ -20,8 +20,15 @@ struct Twin {
         voice.reset();clock.reset();marbles={};panel={};first=true;age=echo=0;beat=dc=other=0;phase={};envelope={};v={.31,.66,.62,.3,.22};
     }
     bool good() const noexcept {return voice.good()&&clock.good();}
+    bool clockPitch(double tempo) noexcept {
+        marbles.render<true>(clock,tempo);
+        if(!clock.good())return false;
+        volts[1][47]=marbles.voltage(0,47);
+        return true;
+    }
     // A pitch cable on Rings is sampled at the start of each half-block.
     // Retain the two signal lanes, including the delayed second strike.
+    template<bool finalOnly=false,bool withClock=true>
     bool render(double tempo,float* stereo=nullptr,double note=52.,
                 const double* pitch=nullptr,double amount=0.) noexcept {
         #if defined(__clang__)
@@ -34,7 +41,7 @@ struct Twin {
         constexpr std::array<float,16> controls={0,0,1,1,0,0,0,0,36,1,1,0,0,0,0,0};
         auto* c=voice.mem+voice.controlPtr;
         std::copy(controls.begin(),controls.end(),c);
-        if(!stereo)marbles.render(clock,tempo);
+        if(withClock&&!stereo)marbles.render<finalOnly>(clock,tempo);
         for(unsigned i=0;i<48;i+=24){
             panel.scan(v);
             c[4]=float(panel.chord);c[6]=0;c[7]=float(i);c[8]=36;c[9]=0;c[13]=0;
@@ -45,13 +52,17 @@ struct Twin {
             if(!good())return false;
             for(unsigned j=0;j<24;++j){
                 const double sample=voice.mem[out+j];
+                if(finalOnly&&i+j!=47){
+                    dc+=.0013*(sample-dc);
+                    continue;
+                }
                 const float value=lead::monitor(sample,dc);
                 if(stereo){
                     stereo[2*(i+j)]=value;
                     stereo[2*(i+j)+1]=lead::monitor(voice.mem[out+j+24],other);
                 }else{
                     volts[0][i+j]=5.*value;
-                    volts[1][i+j]=marbles.voltage(0,i+j);
+                    if constexpr(withClock)volts[1][i+j]=marbles.voltage(0,i+j);
                 }
             }
         }

@@ -4,6 +4,8 @@ set -euo pipefail
 status=0
 ln -sfn "$PWD/Derived/Resources" build/Resources
 if [ "$1" = rack ]; then
+   # Use the same absolute host deadlines for every real-time pass.
+   export RACK_HOST_CLOCK=1
    cmake --build build --target View_StudioRack --parallel 3 && build/View_StudioRack || status=1
    cmake --build build --target DapresProbe Rack_recall --parallel 3
    units=("$PWD"/Packages/Studio-Rack/*)
@@ -24,6 +26,7 @@ if [ "$1" = rack ]; then
        done
        build/Rack_recall "$item/Contents/Resources" "$fixture" || status=1
        RACK_BEADS_TAIL=1 RACK_COMPARE_PLAYBACK=1 RACK_RECALL_PATCH="$PWD/test-beads-tail.json" build/DapresProbe "$item" 48000 || status=1
+       RACK_COMPARE_PLAYBACK=1 RACK_LONG_STARTER=1 RACK_HOST_CLOCK=1 build/DapresProbe "$item" 48000 || status=1
    done
 else
    cmake --build build --target ShowPanels --parallel 3 || status=1

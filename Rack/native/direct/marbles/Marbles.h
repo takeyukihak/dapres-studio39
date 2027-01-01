@@ -10,7 +10,6 @@ namespace rack::direct {
 // Internal clock with no incoming jacks, recorded steps or learned scales.
 // Preserve every original gate and voltage sample for routing and meters.
 struct Marbles {
-    std::array<double,48> pitch{}, strum{};
     std::array<float,240> trace{};
     std::array<std::uint8_t,48> gates{};
     // The fifth dial and note affect the local audition oscillators only.
@@ -36,6 +35,10 @@ struct Marbles {
         if(!(x>0.))return 0;
         return static_cast<unsigned>(static_cast<float>(std::min(x,1.))*255.f);
     }
+    // In the fixed pitch bus only X1 at sample 47 is read. Advance
+    // all six clock blocks even in that case. Other routes retain
+    // all four voltage traces and every gate for the entire block.
+    template<bool finalX1=false>
     void render(Core& core, double tempo=0.) noexcept {
         float* const m=core.mem;
         auto* panel=m+core.controlPtr;
@@ -51,17 +54,18 @@ struct Marbles {
                                            12.*std::log2(effective/(extras[22]?120.:60.)));
         const double dial=v[3]>0.?std::min(v[3],1.):0.;
         const auto length=dial==0.&&extras[21]==1.?1u:2u+static_cast<unsigned>(std::round(14.*dial));
-        for(unsigned j=0;j<48;j+=8){
-            const auto first=core.clockblock(rate,length,float(v[0]),float(v[2]),float(v[1]),mode);
-            if(!core.good())return;
+        core.clockFrame(rate,length,float(v[0]),float(v[2]),float(v[1]),mode,
+                        [&](unsigned j,unsigned first) noexcept {
+            if constexpr(finalX1){
+                if(j==40)trace[5*47+1]=m[first+8+5*7+1];
+                return;
+            }
             std::copy_n(m+first+8,40,trace.data()+5*j);
             for(unsigned i=0;i<8;++i){
                 const unsigned n=j+i;
                 gates[n]=static_cast<std::uint8_t>(m[core.outGates+i]);
-                pitch[n]=voltage(1,n);
-                strum[n]=voltage(5,n);
             }
-        }
+        });
     }
 };
 }

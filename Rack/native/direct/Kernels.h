@@ -7,8 +7,7 @@
 #if !defined(WASM_RT_USE_MMAP) || WASM_RT_USE_MMAP
 #error The rack uses a checked linear memory.
 #endif
-#include "rt/wasm-rt-impl.h"
-#include "rt/wasm-rt-exceptions.h"
+#include "CheckedCall.h"
 #include "gen/core.h"
 #include "gen/clouds.h"
 #if !WASM_RT_STACK_DEPTH_COUNT || !WASM_RT_MEMCHECK_BOUNDS_CHECK || WASM_RT_INSTALL_SIGNAL_HANDLER
@@ -27,7 +26,7 @@ class Kernel {
 protected:
     Kernel(){
         wasm_rt_init();
-        if(wasm_rt_impl_try()){
+        if(RACK_DSP_TRY()){
             Free(&state);
             throw std::runtime_error("Processor initialization failed");
         }
@@ -68,7 +67,7 @@ protected:
     }
     template<class F> unsigned call(F f) noexcept {
         if(!valid)return 0;
-        if(wasm_rt_impl_try()){valid=false;return 0;}
+        if(RACK_DSP_TRY()){valid=false;return 0;}
         return f(&state);
     }
     unsigned output(std::uint32_t byte,unsigned count) noexcept {
@@ -116,8 +115,18 @@ struct Core final: Kernel<w2c_core,wasm2c_core_instantiate,wasm2c_core_free> {
     unsigned clockPart(unsigned part,float rate,unsigned length,float bias,float deja,float spread,unsigned mode) noexcept {
         return output(call([=](auto* p){return w2c_core_clockPart(p,part,rate,length,bias,deja,spread,mode);}),48);
     }
-    unsigned clockblock(float rate,unsigned length,float bias,float deja,float spread,unsigned mode) noexcept {
-        return output(call([=](auto* p){return w2c_core_clockblock(p,rate,length,bias,deja,spread,mode);}),48);
+    // The six consecutive clock calls share a trap boundary. Check every
+    // returned span, and consume it before the next call reuses the buffer.
+    template<class Copy> void clockFrame(float rate,unsigned length,float bias,float deja,
+                                        float spread,unsigned mode,Copy copy) noexcept {
+        call([&](auto* p) noexcept {
+            for(unsigned j=0;j<48;j+=8){
+                const auto first=output(w2c_core_clockblock(p,rate,length,bias,deja,spread,mode),48);
+                if(!good())break;
+                copy(j,first);
+            }
+            return 0u;
+        });
     }
     unsigned render(float position,float structure,float brightness,float damping,float note,unsigned hit,unsigned mode) noexcept {
         return output(call([=](auto* p){return w2c_core_render(p,position,structure,brightness,damping,note,hit,mode);}),48);

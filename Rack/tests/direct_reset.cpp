@@ -98,6 +98,51 @@ inline int continuity(const char* resources){
             tick(t,run,count,panic,false);
         }
     }
+    // A stopped transport may deliver controls and notes. Inactive
+    // intervals can avoid copying pristine processors, but a note,
+    // its decay or a failed first tick must force the next full reset.
+    unsigned restoreDiff=0,restoreBad=0,restoreFrames=0,restoreActive=0;
+    {
+        direct::Starter candidate,reference;
+        const Note pedals[]={{176,64,127},{224,0,90},{176,64,0}};
+        const Note on{144,59,100},offNote{128,59,0};
+        Audio got{},expected{};
+        for(unsigned j=0;j<24;++j){
+            auto profile=base;
+            profile.volume=.3+j*.02;
+            profile.running=j%6==4;
+            profile.receive=j%6!=5;
+            Watch w;
+            candidate.configure(profile);
+            reference.configure(profile);
+            candidate.reset();
+            // Exercise the full processor reset on every reference pass.
+            reference.map.reset();reference.strings.reset();reference.buffer.reset();
+            reference.reset();
+            restoreBad+=candidate.rendered;
+            const bool played=(j%6==2||j%6==3||j%6==4);
+            for(unsigned t=0;t<96;++t){
+                const bool transport=j%6==3&&t<55;
+                const Note* e=nullptr;
+                if(t==1)e=pedals;
+                if(t==2)e=pedals+1;
+                if(t==3&&(j%6==2||j%6==5))e=&on;
+                if(t==12)e=pedals+2;
+                if(t==30)e=&offNote;
+                const bool ok=candidate.render(got.data(),e,e?1:0,transport,108.);
+                const bool valid=reference.render(expected.data(),e,e?1:0,transport,108.);
+                restoreBad+=!ok||!valid;
+                restoreDiff+=std::memcmp(got.data(),expected.data(),sizeof(got))!=0;
+                for(float v:got){
+                    restoreBad+=!std::isfinite(v)||(!played&&v!=0.f);
+                    restoreActive+=v!=0.f;
+                }
+                restoreFrames+=48;
+            }
+            restoreBad+=candidate.rendered!=played;
+        }
+    }
+    std::printf("restores=24 frames=%u activeSamples=%u differentBlocks=%u stateErrors=%u\n",restoreFrames,restoreActive,restoreDiff,restoreBad);
     unsigned rejected=0;
     { Watch watch;live.render(sequence,sequence,notes.data(),65,false,110,true); }
     rejected+=!live.owns(sequence)&&live.owns(sequence-1);
@@ -146,7 +191,7 @@ inline int continuity(const char* resources){
 #if defined(RACK_CHECK_ALLOCATIONS)
     std::printf("allocations=%u frees=%u\n",allocations,frees);
 #endif
-    return queueOK!=2||n!=sequence*3+520||!awake||!zero||mismatch||prior||tail||bad||missing||rejected!=2||handoff!=8||!contained||!recovered||allocations||frees;
+    return restoreBad||restoreDiff||!restoreActive||queueOK!=2||n!=sequence*3+520||!awake||!zero||mismatch||prior||tail||bad||missing||rejected!=2||handoff!=8||!contained||!recovered||allocations||frees;
 }
 }
 

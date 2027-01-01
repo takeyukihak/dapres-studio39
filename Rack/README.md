@@ -1,6 +1,6 @@
 # D’APRÈS / Studio Rack
 
-**Studio Rack 0.8.3 · 83.72 / Mac development source**
+**Studio Rack 0.8.3 · 83.87 / Mac development source**
 
 > **Preview · Known audio dropouts**
 >
@@ -8,9 +8,21 @@
 >
 > Test in a copy of your project. If you hear a dropout, try a simpler patch or increase the audio buffer. A larger buffer adds latency and may still leave gaps. Listen back to each export. Avoid using this build on stage or in a recording session where a missed note would matter.
 >
-> Mac host testing of 83.72, distribution signing and notarization are pending.
+> Mac host testing of 83.87, distribution signing and notarization are pending.
+
+### Playback and timing
+
+The starter patch reads pitch at each of the two points where Resonance uses it. Trigger edges are still detected at every sample. Fixed circuit connections can share identical clock calculations. Each circuit keeps its own filter history and advances every sample. The host reads both channels together, including when a live performance crosses into a bounce.
+
+At 48 kHz the output follows the internal sample index directly. At other rates the four interpolation samples share a lookup when they fall inside the same block. Positions crossing a block boundary still resolve each sample separately. On the fixed pitch bus, the additional control sources still advance the full block and transfer only the final value the destination reads.
 
 ### Recovery after a missed deadline
+
+When you change a connection or start a bounce, the graph needs the timing of every note and control change. Rapid pitch bends and tempo changes used to fill the history even when each step carried just one event. Playback could still sound right while the next bounce started out of step.
+
+Direct playback now stores the timing of each millisecond separately from the MIDI events it carries. A change of tempo takes no MIDI space. Notes, bends and releases keep their order. An interval is accepted in full or reported as an overrun.
+
+The history holds up to 8,192 internal milliseconds and 131,072 event slots. Ordinary and offline requests reserve a full packet of 128 slots each. Dense input can reach the limit earlier. These limits do not guarantee uninterrupted playback. The graph must still process the history. The host buffer and reported latency are unchanged.
 
 Independent voices can continue advancing through a temporary backlog. This preserves their position for the next audible block and an immediate bounce. It cannot restore sound that the host has already missed. Under sustained load this can delay recovery. The normal limit is twelve windows of 64 internal ticks. If a batch reduces both the number of overdue intervals and the queue depth by its full length, that progress can extend recovery within the remaining queue headroom. A rising backlog cancels the extension. A long interruption can still leave the voices out of step.
 
@@ -42,11 +54,20 @@ Other connections, panel actions and unsupported settings use the existing graph
 
 A host can start an offline bounce during playback without resetting the rack. At that boundary the worker finishes queued input that is still available, including intervals still in the latency buffer and those whose output deadlines have passed. This preserves the state of the voices for the export. It cannot replace audio already missed during playback or recover input discarded before the switch. The host may wait for that work during the export.
 
+## Playback after editing while the host is idle
+
+Changing the view leaves the playback queue free for sound changes. Each page still reaches the editor and the saved state. The idle test switches views 256 times before resuming, holds the graph for 250 ms and compares the first notes and the subsequent bounce with a separate render. Both the starter and the 29-module patch include a volume-change control.
+
 ## Development checks for pitch modulation
 
-Up to 28 sources can modulate the pitch input of Inflection directly during playback. Each source can appear once. Output 0 from each source connects to Pitch with its own amount and polarity. This path requires the default programs, Listen on Inflection and MIDI set to Off. The five main dials on Plaits, Braids, Elements, Clouds and Beads can vary. The other instruments keep their default settings. Changes outside these conditions use the graph worker.
+Inflection samples the pitch bus once per millisecond. Each connected instrument still runs its complete synthesis and filtering cycle. For this route only, the monitor can omit output conversions between successive readings. A cable with its amount at zero still advances its source. The nine fixed circuits share their audition source and the reference output stays at five volts. The panel and stereo monitor use the full output path.
 
-The 29-instrument playback test covers this particular patch. Other patches can put a different load on the host. A rendered waveform can match an offline bounce even if the audio driver receives it late.
+
+Up to 28 sources can modulate the pitch input of Inflection directly during playback. Each source can appear once. Output 0 from each source connects to Pitch with its own amount and polarity. This path requires the default programs and Listen on Inflection. MIDI can be Off. With Multi in the patch, Auto or an explicit selection of that Multi also works. The five main dials on Plaits, Braids, Elements, Clouds and Beads can vary. The other instruments keep their default settings. Changes outside these conditions use the graph worker.
+
+The default Multi allocates notes across four voices. When only its first pitch output is patched, a new note assigned to another voice can leave that cable unchanged. Changing from Off to a MIDI receiver during playback returns the patch to the graph worker until a full restore.
+
+A long stream of pitch bend or modulation while stopped used to fill the receiver queue and discard an attack. Under pressure, the receiver keeps the last simultaneous pitch bend and modulation value per channel between other MIDI messages. Other dense message streams can still exhaust the queue. The 29-instrument playback test covers this particular patch. Other patches can put a different load on the host. A rendered waveform can match an offline bounce even if the audio driver receives it late.
 
 A full restore starts with the saved contour, including when the previous patch used a different contour or mode under the same key. Switching panel views preserves the sound. Changing which voices are present returns playback to the graph worker until a supported patch is restored. The plug-in prepares the additional voices at construction to handle project loads on a host background thread. This increases memory use even when the voices are idle.
 

@@ -49,6 +49,14 @@ struct LeadA final : Kernel<w2c_plaits,wasm2c_plaits_instantiate,wasm2c_plaits_f
         Kernel::reset();clock={};dc=rightDC=0.;volts.fill(0.);
     }
     void render(double bpm,float note=52.f,float* stereo=nullptr) noexcept {
+        process<false>(bpm,note,stereo);
+    }
+    // A modulation bus observes the last voltage of this interval.
+    // The DC filter and oscillator still run at their full rates.
+    double pitch(double bpm) noexcept {process<true>(bpm,52.f,nullptr);return volts[47];}
+private:
+    template<bool pitchOnly>
+    void process(double bpm,float note,float* stereo) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #endif
@@ -64,6 +72,9 @@ struct LeadA final : Kernel<w2c_plaits,wasm2c_plaits_instantiate,wasm2c_plaits_f
         for(int i=0;i<48;++i){
             const double l=mem[q+i],r=mem[q+96+i];
             const double mid=(l+r)*.5,side=(l-r)*v[4];
+            if constexpr(pitchOnly){
+                if(i<47){dc+=.0013*(mid+side-dc);continue;}
+            }
             const auto left=lead::monitor(mid+side,dc);
             volts[i]=5.*left;
             if(stereo){
@@ -91,6 +102,14 @@ struct LeadB final : Kernel<w2c_braids,wasm2c_braids_instantiate,wasm2c_braids_f
         Kernel::reset();clock={};phase=dc=0.;even=true;volts.fill(0.);
     }
     void render(double bpm,float note=52.f,float* stereo=nullptr) noexcept {
+        process<false>(bpm,note,stereo);
+    }
+    // A modulation bus observes the last voltage of this interval.
+    // The DC filter and oscillator still run at their full rates.
+    double pitch(double bpm) noexcept {process<true>(bpm,52.f,nullptr);return volts[47];}
+private:
+    template<bool pitchOnly>
+    void process(double bpm,float note,float* stereo) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #endif
@@ -116,6 +135,9 @@ struct LeadB final : Kernel<w2c_braids,wasm2c_braids_instantiate,wasm2c_braids_f
         if(!good()){volts.fill(0.);return;}
         for(int i=0;i<48;++i){
             const double a=mem[q+2*i],b=mem[q+2*i+1];
+            if constexpr(pitchOnly){
+                if(i<47){dc+=.0013*((a+b)*.5-dc);continue;}
+            }
             const auto sample=lead::monitor((a+b)*.5,dc);
             volts[i]=5.*sample;
             if(stereo)stereo[2*i]=stereo[2*i+1]=sample;

@@ -23,6 +23,8 @@ struct WarpVoice final : Kernel<w2c_warps,wasm2c_warps_instantiate,wasm2c_warps_
     }
     void reset() noexcept {Kernel::reset();static_cast<LocalInput&>(*this)={};v=stock;}
     void render(double bpm) noexcept {listen(bpm,52.,nullptr);}
+    double pitch(double bpm) noexcept {listen<true>(bpm,52.,nullptr);return volts[47];}
+    template<bool finalOnly=false>
     void listen(double bpm,double note,float* monitorOut) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
@@ -45,7 +47,7 @@ struct WarpVoice final : Kernel<w2c_warps,wasm2c_warps_instantiate,wasm2c_warps_
         for(int i=0;i<48;i++){
             const auto left=(double(mem[q+2*i])+mem[q+2*i+1])*.5;
             if(monitorOut)stereo(monitorOut,i,left,(double(mem[q+96+2*i])+mem[q+97+2*i])*.5);
-            else monitor(i,left);
+            else monitor<finalOnly>(i,left);
         }
     }
 };
@@ -116,6 +118,8 @@ struct PeakVoice final : Kernel<w2c_peaks,wasm2c_peaks_instantiate,wasm2c_peaks_
     }
     void reset() noexcept {Kernel::reset();v=initialV;static_cast<TriggerVoice&>(*this)={};}
     void render(double bpm) noexcept {listen(bpm,52.,nullptr);}
+    double pitch(double bpm) noexcept {listen<true>(bpm,52.,nullptr);return volts[47];}
+    template<bool finalOnly=false>
     void listen(double bpm,double note,float* stereo) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
@@ -130,7 +134,7 @@ struct PeakVoice final : Kernel<w2c_peaks,wasm2c_peaks_instantiate,wasm2c_peaks_
                                  std::clamp(v[2]+offset,0.,1.),v[3],0,time.second,time.hit);
         }),144);
         if(!good()){volts.fill(0);if(stereo)std::fill_n(stereo,96,0.f);return;}
-        for(unsigned i=0;i<48;i++)volts[i]=mem[trace+16*i+5];
+        for(unsigned i=finalOnly?47u:0u;i<48;i++)volts[i]=mem[trace+16*i+5];
         if(stereo)for(int i=0;i<48;i++){
             const double l=mem[q+i],r=mem[q+i+96];
             sample(stereo,i,l+.22*r,r+.22*l);
@@ -150,6 +154,8 @@ struct GridVoice final : Kernel<w2c_grids,wasm2c_grids_instantiate,wasm2c_grids_
     }
     void reset() noexcept {Kernel::reset();v=initialV;static_cast<DrumMonitor&>(*this)={};}
     void render(double bpm) noexcept {listen(bpm,52.,nullptr);}
+    double pitch(double bpm) noexcept {listen<true>(bpm,52.,nullptr);return volts[47];}
+    template<bool finalOnly=false>
     void listen(double bpm,double note,float* stereo) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
@@ -163,7 +169,7 @@ struct GridVoice final : Kernel<w2c_grids,wasm2c_grids_instantiate,wasm2c_grids_
             return w2c_grids_run(p,float(note),v[0],v[1],v[2],v[3],0,time.gate,time.hit);
         }),48);
         if(!good()){volts.fill(0);if(stereo)std::fill_n(stereo,96,0.f);return;}
-        for(unsigned i=0;i<48;i++)volts[i]=5.*mem[q+i];
+        for(unsigned i=finalOnly?47u:0u;i<48;i++)volts[i]=5.*mem[q+i];
         if(stereo)monitor<true>(mem+grid,note,v[2],v[3],stereo);
     }
 };
@@ -178,6 +184,8 @@ struct BranchVoice final : Kernel<w2c_branches,wasm2c_branches_instantiate,wasm2
     }
     void reset() noexcept {Kernel::reset();v=initialV;static_cast<DrumMonitor&>(*this)={};}
     void render(double bpm) noexcept {listen(bpm,52.,nullptr);}
+    double pitch(double bpm) noexcept {listen<true>(bpm,52.,nullptr);return volts[47];}
+    template<bool finalOnly=false>
     void listen(double bpm,double note,float* stereo) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
@@ -191,7 +199,7 @@ struct BranchVoice final : Kernel<w2c_branches,wasm2c_branches_instantiate,wasm2
             return w2c_branches_run(p,float(note),v[0],v[1],v[2],v[3],0,time.gate,time.hit);
         }),384);
         if(!good()){volts.fill(0);if(stereo)std::fill_n(stereo,96,0.f);return;}
-        for(unsigned i=0;i<48;i++)volts[i]=5.*mem[q+i];
+        for(unsigned i=finalOnly?47u:0u;i<48;i++)volts[i]=5.*mem[q+i];
         if(stereo)monitor<false>(mem+q,note,v[2],v[3],stereo);
     }
 };
@@ -207,6 +215,8 @@ struct EdgeVoice final : Kernel<w2c_edges,wasm2c_edges_instantiate,wasm2c_edges_
     }
     void reset() noexcept {Kernel::reset();v=initialV;static_cast<TriggerVoice&>(*this)={};dc=0.;}
     void render(double bpm) noexcept {listen(bpm,52.,nullptr);}
+    double pitch(double bpm) noexcept {listen<true>(bpm,52.,nullptr);return volts[47];}
+    template<bool finalOnly=false>
     void listen(double bpm,double note,float* stereo) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
@@ -228,7 +238,11 @@ struct EdgeVoice final : Kernel<w2c_edges,wasm2c_edges_instantiate,wasm2c_edges_
             if(stereo){
                 const double rounded=std::copysign(x-base<.5?base:base+1.,x);
                 stereo[2*i]=stereo[2*i+1]=lead::monitor(rounded/scale,dc);
-            }else volts[i]=lead::tap(std::floor(x+.5)/scale,dc);
+            }else{
+                const double signal=std::floor(x+.5)/scale;
+                if(finalOnly&&i!=47)dc+=.0013*(signal-dc);
+                else volts[i]=lead::tap(signal,dc);
+            }
         }
     }
 };

@@ -90,7 +90,7 @@ class Select {
         if(!root||!same(p["version"],base["version"])||root->hasProperty("actions")||
            !nodes.isArray()||nodes.size()<1||nodes.size()>29||
            !edges.isArray()||edges.size()+1!=nodes.size()||
-           !same(p["midi"],"off")||defaults.size()!=29)return false;
+           defaults.size()!=29)return false;
         out=Profile{};
         auto& plan=out.network;
         for(auto key:{"running","sync","muted"})if(root->hasProperty(key)&&!p[key].isBool())return false;
@@ -105,6 +105,8 @@ class Select {
         const bool pair=nodes.size()==2&&
             (same(nodes[0]["p"]["id"],defaults[0]["id"])||same(nodes[1]["p"]["id"],defaults[0]["id"]));
         const bool panel=nodes.size()==1||pair;
+        const bool enabled=!same(p["midi"],"off");
+        if(panel&&enabled)return false;
         juce::String names[29];
         for(int i=0;i<nodes.size();++i){
             const auto& row=nodes[i];const auto& settings=row["p"];
@@ -161,6 +163,14 @@ class Select {
             plan.amount[0]=double(wire["amount"]);
             return true;
         }
+        if(enabled){
+            // The default active Multi precedes all other automatic targets.
+            // Its unchanged preset and single path to Listen are required.
+            const unsigned key=plan.keys[NetworkPlan::multiSlot];
+            if(!key||(root->hasProperty("midi")&&!same(p["midi"],"auto")&&nodeId(p["midi"])!=key))
+                return false;
+            plan.multiMidi=true;
+        }
         if(!plan.keys[5]||nodeId(p["listen"])!=plan.keys[5])return false;
         unsigned ids[28]{},used=0;
         for(int i=0;i<edges.size();++i){
@@ -187,7 +197,7 @@ class Select {
 public:
     explicit Select(const std::string& initial):base(juce::JSON::parse(juce::String::fromUTF8(initial.c_str()))){}
     bool compile(const Value& p,Profile& out) const {
-        if(same(p["midi"],"off")&&network(p,out))return true;
+        if(network(p,out))return true;
         auto* o=p.getDynamicObject();
         if(!o||!same(p["version"],base["version"])||
            !p["nodes"].isArray()||p["nodes"].size()!=3||

@@ -3,6 +3,7 @@
 #include <array>
 #include <algorithm>
 #include <cstdint>
+#include <type_traits>
 
 namespace rack::direct {
 // Rings on the default rack receives the last key still held on any channel.
@@ -17,10 +18,11 @@ class Keys {
     std::array<bool,16> pedal{};
     int last=-1, sounding=-1, channel=-1, tail=0;
     bool transport=false, local=false, playing=false, manual=false, forced=false;
-    void start() noexcept {
-        if(!manual||last>=0)return;
+    bool start() noexcept {
+        if(!manual||last>=0)return false;
         manual=false;sounding=channel=-1;
         pedal.fill(false);bend.fill(0);
+        return true;
     }
     void erase(int id) noexcept {
         auto& key=down[id];
@@ -82,20 +84,27 @@ public:
     }
     // Play and the host have independent start edges. A panel Stop
     // retires the previous release, even with both edits in one tick.
-    void play(bool enabled) noexcept {
-        if(enabled==local)return;
+    bool play(bool enabled) noexcept {
+        if(enabled==local)return false;
         local=enabled;
-        if(local)start();
-        else tail=0;
+        if(local)return start();
+        tail=0;
+        return false;
     }
     template<class Event>
     State step(const Event* events,unsigned count,bool running) noexcept {
+        return advance(events,count,running,static_cast<void*>(nullptr));
+    }
+    template<class Event,class Receiver>
+    State advance(const Event* events,unsigned count,bool running,Receiver* receiver) noexcept {
         State out;
-        if(!transport&&running)start();
+        if(!transport&&running&&start()){
+            if constexpr(!std::is_void_v<Receiver>)receiver->clearHost();
+        }
         transport=running;
         // Suppress only attacks cancelled within this same render interval.
         std::array<unsigned,16> cancelled{};
-        for(unsigned i=1;i<count;++i){
+        if constexpr(std::is_void_v<Receiver>)for(unsigned i=1;i<count;++i){
             const auto& e=events[i];
             const int a=e.a&127;
             if((e.status&240)==176 && (a==120||a==123))cancelled[e.status&15]=i;
@@ -103,7 +112,13 @@ public:
         for(unsigned i=0;i<count;++i){
             const auto& e=events[i];
             const int kind=e.status&240,ch=e.status&15,a=e.a&127,b=e.b&127;
-            if(kind==144&&b&&i<cancelled[ch])continue;
+            if constexpr(std::is_void_v<Receiver>){
+                if(kind==144&&b&&i<cancelled[ch])continue;
+            }else{
+                // The MIDI receiver needs every event in order, even if
+                // an attack is cancelled in the same control interval.
+                receiver->input(kind,ch,a,b,pedal[ch]);
+            }
             event(kind,ch,a,b,out.resetGain);
         }
         out.run=running||local||last>=0||tail>0;

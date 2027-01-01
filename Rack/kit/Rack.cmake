@@ -6,7 +6,7 @@ set_source_files_properties("${RACK}/Screen.mm" PROPERTIES COMPILE_OPTIONS "-fob
 set_target_properties(DapresFramework PROPERTIES OBJCXX_STANDARD 17)
 target_link_libraries(DapresFramework PUBLIC "-framework WebKit" "-framework JavaScriptCore" "-framework Cocoa")
 juce_add_plugin(StudioRack
-    VERSION "0.8.3" BUILD_VERSION "83.72" COMPANY_NAME "D’APRÈS" COMPANY_WEBSITE "https://dapres-audio.com/"
+    VERSION "0.8.3" BUILD_VERSION "83.87" COMPANY_NAME "D’APRÈS" COMPANY_WEBSITE "https://dapres-audio.com/"
     BUNDLE_ID "com.dapres-audio.studiorack" PLUGIN_MANUFACTURER_CODE Dapr PLUGIN_CODE Dr80
     PRODUCT_NAME "Studio Rack" IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE NEEDS_MIDI_OUTPUT FALSE
     AU_SANDBOX_SAFE TRUE COPY_PLUGIN_AFTER_BUILD FALSE VST3_CATEGORIES Instrument Synth
@@ -15,8 +15,13 @@ juce_add_plugin(StudioRack
 # retain their complete firmware and scripting host in studio_host.
 set(rack_sources ${GENERATED})
 list(FILTER rack_sources EXCLUDE REGEX "/alt[^/]*[.]c$")
+set(rack_fixed_sources)
+foreach(path IN LISTS rack_sources)
+    get_filename_component(file "${path}" NAME)
+    list(APPEND rack_fixed_sources "host/rack-${file}")
+endforeach()
 add_library(RackKernels STATIC host/rt/wasm-rt-impl.c host/rt/wasm-rt-exceptions-impl.c
-    "${RACK}/Memory.c" ${rack_sources})
+    "${RACK}/Memory.c" ${rack_fixed_sources})
 target_include_directories(RackKernels PRIVATE host/rt host/gen)
 target_compile_definitions(RackKernels PRIVATE WASM_RT_USE_MMAP=0 _GNU_SOURCE
     wasm_rt_allocate_memory=rack_allocate_memory wasm_rt_free_memory=rack_free_memory)
@@ -35,15 +40,17 @@ add_executable(Rack_profile EXCLUDE_FROM_ALL "${CMAKE_CURRENT_LIST_DIR}/../tests
 target_compile_definitions(Rack_profile PRIVATE RACK_TRACE_LANES=1)
 target_link_libraries(Rack_profile PRIVATE RackNative)
 add_custom_target(RackChecks)
-foreach(check live stream duplicates parallel meters starter127 direct_recall direct_pause direct_controls direct_reset direct_boundary direct_handoff direct_listen direct_resume direct_idle direct_wiring direct_play direct_receiver direct_panels export_listen direct_network export_transition recovery_playback recovery_bounds)
+foreach(check live stream duplicates parallel meters starter127 direct_recall direct_commit direct_pause direct_controls direct_reset direct_boundary direct_handoff direct_listen direct_resume direct_idle direct_wiring direct_play direct_receiver direct_panels direct_multi direct_multi_queue direct_multi_play direct_multi_onset direct_views direct_pitch direct_circuits direct_history export_listen direct_network export_transition recovery_playback recovery_bounds)
     add_executable(Rack_${check} EXCLUDE_FROM_ALL "${CMAKE_CURRENT_LIST_DIR}/../tests/${check}.cpp")
     target_link_libraries(Rack_${check} PRIVATE RackNative)
     add_dependencies(RackChecks Rack_${check})
 endforeach()
 target_compile_definitions(Rack_direct_receiver PRIVATE RACK_PLAY_SELECTOR=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
 target_link_libraries(Rack_direct_receiver PRIVATE juce::juce_core)
-target_compile_definitions(Rack_direct_panels PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
-target_link_libraries(Rack_direct_panels PRIVATE juce::juce_core)
+foreach(check direct_panels direct_multi direct_multi_queue direct_multi_play direct_multi_onset direct_views)
+    target_compile_definitions(Rack_${check} PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+    target_link_libraries(Rack_${check} PRIVATE juce::juce_core)
+endforeach()
 target_compile_definitions(StudioRack PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_USE_FLAC=0 JUCE_USE_OGGVORBIS=0 JUCE_REPORT_APP_USAGE=0)
 target_link_libraries(StudioRack PRIVATE DapresFramework)
 add_custom_target(RackFormats DEPENDS StudioRack_AU StudioRack_VST3)

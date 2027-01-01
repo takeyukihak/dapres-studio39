@@ -59,6 +59,8 @@ public:
     }
     bool good() const noexcept {return Kernel::good()&&finite;}
     void listen(double bpm,double note,float* stereo) noexcept {render(bpm,note,stereo);}
+    double pitch(double bpm) noexcept {render<true>(bpm);return volts[47];}
+    template<bool finalOnly=false>
     void render(double bpm,double note=52.,float* stereo=nullptr) noexcept {
 #if defined(__clang__)
 #pragma clang fp contract(off)
@@ -88,6 +90,7 @@ public:
             dc+=.0013*(x-dc);
             const double y=x-dc;
             if(!std::isfinite(y)){finite=false;volts.fill(0.);return;}
+            if constexpr(finalOnly)if(i!=47)continue;
             const float monitor=y==0.?float(y):float(.58*std::tanh(.66*y));
             volts[i]=5.*monitor;
             if(stereo){

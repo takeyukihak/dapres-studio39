@@ -168,7 +168,7 @@ def rack_audio(units):
                     and all(f"Rack controllers {unit.name} rate={rate} channel={ch} wheel=ok pedal=ok" in lines
                             for ch in (1,16)), "Missing rack audio result")
         for wide, rates in ((False,(44100,48000,96000)),(True,(48000,96000))):
-            env = dict(base, RACK_COMPARE_PLAYBACK="1")
+            env = dict(base, RACK_COMPARE_PLAYBACK="1", RACK_HOST_CLOCK="1")
             if wide:
                 env["RACK_RECALL_PATCH"] = str(patch)
             block = 1024 if wide else 127
@@ -176,10 +176,30 @@ def rack_audio(units):
                 report = run(probe,unit,rate,env=env)
                 frames = ((2*rate+block-1)//block)*block
                 rows = [s for s in report.splitlines() if s.startswith("Rack playback ")]
+                timing = [s for s in report.splitlines() if s.startswith("Host timing ")]
+                require(len(timing)==1 and re.fullmatch(
+                        f"Host timing blocks={frames//block} arrived_late=0 finished_late=0 over_budget=0 "
+                        "affected=0 affected_lead_below_1ms=0 different_on_late_entry=0 different_on_late_exit=0 different_on_time=0",
+                        timing[0]), f"Timing failed for {unit.name} at {rate} Hz, {block} frames")
                 require(len(rows)==1 and rows[0].startswith(f"Rack playback {unit.name} rate={rate} block={block} ")
                         and f" frames={frames} differences=0 silent=0 longest_gap=0 first=-1 " in rows[0],
                         "Missing or mismatched rack playback comparison")
                 print("Playback matched", unit.suffix, rate, block, frames, flush=True)
+        env = dict(base, RACK_COMPARE_PLAYBACK="1", RACK_LONG_STARTER="1", RACK_HOST_CLOCK="1")
+        lines = run(probe,unit,48000,env=env).splitlines()
+        rows = [s for s in lines if s.startswith("Rack playback ")]
+        timing = [s for s in lines if s.startswith("Host timing ")]
+        transport = [s for s in lines if s.startswith("Starter transport ")]
+        require(len(rows)==1 and rows[0].startswith(f"Rack playback {unit.name} rate=48000 block=127 ")
+                and " frames=576000 differences=0 silent=0 longest_gap=0 first=-1 " in rows[0]
+                and transport == [f"Starter transport {unit.name} bpm=110 midi=off frames=576000 blocks=4536 "
+                                  "last=55 active_seconds_after_warmup=9"],
+                "Missing or incomplete rack transport comparison")
+        require(len(timing)==1 and re.fullmatch(
+                r"Host timing blocks=4536 arrived_late=0 finished_late=0 over_budget=0 "
+                r"affected=0 affected_lead_below_1ms=0 different_on_late_entry=0 different_on_late_exit=0 different_on_time=0",
+                timing[0]), "Missing or incomplete rack transport timing")
+        print(transport[0], timing[0], flush=True)
     require((digest(probe),digest(patch)) == reference, "Rack test inputs changed")
 
 def signed_rack(pkg, signature, expected=None, tested=None):

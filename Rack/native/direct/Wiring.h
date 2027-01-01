@@ -42,11 +42,11 @@ struct Wiring {
     bool complete() const noexcept {return strum.count&&left.count&&lag<=48;}
     template<class Map>
     void excite(const Map& clocks,float* volts,float* gate,float* prior) const noexcept {
-        for(unsigned i=0;i<48;++i){
-            const auto read=[&](unsigned p){return clocks.voltage(p,i);};
-            volts[i]=pitch.sample(read);
-            if(i<lag)gate[i]=prior[48-lag+i];
-        }
+        // Resonance reads pitch only at the start of each 24-sample
+        // half, but strum detects edges at every sample.
+        for(unsigned i=0;i<48;i+=24)
+            volts[i]=pitch.sample([&](unsigned p){return clocks.voltage(p,i);});
+        for(unsigned i=0;i<lag;++i)gate[i]=prior[48-lag+i];
         for(unsigned i=0;i<48;++i){
             prior[i]=strum.sample([&](unsigned p){return clocks.voltage(p,i);});
             if(i+lag<48)gate[i+lag]=prior[i];

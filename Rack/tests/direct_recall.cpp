@@ -4,6 +4,10 @@
 #include <vector>
 #include <functional>
 #include <thread>
+#include <algorithm>
+#include <cstring>
+#include <stdexcept>
+#include <utility>
 
 // Deliver one full input interval while the restore thread holds the edit
 // mutex. A held key has no second attack to repair a lost first event.
@@ -14,10 +18,16 @@ static void afterRecall(){
         host.join();
     }
 }
+static thread_local std::function<void()> atCommit;
+static void afterPost(){
+    if(atCommit){std::thread host(std::move(atCommit));atCommit={};host.join();}
+}
+#define RACK_AFTER_POST afterPost
 #define RACK_AFTER_RECALL afterRecall
 #define RACK_INLINE_STARTER 1
 #include "Stream.h"
 #undef RACK_AFTER_RECALL
+#undef RACK_AFTER_POST
 
 static int firstNote(const char* resources){
     constexpr int frames=128*48;
@@ -66,6 +76,69 @@ static int firstNote(const char* resources){
              <<" live active="<<audible<<" differences="<<differences<<std::endl;
     return !active||!audible||differences;
 }
+// Inject a held note between the editor commit and the following
+// bookkeeping. Include a consumed update and a pending one, and both
+// playback routes. The ordinary, non-overlapping capture is the reference.
+namespace receipt {
+using Audio=std::vector<float>;
+static void check(bool b,const char* msg){if(!b)throw std::runtime_error(msg);}
+static Audio take(const char* resources,bool overlap,bool offline,bool receiver,int first,bool graph){
+    auto s=std::make_unique<rack::Stream>(resources);
+    const auto stock=s->patch();
+    const int delay=s->prepare(48000,127,true);
+    constexpr int length=48*136;
+    Audio out(2*(length+delay));
+    rack::direct::Profile plan;
+    int pos=0;
+    auto play=[&](int n){
+        while(n--){
+            auto x=out.data()+2*pos++;
+            s->sample(x[0],x[1],110.f,false,offline);
+            check(std::isfinite(x[0])&&std::isfinite(x[1]),"nonfinite");
+        }
+    };
+    auto strike=[&]{
+        play(first);
+        s->event(144,62,99);
+        play(96);
+    };
+    auto drain=[&]{s->finishOfflineBlock();check(!s->misses()&&s->status().empty(),"error");};
+    if(receiver){
+        auto off=stock;
+        auto a=off.find("\"midi\":\"");check(a!=off.npos,"midi missing");
+        a+=8;off.replace(a,off.find('"',a)-a,"off");plan.receive=false;
+        s->apply(off,off,true,{},true,&plan);play(48);drain();plan.receive=true;
+    }
+    if(overlap)atCommit=strike;
+    // An actions array forces the real selector to use the graph.
+    const auto command=stock.substr(0,stock.size()-1)+",\"actions\":[]}";
+    if(graph)s->apply(command,stock,!receiver,{},true,nullptr);
+    else s->apply(stock,stock,!receiver,{},true,&plan);
+    if(!overlap)strike();
+    check(pos==first+96+(receiver?48:0),"injection");
+    drain();
+    while(pos<length+delay){play(std::min(192,length+delay-pos));drain();}
+    return out;
+}
+static int compare(const char* resources){
+    int failures=0;
+    for(bool graph:{false,true})for(bool receiver:{false,true})for(int first:{0,48}){
+        auto ref=take(resources,false,true,receiver,first,graph);
+        for(bool offline:{false,true}){
+            auto act=take(resources,true,offline,receiver,first,graph);
+            int active=0,expected=0,diff=0;
+            for(size_t i=0;i<act.size();i+=2){
+                active+=act[i]||act[i+1];expected+=ref[i]||ref[i+1];
+                diff+=std::memcmp(&ref[i],&act[i],2*sizeof(float))!=0;
+            }
+            std::cout<<"graph="<<graph<<" receiver="<<receiver<<" offline="<<offline<<" first="<<first<<" expected="<<expected<<" heard="<<active<<" diff="<<diff<<std::endl;
+            failures+=!expected||diff!=0;
+        }
+    }
+    return failures?1:0;
+}
+
+}
 int main(int argc,char**argv){
     if(argc!=2)return 2;
     auto s=std::make_unique<rack::Stream>(argv[1]);
@@ -74,6 +147,7 @@ int main(int argc,char**argv){
     constexpr int length=48000;
     std::vector<float> ref(length*2);
     int failed=firstNote(argv[1]);
+    failed+=receipt::compare(argv[1]);
     for(int mode=0;mode<5;++mode){
         int dif=0,first=-1,active=0;
         for(int pass=0;pass<2;++pass){

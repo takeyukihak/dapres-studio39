@@ -30,6 +30,16 @@ for key in modules:
     if (not offsets or len(offsets) != code.count("LOAD_DATA(instance->w2c_memory")
             or min(map(int, offsets)) < 16777216 or "instance->w2c_g0 = 16777216u;" not in code):
         raise ValueError("Unexpected initial stack layout: " + key)
+    # Fixed unshared storage cannot move during a call. Keep the
+    # explicit bounds check at each access and reuse the local size.
+    local = "WASM_RT_USE_LOCAL_MEMORY_BASE_SIZE && WASM_RT_USE_MMAP &&"
+    use_local = (code.count(local) == 1 and
+                 "#define IS_SINGLE_UNSHARED_DEFAULT32_MEMORY 1" in code and
+                 "if (UNLIKELY(a + (uint64_t)sizeof(t) > local_memory_size))" in code and
+                 "if (UNLIKELY(a + (uint64_t)sizeof(t) > mem->size))" in code)
+    if use_local:
+        code = code.replace(local, "WASM_RT_USE_LOCAL_MEMORY_BASE_SIZE &&")
+    (base / ("rack-" + key + ".c")).write_text(code)
     includes.append(f'#include "gen/{key}.h"')
     unit = "w2c_" + key
     declarations = re.findall(r"/\* export: '(\w+)' \*/\n(void|u32|f32) (w2c_\w+)\(w2c_\w+\*([^)]*)\);",h)
@@ -68,8 +78,7 @@ template = r'''// SPDX-License-Identifier: AGPL-3.0-only
 #if WASM_RT_USE_MMAP
  #error This translation unit must use the same checked memory as studio_host
 #endif
-#include "rt/wasm-rt-impl.h"
-#include "rt/wasm-rt-exceptions.h"
+#include "CheckedCall.h"
 @HEADERS@
 namespace rack {
 namespace {
@@ -115,7 +124,7 @@ JSValueRef invoke(JSContextRef ctx,JSObjectRef fn,JSObjectRef,size_t count,
         else a[i].f=static_cast<f32>(n);
     }
     auto* ptr=f->instance.get();
-    if(wasm_rt_impl_try())return fail(ctx,error,"Trapped DSP call");
+    if(RACK_DSP_TRY())return fail(ctx,error,"Trapped DSP call");
     switch(f->method){
 @CALLS@
     }
@@ -138,7 +147,7 @@ struct CallableClass {
 template<typename T, void (*Init)(T*), void (*Free)(T*), wasm_rt_memory_t* (*Memory)(T*)>
 JSValueRef create(JSContextRef ctx,unsigned first,unsigned end,JSValueRef* error){
     std::shared_ptr<T> instance(new T{},[](T* p){ Free(p); delete p; });
-    if(wasm_rt_impl_try())return fail(ctx,error,"DSP initialization failed");
+    if(RACK_DSP_TRY())return fail(ctx,error,"DSP initialization failed");
     Init(instance.get());
     auto* m=Memory(instance.get());
     if(!m || !m->data || !m->size || m->size>64ull*1024*1024 || m->size%sizeof(float))

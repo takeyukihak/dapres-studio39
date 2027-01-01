@@ -229,17 +229,14 @@ class Record {
   this.ready=!!this.held
   const v=this.view
   v.time=s.time;v.index=s.index;v.value=s.value;v.rhythmAlt=s.rhythmAlt
-  this.quantized=false
-  const plot=globalThis.nativeTrackPlot
-  if(plot){
-   const frame=plot(s.frame),ink=plot(s.ink),trace=plot(s.trace)
-   if(frame&&ink&&trace){
-    this.quantized=true;v.frame=frame;v.ink=ink;v.trace=trace
-    return v
-   }
+  // Reuse all three arrays. Only outgoing display coordinates
+  // are rounded. The audio, voltages and history stay untouched.
+  this.quantized=true
+  for(let i=0;i<256;i++)v.frame[i]=Math.round(s.frame[i]*100000)/100000
+  for(let i=0;i<32;i++){
+   v.ink[i]=Math.round(s.ink[i]*100000)/100000
+   v.trace[i]=Math.round(s.trace[i]*100000)/100000
   }
-  for(let i=0;i<256;i++)v.frame[i]=s.frame[i]
-  for(let i=0;i<32;i++){v.ink[i]=s.ink[i];v.trace[i]=s.trace[i]}
   return v
  }
 }

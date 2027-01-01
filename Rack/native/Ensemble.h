@@ -349,8 +349,20 @@ public:
     }
     std::string frame(){
         if(!committed)return Machine::frame();
-        auto a=pool->lanes[0]->frame(),b=pool->lanes[1]->frame();
-        JSValueRef args[]={JSValueMakeString(ctx,JSName(a)),JSValueMakeString(ctx,JSName(b))};
+        // Lane values belong to their own contexts. Keep only the detached
+        // strings while the receiving context joins the two panel packets.
+        struct Packet {
+            JSStringRef text;
+            explicit Packet(Machine& lane)
+                :text(JSValueToStringCopy(lane.ctx,lane.call(lane.frameFn),nullptr)){
+                if(!text)throw std::runtime_error("Missing panel data");
+            }
+            Packet(const Packet&)=delete;
+            Packet& operator=(const Packet&)=delete;
+            ~Packet(){JSStringRelease(text);}
+        };
+        Packet a(*pool->lanes[0]),b(*pool->lanes[1]);
+        JSValueRef args[]={JSValueMakeString(ctx,a.text),JSValueMakeString(ctx,b.text)};
         JSValueRef e=nullptr;
         auto r=JSObjectCallAsFunction(ctx,Pool::method(*this,"rackJoin"),nullptr,2,args,&e);check(e);
         return utf8(ctx,r);
