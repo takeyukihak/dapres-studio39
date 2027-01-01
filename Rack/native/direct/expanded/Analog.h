@@ -145,6 +145,14 @@ public:
         ::new (static_cast<void*>(this)) AnalogBank{};
     }
     bool good() const noexcept {return valid;}
+    void setKnobs(unsigned index,const std::array<double,5>& knobs) noexcept {
+        if(index>=9)return;
+        auto& b=banks[index];
+        if(b.v!=knobs){
+            b.v=knobs;b.control[2]=knobs[4];
+            prepared&=~(1u<<index);
+        }
+    }
     // A single panel listens to its own monitor pair. The first socket
     // has no receiver. Advance only that circuit and its audition source.
     bool listen(unsigned index,const std::array<double,5>& knobs,double bpm,double level,

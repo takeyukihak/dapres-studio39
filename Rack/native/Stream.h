@@ -616,6 +616,12 @@ class Stream {
     bool selective=false;
     unsigned headroom=0;
     std::atomic<unsigned> overruns{0},revision{0};
+    // A background graph result can be late while a covered native
+    // sample is available. Retain the original strict overrun diagnostic,
+    // and separately count output frames that lacked a required sample.
+    std::atomic<std::uint64_t> unavailableFrames{0};
+    static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
+
     std::thread worker;
     std::condition_variable ready;
     bool started=false;
@@ -977,19 +983,20 @@ class Stream {
             }
         }
     }
-    const float* stereoBlock(long long tick)const noexcept {
+    const float* stereoBlock(long long tick,bool& missing)const noexcept {
         static constexpr float silence[96]{};
 #if defined(RACK_INLINE_STARTER)
         if(onHost&&(readOnHost?onHost->owns(tick):onHost->live(tick)))
             return onHost->pairAt(48*tick);
 #endif
         const auto& b=window[tick%3];
-        return b.tick==tick?b.samples:silence;
+        if(b.tick==tick)return b.samples;
+        missing=true;return silence;
     }
-    const float* pairAt(long long n)const noexcept {
+    const float* pairAt(long long n,bool& missing)const noexcept {
         static constexpr float silence[2]{};
         if(n<0)return silence;
-        return stereoBlock(n/48)+2*(n%48);
+        return stereoBlock(n/48,missing)+2*(n%48);
     }
 public:
     explicit Stream(std::string path,Ensemble::Scheduling policy=Ensemble::Scheduling::automatic)
@@ -1121,6 +1128,7 @@ public:
         return f;
     }
     unsigned misses()const{return overruns.load();}
+    std::uint64_t missingFrames()const noexcept{return unavailableFrames.load(std::memory_order_relaxed);}
     std::string status(){
         std::lock_guard<std::mutex> lock(mutex);
         if(!error.empty())return error;
@@ -1162,6 +1170,7 @@ public:
 #if defined(RACK_INLINE_STARTER)
         if(onHost)onHost->reset();
 #endif
+        unavailableFrames.store(0,std::memory_order_relaxed);
         wasOffline=false;afterGap=0;exportFrom.store(-1,std::memory_order_release);
         ++epoch;pending=0;expired.store(-1);input.reset();desired.store(epoch);inputTick=hostPos=0;lastRead=received=submitted=-1;next=Result{};
         for(auto& frame:window)frame=Result{};
@@ -1266,12 +1275,14 @@ public:
         readOnHost=!offline&&bool(onHost);
 #endif
         if(hostPos<=delay||fatal){l=r=0;return;}
+        bool missing=false;
+        auto countMissing=[&]() noexcept {if(missing)unavailableFrames.fetch_add(1,std::memory_order_relaxed);};
         if(rate==48000.){
             const auto n=hostPos-1-delay;
             const auto tick=n/48;
             readUntil(tick,tick,offline);
-            const float* pair=stereoBlock(tick)+2*(n%48);
-            l=pair[0];r=pair[1];return;
+            const float* pair=stereoBlock(tick,missing)+2*(n%48);
+            l=pair[0];r=pair[1];countMissing();return;
         }
         double pos=double(hostPos-1-delay)*48000./rate;
         auto n=(long long)pos;auto x=float(pos-double(n));
@@ -1280,8 +1291,8 @@ public:
             // fractional sample. At 48 kHz or below it is already past.
             const auto first=rate<=48000.0?n/48:(n-1)/48;
             readUntil(first,n/48,offline);
-            const auto* pair=pairAt(n);
-            l=pair[0];r=pair[1];return;
+            const auto* pair=pairAt(n,missing);
+            l=pair[0];r=pair[1];countMissing();return;
         }
         readUntil((n-1)/48,(n+2)/48,offline);
         // Adjacent taps may come from different renderers at a transition.
@@ -1289,15 +1300,15 @@ public:
         // Keep the per-tap lookup at a boundary, including the first sample.
         const auto offset=n%48;
         const bool interior=offset>=1&&offset<=45;
-        const auto* here=stereoBlock(n/48)+2*offset;
-        const auto* prev=interior?here-2:pairAt(n-1);
-        const auto* following=interior?here+2:pairAt(n+1);
-        const auto* last=interior?here+4:pairAt(n+2);
+        const auto* here=stereoBlock(n/48,missing)+2*offset;
+        const auto* prev=interior?here-2:pairAt(n-1,missing);
+        const auto* following=interior?here+2:pairAt(n+1,missing);
+        const auto* last=interior?here+4:pairAt(n+2,missing);
         auto cubic=[&](int c){
             auto a=prev[c],b=here[c],d=following[c],e=last[c];
             return b+0.5f*x*((d-a)+x*((2*a-5*b+4*d-e)+x*(3*(b-d)+e-a)));
         };
-        l=cubic(0);r=cubic(1);
+        l=cubic(0);r=cubic(1);countMissing();
     }
 };
 }

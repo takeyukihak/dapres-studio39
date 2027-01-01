@@ -85,7 +85,7 @@ struct CurveVoice {
         for(unsigned i=0;i<48;++i){stereo[2*i]=left[i];stereo[2*i+1]=right[i];}
     }
     void render(double bpm,double pitchBus) noexcept {
-        process(bpm,std::clamp(43.+pitchBus*12.,12.,105.),{.5,.5,.75,.5,1.});
+        process(bpm,std::clamp(43.+pitchBus*12.,12.,105.),v);
     }
     void process(double bpm,double note,const std::array<double,5>& controlsV) noexcept {
 #if defined(__clang__)

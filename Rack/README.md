@@ -1,6 +1,6 @@
 # D’APRÈS / Studio Rack
 
-**Studio Rack 0.8.3 · 83.87 / Mac development source**
+**Studio Rack 0.8.3 · 83.88 / Mac development source**
 
 > **Preview · Known audio dropouts**
 >
@@ -8,7 +8,13 @@
 >
 > Test in a copy of your project. If you hear a dropout, try a simpler patch or increase the audio buffer. A larger buffer adds latency and may still leave gaps. Listen back to each export. Avoid using this build on stage or in a recording session where a missed note would matter.
 >
-> Mac host testing of 83.87, distribution signing and notarization are pending.
+> Mac host testing of 83.88, distribution signing and notarization are pending.
+
+### Dial edits on a fixed pitch bus
+
+Build 83.88 is a development candidate. With a fixed set of sources feeding the pitch input of Inflection, moving the five main dials on any of the 29 panels now keeps the direct renderer running. Previously, an edit on 24 of the panels could transfer playback to the graph worker. If that worker was late, restoring the dial did not recover direct playback.
+
+The regression tests check the dial destination and compare both channels with an independent bounce while deliberately holding back the worker. A separate timed run changes the dials every half second. It reports missing output frames, worker misses and callback time separately. An unchanged voltage or a closed gate may leave the monitored sound unchanged. These checks do not establish glitch-free playback on other routings or in a DAW.
 
 ### Playback and timing
 

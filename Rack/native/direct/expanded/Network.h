@@ -20,7 +20,7 @@ struct NetworkPlan {
     std::array<unsigned,30> keys{};
     std::array<unsigned,28> order{};
     std::array<double,29> amount{};
-    std::array<std::array<double,5>,5> dial{};
+    std::array<std::array<double,5>,29> dial{};
     unsigned count=0;
     static constexpr unsigned plaits=0,braids=1,inflection=5,rings=17,marbles=18,analogStart=19,reference=28,noPanel=29;
     unsigned panel=noPanel;
@@ -186,21 +186,23 @@ struct Network {
                 case 2:volts=output(body,p,k,rate);break;
                 case 3:volts=output(frost,p,k,rate);break;
                 case 4:volts=output(scatter,p,k,rate);break;
-                case 6:volts=warp.pitch(rate);break;
+                case 6:volts=output(warp,p,k,rate);break;
                 // The pitch bus samples the last voltage of each 48-frame
                 // interval. Each processor still advances the full block.
-                case 7:volts=peak.pitch(rate);break;
-                case 8:volts=grid.pitch(rate);break;
-                case 9:volts=branch.pitch(rate);break;
-                case 10:volts=edge.pitch(rate);break;
-                case 11:volts=stage.pitch(rate);break;
-                case 12:volts=frame.pitch(rate);break;
-                case 13:volts=stream.pitch(rate);break;
-                case 14:volts=multi.pitch(rate);break;
-                case 15:volts=tide.pitch(rate);break;
-                case 16:volts=slope.pitch(rate);break;
+                case 7:volts=output(peak,p,k,rate);break;
+                case 8:volts=output(grid,p,k,rate);break;
+                case 9:volts=output(branch,p,k,rate);break;
+                case 10:volts=output(edge,p,k,rate);break;
+                case 11:volts=output(stage,p,k,rate);break;
+                case 12:volts=output(frame,p,k,rate);break;
+                case 13:volts=output(stream,p,k,rate);break;
+                case 14:volts=output(multi,p,k,rate);break;
+                case 15:volts=output(tide,p,k,rate);break;
+                case 16:volts=output(slope,p,k,rate);break;
                 case 17:case 18:
                     if(!paired){
+                        if(p.keys[NetworkPlan::rings])pair.v=p.dial[NetworkPlan::rings];
+                        if(p.keys[NetworkPlan::marbles])pair.marbles.v=p.dial[NetworkPlan::marbles];
                         // The first of these independent sources may be the
                         // only one patched. Zero gain still advances its state.
                         const auto end=p.order.begin()+p.count;
@@ -221,7 +223,7 @@ struct Network {
                         unsigned mask=0;
                         for(unsigned i=j;i<p.count;++i){
                             const unsigned source=p.order[i]-NetworkPlan::analogStart;
-                            if(source<9)mask|=1u<<source;
+                            if(source<9){mask|=1u<<source;circuits.setKnobs(source,p.dial[p.order[i]]);}
                         }
                         if(mask&&!circuits.render(rate,9,0.,mask))return false;
                         analog=true;
@@ -232,6 +234,7 @@ struct Network {
         }
         if(!std::isfinite(bus)||!good())return false;
         dirty|=1u<<NetworkPlan::inflection;
+        curve.v=p.dial[NetworkPlan::inflection];
         curve.render(tempo,bus);
         if(!curve.good())return false;
         for(int i=0;i<48;i++){

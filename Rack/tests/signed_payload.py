@@ -13,7 +13,7 @@ Failure = api["Failure"]
 team = "ABCD123456"
 installer = f"Developer ID Installer: Test ({team})"
 app = f"Developer ID Application: Test ({team})"
-version, build = "0.8.3", "83.87"
+version, build = "0.8.3", "83.88"
 calls, submissions = [], []
 fault = ""
 def payload(base):

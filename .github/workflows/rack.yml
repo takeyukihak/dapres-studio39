@@ -1,7 +1,7 @@
 name: Studio Rack / macOS
 on:
   push:
-    branches: [studio-rack]
+    branches: [studio-rack, rack-fix-83-88]
 permissions:
   contents: read
 jobs:

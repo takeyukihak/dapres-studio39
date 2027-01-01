@@ -3,7 +3,10 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <locale>
 #include <memory>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 #include <atomic>
@@ -27,6 +30,22 @@ static std::string read(rack::Machine& m,const std::string& expr){
     JSValueRef error=nullptr;
     auto result=JSEvaluateScript(m.ctx,rack::JSName(expr),nullptr,nullptr,1,&error);
     m.check(error);return m.utf8(m.ctx,result);
+}
+// Read every source and the destination from the same stock settings
+// as the reference graph. The audio I/O buffer would round them to float.
+static const auto& stockDials(rack::Machine& m){
+    static const auto preset=[&m]{
+        decltype(NetworkPlan::dial) values{};
+        const auto expr=std::string("(")+networkDefaults+").map(p=>p.v.join(' ')).join(' ')";
+        std::istringstream input(read(m,expr));
+        input.imbue(std::locale::classic());
+        for(auto& row:values)for(double& v:row)
+            if(!(input>>v))throw std::runtime_error("Missing stock knob value");
+        input>>std::ws;
+        if(!input.eof())throw std::runtime_error("Extra stock knob value");
+        return values;
+    }();
+    return preset;
 }
 // Use nonconsecutive identifiers. The outgoing cables are stored in
 // reverse order, the sources play in lexical order and the score is last.
@@ -58,9 +77,7 @@ static std::string fixture(rack::Machine& m,Profile& route,int mask,int edit){
             volume:.5,muted:edit%7===3,sync:edit%4!==2,midi:'off',running:edit%3===0})
     })())JS";
     const auto text=read(m,prefix);
-    // Use the decimal start values, not a float-rounded approximation.
-    p.dial={{{.34,.46,.38,.65,.45},{.43,.51,.55,.24,.25},{.33,.48,.71,.55,.27},
-             {.17,.45,.74,.68,.18},{.025,.58,.51,.98,.32}}};
+    p.dial=stockDials(m);
     if(edit)for(int k=0;k<5;k++)for(int i=0;i<5;i++)p.dial[k][i]=m.io[100+k*5+i];
     return text;
 }
@@ -115,8 +132,7 @@ static std::string pitchScene(rack::Machine& m,Profile& route,unsigned count,int
     })())JS";
     auto text=read(m,code);
     auto& p=route.network;p={};
-    p.dial={{{.34,.46,.38,.65,.45},{.43,.51,.55,.24,.25},{.33,.48,.71,.55,.27},
-             {.17,.45,.74,.68,.18},{.025,.58,.51,.98,.32}}};
+    p.dial=stockDials(m);
     p.keys[5]=129;
     p.count=count;
     for(unsigned i=1;i<=count;i++){
@@ -178,8 +194,7 @@ static std::string sparseScene(rack::Machine& m,Profile& route,unsigned count,in
     })())JS";
     auto text=read(m,code);
     auto& p=route.network;p={};
-    p.dial={{{.34,.46,.38,.65,.45},{.43,.51,.55,.24,.25},{.33,.48,.71,.55,.27},
-             {.17,.45,.74,.68,.18},{.025,.58,.51,.98,.32}}};
+    p.dial=stockDials(m);
     p.keys[5]=129;
     for(unsigned i=19;i<=28;i++)if(count&(1u<<(i-19))){
         p.keys[i]=i+100;

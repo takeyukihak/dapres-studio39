@@ -134,9 +134,6 @@ class Select {
                     plan.panel=unsigned(slot);
                     plan.panelNote=double(note);
                 }
-            }else if(slot>=5){
-                if(!same(settings,ref))return false;
-                continue;
             }
             auto* wanted=ref.getDynamicObject();
             if(!wanted||params->getProperties().size()!=wanted->getProperties().size())return false;

@@ -23,6 +23,10 @@ build/Rack_direct_panels Derived/Resources
 build/Rack_export_listen Derived/Resources
 build/Rack_direct_network Derived/Resources
 build/Rack_direct_views Derived/Resources test-29-active.json
+build/Rack_deadline_coverage Derived/Resources test-29-active.json
+build/Rack_knob_coverage Derived/Resources test-29-active.json 44100
+build/Rack_knob_coverage Derived/Resources test-29-active.json 48000
+build/Rack_knob_coverage Derived/Resources test-29-active.json 96000
 build/Rack_direct_pitch
 build/Rack_direct_circuits
 node Derived/Rack/tests/live.mjs
@@ -41,4 +45,7 @@ node Derived/Rack/tests/demand.mjs Derived/Resources/core.js
 node Derived/Rack/tests/fixtures.mjs | build/Rack_duplicates Derived/Resources
 node Derived/Rack/tests/independent.mjs
 build/Rack_parallel Derived/Resources test-29-active.json test-split-*.json test-29-linked.json test-32.json test-midi.json
+status=0
+build/Rack_pace_controls Derived/Resources test-29-active.json 48000 1024 || status=1
 bash Rack/kit/live.sh
+exit "$status"
