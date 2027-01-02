@@ -1,11 +1,15 @@
 # D’APRÈS / Studio 39
 
+**Windows x64 0.7.5 · VST3 · Imprint**
+
+All 15 instruments and 14 effects are available as individual VST3 plug-ins in one ZIP. This branch contains the Windows build. See [Windows build and verification](Native/windows/README.md) for instructions. The Windows plug-ins are unsigned. Keep each `.vst3` folder intact when copying it into `C:\Program Files\Common Files\VST3`. Studio Rack is developed separately.
+
 **Mac 0.7.5 · build 75.2 · Imprint**  
 15 instruments and 14 audio effects · Audio Units v2 and VST3
 
 [Download for Mac](https://dapres-audio.com/mac/) · [Play Imprint](https://dapres-audio.com/play/imprint39/?model=slack#rings) · [Essay](https://dapres-audio.com/after.html) · [Visual identity](https://dapres-audio.com/identity.html) · [Report a bug](https://dapres-audio.com/report/)
 
-All 29 plug-ins are free. No account, email address or activation is required. Each installer includes AUv2 and VST3 for Apple silicon and Intel on macOS 12 or later. For a smaller download, choose an individual plug-in.
+All 29 plug-ins are free. No account, email address or activation is required. Each Mac installer includes AUv2 and VST3 for Apple silicon and Intel on macOS 12 or later. For a smaller download, choose an individual plug-in.
 
 **Updating Frost from 0.7.3 or earlier** · 44 factory voices changed in 0.7.4. Render tracks that use those voices before updating, and keep the earlier project and installer. [Read the changes](CHANGELOG.md).
 
@@ -21,7 +25,7 @@ Twenty-eight studies begin with Mutable Instruments designs. The twenty-ninth, I
 
 In the browser, open **Slack** in Resonance. The silver marks follow the vibrating plate. Red follows a loose fitting. A yellow stroke records a millisecond in which the two touched. Raise Structure and listen to the rattle disappear while the note continues. The opening image uses a separate simulation and produces no sound. During play the image follows the instrument. Difference monitors the subtraction while the diagram follows Imprint.
 
-The Mac collection uses individual DAW instruments and effects. Signal paths, available inputs and controls differ from the browser rack. In the shared editors, changing the program also changes the visible controls. Returning an alternate control to Auto restores its program value. A static blue drawing identifies the signal path, and the adjacent indicator follows output.
+The desktop collection uses individual DAW instruments and effects. Signal paths, available inputs and controls differ from the browser rack. In the shared editors, changing the program also changes the visible controls. Returning an alternate control to Auto restores its program value. A static blue drawing identifies the signal path, and the adjacent indicator follows output.
 
 ## Imprint in the plug-in
 
@@ -29,11 +33,11 @@ Open the same study twice. In one instance, change a single note or vary the inp
 
 [Read the 29 prints](Native/imprint/README.md) · [Mac measurements](Checks/Imprint-macOS.tsv) · [Linux measurements](Checks/Imprint.tsv) · [Test conditions](Checks/Scope.md)
 
-## Build and verify
+## Build and verify on Mac
 
 The Mac build passed all 90 Imprint checks. With the editor open and closed, the two instances produced identical audio across 10,525,252 channel samples. These offline checks use the audio sample clock. Physical display latency and individual DAW behaviour are outside their scope.
 
-For a local build, start at the root of a clean checkout on a Mac. The build writes its own measurements to `Native/build-mac/Imprint.tsv`.
+For a local build, use a clean checkout of the [original Mac source](https://github.com/takeyukihak/dapres-studio39/tree/b6040bc4d72ca886b344c73208e83893323f1c2d) on a Mac. The original manifests describe that tree. The build writes its own measurements to `Native/build-mac/Imprint.tsv`.
 
 ```sh
 shasum -a 256 -c SHA256SUMS

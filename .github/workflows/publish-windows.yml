@@ -1,0 +1,99 @@
+name: Publish Studio 39 for Windows
+on:
+  push:
+    branches: [windows/vst3-0.7.5]
+    paths: ['.github/workflows/publish-windows.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency: studio39-windows-075
+jobs:
+  publish:
+    if: github.repository == 'takeyukihak/dapres-studio39' && github.ref == 'refs/heads/windows/vst3-0.7.5'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RUN: '53233250432'
+      SOURCE: '4aaf0276417de166cff7a129a1d68ee4e2fbf88e'
+      HASH: 'f956af9174fd585c902b0a9cd1361804efc587850ab8e71036e214d655199d36'
+      TAG: 'windows-0.7.5.1'
+      FILE: Dapres-Windows-0.7.5-VST3.zip
+    steps:
+      - name: Retrieve only the tested collection
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '[.head_sha, .head_branch, .path, .conclusion] | join(" ")')" = "$SOURCE windows/vst3-0.7.5 .github/workflows/windows-vst3.yml success"
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n Dapres-0.7.5-Windows -D out
+          cd out
+          test "$(cat "$FILE.sha256")" = "$HASH  $FILE"
+          sha256sum -c "$FILE.sha256"
+      - name: Confirm all plug-in names, binaries and measurements
+        working-directory: out
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import csv, hashlib, io, math, os, zipfile
+          names = "Facet Alloy Matter Duet Relief Fork Pixel Fold Accord Crest Current Resonance Map Reference Inflection Frost Scatter Contact Quartet Press Divide Liquid Strata Polarity Balance Aperture Logic Junction Impact".split()
+          rates = ["44100", "48000", "96000"]
+          f = Path(os.environ['FILE'])
+          print(f, f.stat().st_size, "bytes")
+          with zipfile.ZipFile(f) as z:
+              assert z.testzip() is None
+              files = z.namelist()
+              assert len(files) == len(set(files))
+              assert all(".." not in p.split("/") and not p.startswith("/") and "\\" not in p for p in files)
+              for doc in ("Credits.txt", "Notices.txt", "README.txt", "LICENSE", "report.tsv"):
+                  assert z.getinfo(doc).file_size > 0
+              paths = {n:f"Dapres/{n}.vst3/Contents/x86_64-win/{n}.vst3" for n in names}
+              assert set(paths.values()) == {p for p in files if p.endswith(".vst3")}
+              sums = {n:hashlib.sha256(z.read(path)).hexdigest() for n,path in paths.items()}
+              assert len(set(sums.values())) == 29
+              data = z.read("report.tsv")
+              rows = list(csv.DictReader(io.StringIO(data.decode("utf8")), delimiter="\t"))
+              assert len(rows) == 87
+              assert {(r["product"], r["rate"]) for r in rows} == {(n,hz) for n in names for hz in rates}
+              for r in rows:
+                  assert r["status"] == "PASS" and r["recall"] == "ok" and r["block"] == "127"
+                  assert r["dll_sha256"] == sums[r["product"]]
+                  assert r["inputs"] == ("0" if r["product"] in names[:15] else "2")
+                  assert r["outputs"] == "2" and int(r["state_bytes"]) > 0 and 0 < float(r["peak"]) < math.inf
+              Path("Dapres-Windows-0.7.5-Tests.tsv").write_bytes(data)
+              print("Verified 29 plug-ins and 87 Windows measurements.")
+          PY
+      - name: Publish the verified ZIP, checksum and test report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat >notes.md <<'NOTES'
+          **15 instruments and 14 audio effects · VST3 · Windows x64**
+
+          Download the VST3 ZIP below. All 29 plug-ins are free, with no account or activation. Studio Rack is a separate project.
+
+          1. Close your DAW and extract the ZIP.
+          2. Copy the `Dapres` folder into `C:\Program Files\Common Files\VST3`. To install just a selection, copy the individual `.vst3` folders intact.
+          3. Reopen your DAW, rescan and look for D’APRÈS. Try Resonance on a MIDI track or Frost on a stereo audio track.
+
+          The plug-ins are unsigned. Check the ZIP against the SHA-256 file before installing. Leave Windows security settings enabled.
+
+          The bundled report covers each of the 29 VST3 plug-ins at 44.1, 48 and 96 kHz in an offline JUCE host. Tests cover loading, bus layout, signal processing and recall of the Output parameter. Individual DAWs, graphics, audio drivers and real-time playback can differ.
+
+          [Windows build instructions](https://github.com/takeyukihak/dapres-studio39/blob/windows-0.7.5.1/Native/windows/README.md) · [Credits](https://github.com/takeyukihak/dapres-studio39/blob/windows-0.7.5.1/Credits.txt) · [Mac edition](https://dapres-audio.com/mac/) · [Report a bug](https://dapres-audio.com/report/)
+
+          Independent adaptations by Takeyuki Hakozaki, drawing on the work of Émilie Gillet for Mutable Instruments. Tom Whitwell co-designed Ears. See the enclosed credits and licence notices for all contributors. Original D’APRÈS code without a separate licence is available under AGPL-3.0-only. Existing licences remain in force.
+          NOTES
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$SOURCE" --latest=false --title 'Studio 39 for Windows x64 · 0.7.5' --notes-file notes.md "out/$FILE" "out/$FILE.sha256" out/Dapres-Windows-0.7.5-Tests.tsv
+      - name: Read the public assets back without credentials
+        run: |
+          set -euo pipefail
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          for asset in "$FILE.sha256" "$FILE" Dapres-Windows-0.7.5-Tests.tsv; do
+            curl -sSfL --retry 5 --retry-all-errors "$base/$asset" -o "$asset"
+            cmp "$asset" "out/$asset"
+          done
+          sha256sum -c "$FILE.sha256"
+          curl -sSfL --retry 4 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/$TAG.zip" -o source.zip
+          unzip -tq source.zip
+          unzip -Z1 source.zip | grep -F 'Native/windows/build.cmd'
