@@ -1,0 +1,37 @@
+name: Studio 39 Windows VST3
+on:
+  push:
+    branches: [windows/vst3-0.7.5]
+    paths:
+      - 'Native/**'
+      - '.github/workflows/windows-vst3.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Compile the x64 collection and host
+        shell: cmd
+        run: call Native\windows\build.cmd
+      - name: Stage and test the exact 29 bundles
+        run: python Native/windows/package.py
+      - name: Save verified Windows archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dapres-0.7.5-Windows
+          path: out/
+          if-no-files-found: error
+          compression-level: 0
+      - name: Keep host measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Windows-checks
+          path: checks-windows/
+          if-no-files-found: ignore
