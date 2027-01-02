@@ -5,7 +5,11 @@ for /f "usebackq tokens=*" %%i in (`"%VSWHERE%" -latest -products * -requires Mi
 if not defined VSROOT exit /b 2
 call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64
 if errorlevel 1 exit /b 3
-set "PATH=C:\Program Files\LLVM\bin;%PATH%"
+if exist "%VSROOT%\VC\Tools\Llvm\x64\bin\clang-cl.exe" (
+  set "PATH=%VSROOT%\VC\Tools\Llvm\x64\bin;%PATH%"
+) else (
+  set "PATH=C:\Program Files\LLVM\bin;%PATH%"
+)
 set "CMAKE_BUILD_PARALLEL_LEVEL=4"
 clang-cl --version
 if errorlevel 1 exit /b 4
